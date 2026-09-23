@@ -1,0 +1,22 @@
+# Secrets and runtime state
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.log
+*.pem
+*.key
+__pycache__/
+*.pyc
+.venv/
+venv/
+backups/
+.audit/
+# Raw historical page captures (runtime uses restored/)
+haomarket.uz*.html
+view-source_*.html
