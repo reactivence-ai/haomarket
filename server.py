@@ -1,7 +1,7 @@
 """Local HAOMARKET preview server with a small, secure authentication layer."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from http.cookies import SimpleCookie
-from urllib.parse import parse_qs, urlparse, unquote
+from urllib.parse import parse_qs, urlparse, unquote, urlencode
 from email import policy
 from email.parser import BytesParser
 from pathlib import Path
@@ -544,7 +544,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_html(text, session)
 
     def catalog_markup(self, session):
-        params = session.get("catalog_params", {})
+        params = parse_qs(urlparse(self.path).query)
         query = params.get("q", [""])[-1].strip().lower()
         category = params.get("category", ["Barchasi"])[-1]
         sort = params.get("sort", ["new"])[-1]
@@ -563,7 +563,7 @@ class Handler(SimpleHTTPRequestHandler):
         elif sort == "price_desc": products.sort(key=lambda p:p["price"], reverse=True)
         else: products.sort(key=lambda p:p["id"], reverse=True)
         categories = ("Barchasi","Ayollar","Erkaklar","Bolalar","Ustki kiyim","Sport","Aksessuarlar","O‘yinchoqlar","Parfyumeriya","Elektronika","Uy va oshxona")
-        chips = "".join(f'<a href="/katalog?category={category_name.replace(" ","+")}" class="rounded-full border px-4 py-2 text-sm font-bold {"bg-stone-950 text-white" if category_name==category else "bg-white"}">{category_name}</a>' for category_name in categories)
+        chips = "".join(f'<a href="/katalog?{html.escape(urlencode({"q": query, "category": category_name, "sort": sort}), quote=True)}" class="rounded-full border px-4 py-2 text-sm font-bold {"bg-stone-950 text-white" if category_name==category else "bg-white"}">{category_name}</a>' for category_name in categories)
         cards = []
         for product in products:
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")
@@ -576,7 +576,7 @@ class Handler(SimpleHTTPRequestHandler):
             favorite_action = f'''<form action="/sevimlilar/{product['id']}" method="post" class="absolute left-4 top-4 z-10"><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="next" value="/katalog"><button class="grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow" aria-label="Sevimlilarga qo‘shish">{favorite}</button></form>''' if user else '<a href="/kirish?next=/katalog" class="absolute left-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow">♡</a>'
             cards.append(f'''<article class="group relative h-full">{favorite_action}<a href="/mahsulot/{html.escape(product['slug'])}-{product['id']}" class="flex h-full flex-col overflow-hidden rounded-[2rem] border border-transparent bg-white transition hover:-translate-y-1 hover:border-lime-300 hover:shadow-xl"><div class="relative aspect-[4/5] overflow-hidden bg-stone-100"><img src="{html.escape(image)}" alt="{html.escape(product['name'])}" style="{crop_style}" class="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy"><span class="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-bold">{badge}</span></div><div class="flex flex-1 flex-col p-5"><p class="text-xs font-medium uppercase tracking-wider text-stone-500">{html.escape(product['category'])}</p><h3 class="mt-1 text-lg font-bold leading-tight">{html.escape(product['name'])}</h3><p class="mt-2 text-sm text-amber-500">★ {rating or 'Yangi'} <span class="text-stone-400">({review_count})</span></p><div class="mt-auto pt-4 font-black">{product['price']//100:,} so‘m</div></div></a></article>''')
         empty = '<div class="col-span-full rounded-[2rem] border border-dashed border-stone-300 bg-white p-14 text-center"><h2 class="text-2xl font-black">Mahsulot topilmadi</h2><a href="/katalog" class="btn-primary mt-5">Filtrlarni tozalash</a></div>'
-        return f'''<main class="min-h-[65vh]"><section class="container-page py-12"><div class="rounded-[2.5rem] bg-stone-950 px-7 py-10 text-white sm:px-10"><p class="eyebrow">HAOMARKET KATALOGI</p><h1 class="text-4xl font-black sm:text-6xl">Har bir ehtiyoj uchun.</h1><p class="mt-4 max-w-2xl text-stone-400">Kiyimlar, o‘yinchoqlar, atirlar, elektronika va uy uchun saralangan mahsulotlar.</p></div><form action="/katalog" method="get" class="mt-8 grid gap-3 rounded-3xl bg-white p-4 md:grid-cols-[1fr_auto]"><div class="flex gap-2"><input name="q" value="{html.escape(query)}" class="form-input" placeholder="Mahsulot yoki kategoriya qidiring…"><button class="btn-primary">Qidirish</button></div><select name="sort" class="form-input" onchange="this.form.submit()"><option value="new" {'selected' if sort=='new' else ''}>Yangi mahsulotlar</option><option value="price_asc" {'selected' if sort=='price_asc' else ''}>Avval arzonlari</option><option value="price_desc" {'selected' if sort=='price_desc' else ''}>Avval qimmatlari</option></select></form><div class="mt-5 flex flex-wrap gap-2">{chips}</div><div class="mt-8 flex items-end justify-between"><div><p class="eyebrow">SARALANGAN</p><h2 class="text-3xl font-black">{html.escape(category)}</h2></div><span class="text-sm text-stone-500">{len(products)} ta mahsulot</span></div><div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{''.join(cards) if cards else empty}</div></section></main>'''
+        return f'''<main class="min-h-[65vh]"><section class="container-page py-12"><div class="rounded-[2.5rem] bg-stone-950 px-7 py-10 text-white sm:px-10"><p class="eyebrow">HAOMARKET KATALOGI</p><h1 class="text-4xl font-black sm:text-6xl">Har bir ehtiyoj uchun.</h1><p class="mt-4 max-w-2xl text-stone-400">Kiyimlar, o‘yinchoqlar, atirlar, elektronika va uy uchun saralangan mahsulotlar.</p></div><form action="/katalog" method="get" class="mt-8 grid gap-3 rounded-3xl bg-white p-4 md:grid-cols-[1fr_auto]"><input type="hidden" name="category" value="{html.escape(category, quote=True)}"><div class="flex gap-2"><input name="q" value="{html.escape(query)}" class="form-input" placeholder="Mahsulot yoki kategoriya qidiring…"><button class="btn-primary">Qidirish</button></div><select name="sort" class="form-input" onchange="this.form.submit()"><option value="new" {'selected' if sort=='new' else ''}>Yangi mahsulotlar</option><option value="price_asc" {'selected' if sort=='price_asc' else ''}>Avval arzonlari</option><option value="price_desc" {'selected' if sort=='price_desc' else ''}>Avval qimmatlari</option></select></form><div class="mt-5 flex flex-wrap gap-2">{chips}</div><div class="mt-8 flex items-end justify-between"><div><p class="eyebrow">SARALANGAN</p><h2 class="text-3xl font-black">{html.escape(category)}</h2></div><span class="text-sm text-stone-500">{len(products)} ta mahsulot</span></div><div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{''.join(cards) if cards else empty}</div></section></main>'''
 
     def profile_sections(self, user, session):
         with sqlite3.connect(DB) as db:

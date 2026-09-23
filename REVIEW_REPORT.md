@@ -41,3 +41,37 @@ Use a separate test DB. Inspect 320, 360, 390, 768 and 1280px widths:
 6. Upgrade: reload SW v2 and confirm old hao-public-v1 is removed while unrelated caches remain.
 
 No public deployment, real payment, or write to the original database was performed.
+
+## Current browser handoff (2026-09-23)
+
+Read baseline commits: 984964b, 0eda3de, 93ec1a9. Browser discovery returned no connected apps/browsers; explicit Edge creation returned "Browser is not available: edge". **No checklist item below passed in a real browser in this stage.**
+
+Isolated server is running at **http://127.0.0.1:59804** (test process PID 28580). It uses `.audit/manual-20260923-171906-4aac/haomarket.db`, never the original database. Synthetic login is in the local ignored file `.audit/manual-20260923-171906-4aac/LOGIN.txt`; credentials are intentionally not copied into this report or Git. If the server stops, run `python -B tools/start_manual_review.py` and use the new URL printed by the launcher.
+
+### Exact manual steps - all pending browser verification
+
+Use Edge/Chrome DevTools (F12), device toolbar (Ctrl+Shift+M), Responsive mode. Repeat at **320, 360, 390, 768, 1280 CSS px**, preferably 900px height and 100% browser zoom. Only use the URL above.
+
+1. **Home/catalog:** open http://127.0.0.1:59804/ and http://127.0.0.1:59804/katalog . Scroll vertically and horizontally. Expected: no page-level horizontal scroll; header/cards/buttons do not overlap. For a measurable check, Console `document.documentElement.scrollWidth <= window.innerWidth` should be true.
+2. **Search/filter/sort:** open http://127.0.0.1:59804/katalog?q=UITEST . Expected: UITEST Basic (100,000) and UITEST Plus (150,000). Choose "Avval arzonlari": Basic first; "Avval qimmatlari": Plus first. Click "Erkaklar": Basic only, search and sorting remain selected. Click "Barchasi": both return and current search/sort remain. New HTTP regression covers these parameters, not the real clicks.
+3. **Login:** open http://127.0.0.1:59804/kirish . Enter only the synthetic login from LOGIN.txt and click the login button. Do not use a real customer account. Two saved addresses exist: "Sinov uy" and "Sinov ish".
+4. **Variant/add:** open http://127.0.0.1:59804/mahsulot/uitest-basic-bd72f3-217 . Choose **L / Kok**, quantity **2**, click "Savatga qo'shish". Expected: success notification and cart count 2. Visit home, catalog, product, http://127.0.0.1:59804/savat , http://127.0.0.1:59804/rasmiylashtirish and http://127.0.0.1:59804/profil : count stays 2.
+5. **Cart controls:** at `/savat`, tap `+`: quantity/count 3, total 300,000; tap `-`: 2 and 200,000. Tap "O'chirish": empty cart/count 0. Reopen the product and add L / Kok x2 again. Every button must be reachable and separate at each width.
+6. **Required address:** at `/rasmiylashtirish`, choose "Yangi manzil", leave the address blank and click "Buyurtmani tasdiqlash". Expected: readable validation message, no order created, cart remains 2 and total remains 200,000.
+7. **Saved address/order:** select "Sinov ish" and confirm. Expected: redirect to `/buyurtma/<generated-number>`; address contains **Sinov kochasi 200**, product variant **L / Kok**, quantity **2**, total **200,000**, payment cash-on-delivery. Cart count becomes 0. Only the copied DB receives the order.
+8. **New address:** add L / Kok x1 again, choose "Yangi manzil", enter **Sinov kochasi 300**, retain the prefilled synthetic recipient/phone, confirm. Expected: order address 300, quantity 1, total 100,000. Check that the mobile keyboard does not obscure fields or the confirmation button.
+9. **PWA install/offline:** while online, load the catalog once and use the browser install-app action if offered. In DevTools Application -> Service Workers, ensure the worker is active/controlling; reload once if needed. Network -> Offline, then reload `/profil`, `/savat`, `/rasmiylashtirish` and an order URL. Expected: only the generic offline message, no cached user/order/cart details. Cache Storage should list public static paths and `/offline.html` only. In Console, `fetch('/assets/marketplace.css').then(r => r.status)` should give 200 while offline and controlled. Restore Online and reload to see fresh server data.
+10. **Upgrade:** if this browser profile already has the old HAO v1 worker/cache, go online, choose Update for the service worker, close old controlled tabs, then reopen the same test origin. Expected: v2 active and old `hao-public-*` caches removed, unrelated caches retained. If no prior v1 worker exists, this is **not yet a real upgrade test**. The legacy-cache cleanup logic passed the model test; do not label that as an actual browser upgrade.
+
+### Fix and tests in this stage
+
+Found through code/HTTP inspection: clicking a category discarded query/sort; submitting sorting discarded the category; the home catalog inherited the previous request's session filter. Fixed with request-local URL parameters, encoded category links preserving query/sort and a hidden category form field.
+
+- `python -B tools/test_release.py`: **4/4 PASS**, including the new filter state regression (failed before the fix, passed after).
+- `python -B tools/test_p0.py`: **8/8 PASS**.
+- `python -B tools/test_p1.py`: **10/10 PASS**.
+- `tools/test_sw.mjs`: **PASS** in Node cache model, not a browser.
+- Isolated live server: home/catalog/product/manifest/2 PNG icons/service worker returned HTTP 200.
+- Original DB compared to the launcher snapshot: **14 tables unchanged**.
+
+Stage changes: `server.py`, `tools/test_release.py`, `tools/start_manual_review.py`, `REVIEW_REPORT.md`. Browser layout, actual pointer interaction, PWA installation and real offline/worker upgrade remain unverified. No remote, push, public deployment or real payment activation.

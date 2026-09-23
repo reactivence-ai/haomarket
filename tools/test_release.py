@@ -68,6 +68,23 @@ class ReleaseTests(P1Tests):
         status,offline,_=self.request('/offline.html');self.assertEqual(status,200)
         self.assertNotIn('csrf',offline);self.assertNotIn('Test Buyer',offline)
 
+    def test_release_04_catalog_filter_state(self):
+        import html
+        from urllib.parse import parse_qs, urlparse
+        status,body,_=self.request('/katalog?q=P1&category=Test&sort=price_desc')
+        self.assertEqual(status,200)
+        self.assertTrue('name="category" value="Test"' in body, 'Category missing from search/sort form')
+        self.assertIn('value="price_desc" selected',body)
+        self.assertIn('value="p1"',body)
+        links=re.findall(r'href="(/katalog\?[^"]+)"',body)
+        categories=[parse_qs(urlparse(html.unescape(link)).query) for link in links if 'category=' in link]
+        self.assertTrue(categories)
+        for params in categories:
+            self.assertEqual(params.get('q'),['p1'])
+            self.assertEqual(params.get('sort'),['price_desc'])
+        self.assertIn('P1 Test Product',body)
+        self.assertNotIn('name="category" value="Test"',self.request('/')[1])
+
 if __name__=='__main__':
     import sys
     sys.dont_write_bytecode=True
