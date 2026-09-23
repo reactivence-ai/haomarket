@@ -75,3 +75,30 @@ Found through code/HTTP inspection: clicking a category discarded query/sort; su
 - Original DB compared to the launcher snapshot: **14 tables unchanged**.
 
 Stage changes: `server.py`, `tools/test_release.py`, `tools/start_manual_review.py`, `REVIEW_REPORT.md`. Browser layout, actual pointer interaction, PWA installation and real offline/worker upgrade remain unverified. No remote, push, public deployment or real payment activation.
+
+
+## 2026-09-23: yagona katalog qidiruvi va 675 px uchun joylashuv
+
+- Sabab: umumiy header qidiruvi faqat `q` yuborardi; katalog formasi `q`, `category`, `sort` yuboradi. Bosh sahifa, `/index.html` va `/katalog` endi faqat katalog qidiruvini chiqaradi. Boshqa sahifalarda header qidiruvi saqlangan.
+- `server.py`: takroriy header formasi olib tashlandi, katalog qidiruvi va saralashga accessible nomlar berildi. Kategoriya va saralash holati saqlanadi.
+- `assets/marketplace.css`: katalog headeri ikki ustunli; 700 px va undan tor ekranda navigatsiya alohida qatorga tushadi. Qidiruv maydoni siqila oladi, tugma alohida ustunda; saralash tor ekranda alohida qatorda. Bu CSS o'zgarishi, vizual test natijasi emas.
+- `sw.js`: statik resurs yangilanishi uchun kesh `hao-public-v3` ga ko'tarildi.
+- `tools/test_release.py`: har sahifada aynan bitta qidiruv inputi, kategoriya bilan birga matnli qidiruv, narx bo'yicha ikkala saralash, nofaol/boshqa kategoriya/mos kelmagan mahsulotlar chiqarilmasligi va bo'sh natija tekshirildi.
+
+Mahsulotlar farqi (bazalar faqat o'qildi): asl bazada active=1: 38; sinov bazasida active=1: 40. Qo'shimcha ID 217 `UITEST Basic`, ID 218 `UITEST Plus`, ikkalasi active=1. Ular `tools/start_manual_review.py` yaratgan sinov mahsulotlari. Asl mahsulotlarning ID/nom/statuslari bir xil, yo'qolgan ID yo'q. Demak farq filtrdan emas, alohida bazadagi ikki sinov yozuvidan. Asl bazaning barcha jadvallari fingerprintlari oldingi saqlangan nusxa bilan bir xil.
+
+Bajarilgan testlar:
+- `python -B tools/test_p0.py`: 8/8 OK.
+- `python -B tools/test_p1.py`: 10/10 OK.
+- `python -B tools/test_release.py`: 5/5 OK; yozuvlar faqat alohida sinov bazalarida.
+- `tools/test_sw.mjs`: Node orqali in-memory cache modeli PASS, shaxsiy URL va POST keshdan chiqarilishi hamda eski kesh yangilanishi. Bu real brauzer offline sinovi emas.
+- Sinov serveri o'sha alohida baza bilan qayta ishga tushirildi. `http://127.0.0.1:59804/`: HTTP 200, HTMLda bitta qidiruv inputi va 40 mahsulot.
+- `git diff --check`: o'tdi.
+
+Brauzer holati: avtomatlashtirish vositasi `apps=[]`, `browsers=[]` qaytardi. Ushbu bosqichda real brauzerda hech bir band tekshirildi deb belgilanmaydi. Gorizontal scroll, ustma-ust tushish va tugmalarning amalda bosilishi hali qo'lda tekshiriladi.
+
+Qo'lda qisqa tekshiruv:
+1. `http://127.0.0.1:59804/` ni Ctrl+F5 bilan yangilang. DevTools ekran kengligini 320, 360, 390, 675, 768, 1280 px qiling. Katalogda bitta qidiruv bo'lsin; 675 px da logo va navigatsiya alohida qatorda, qidiruv/tugma va saralash o'z chegaralarida bo'lsin. Gorizontal scroll yoki ustma-ust element bo'lmasin.
+2. Qidiruvga `UITEST` yozib `Qidirish`ni bosing: 2 mahsulot. `Erkaklar` kategoriyasini bosing: faqat `UITEST Basic`. `Avval qimmatlari`ni tanlang: qidiruv matni va kategoriya saqlansin. `Barchasi`ni bosing: `UITEST Plus` oldinda, `UITEST Basic` keyin. `Avval arzonlari`: tartib teskari.
+3. `UITEST Basic`ni oching: headerda bitta qidiruv bo'lsin. Katalogga qayting: yana bitta katalog qidiruvi. Navigatsiya va qidiruv tugmalarini barcha kengliklarda bosing.
+4. DevTools Application orqali service worker yangilanishini kuting va eski tablarni yoping. Aktiv kesh `hao-public-v3` bo'lsin; eski `hao-public-v2` o'chsin. Offline rejimda shaxsiy kabinet, savat, checkout va buyurtma tafsilotlari chiqmasin. Bu tekshiruv hali bajarilmagan.

@@ -11,3 +11,16 @@
 [data-cart-item] h2,.product-media figcaption,main h1,main h3{overflow-wrap:anywhere}
 .market-nav nav{flex-wrap:wrap}.market-nav nav a{min-height:44px;display:inline-flex;align-items:center;gap:4px}
 @media(max-width:540px){[data-cart-item]>div:last-of-type{flex-wrap:wrap;row-gap:12px}main select{max-width:100%}.market-nav{grid-template-columns:minmax(0,1fr)}.market-search button{min-height:44px}.btn-primary,.btn-secondary{white-space:normal;text-align:center}}
+
+/* The catalogue owns its search; its header has no empty search column. */
+.market-nav--catalog{grid-template-columns:auto minmax(0,1fr)}
+.market-nav--catalog nav{justify-content:flex-end;min-width:0}
+.catalog-search{min-width:0}
+.catalog-query{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0}
+.catalog-query button{min-height:46px;white-space:nowrap}
+.catalog-search select{min-width:0;max-width:100%}
+@media(max-width:700px){
+  .market-nav--catalog{grid-template-columns:minmax(0,1fr);gap:8px}
+  .market-nav--catalog nav{grid-row:2;justify-content:space-between;gap:8px;width:100%}
+  .catalog-search{grid-template-columns:minmax(0,1fr)}
+}

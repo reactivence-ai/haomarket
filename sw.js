@@ -1,5 +1,5 @@
 /* Public static shell only. Never cache HTML responses, API, cart, profile or orders. */
-const CACHE = 'hao-public-v2';
+const CACHE = 'hao-public-v3';
 const PUBLIC = ['/offline.html','/assets/icon.svg','/assets/icon-192.png','/assets/icon-512.png','/assets/photo-pending.svg','/assets/marketplace.css','/assets/original/app.css','/assets/original/app.js','/assets/cart-session-fix.js','/assets/pwa.js'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PUBLIC))));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hao-public-') && key !== CACHE).map(key => caches.delete(key))))));

@@ -85,6 +85,33 @@ class ReleaseTests(P1Tests):
         self.assertIn('P1 Test Product',body)
         self.assertNotIn('name="category" value="Test"',self.request('/')[1])
 
+    def test_release_05_single_search_and_combined_results(self):
+        from html.parser import HTMLParser
+        class Inputs(HTMLParser):
+            def __init__(self):
+                super().__init__(); self.queries = 0
+            def handle_starttag(self, tag, attrs):
+                if tag == 'input' and dict(attrs).get('name') == 'q': self.queries += 1
+        for path in ['/', '/index.html', '/katalog', '/katalog?q=P1&category=Test&sort=price_asc', f'/mahsulot/test-{self.pid}']:
+            status, body, _ = self.request(path)
+            self.assertEqual(status, 200)
+            parser = Inputs(); parser.feed(body)
+            self.assertEqual(parser.queries, 1, path)
+        with database(self.app.DB) as db:
+            for name, category, price, active in [('SearchProbe Cheap','Erkaklar',10000,1),('SearchProbe Dear','Erkaklar',90000,1),('SearchProbe Other','Ayollar',20000,1),('SearchProbe Hidden','Erkaklar',30000,0),('Unmatched','Erkaklar',40000,1)]:
+                db.execute("INSERT INTO catalog_products(name,slug,category,price,image,active,created_at,updated_at) VALUES(?,?,?,?,?,?,1,1)",(name,name.lower().replace(' ','-'),category,price,'/assets/photo-pending.svg',active))
+        for sort, first, second in [('price_asc','Cheap','Dear'),('price_desc','Dear','Cheap')]:
+            status, body, _ = self.request('/katalog?q=SearchProbe&category=Erkaklar&sort='+sort)
+            self.assertEqual(status, 200)
+            self.assertIn('2 ta mahsulot', body)
+            self.assertLess(body.index('SearchProbe '+first), body.index('SearchProbe '+second))
+            for excluded in ['SearchProbe Other','SearchProbe Hidden','Unmatched']:
+                self.assertNotIn(excluded, body)
+            self.assertIn('name="category" value="Erkaklar"',body)
+            self.assertIn('value="'+sort+'" selected',body)
+        body = self.request('/katalog?q=NoSuchSearchProbe&category=Erkaklar&sort=price_asc')[1]
+        self.assertIn('0 ta mahsulot',body)
+
 if __name__=='__main__':
     import sys
     sys.dont_write_bytecode=True
