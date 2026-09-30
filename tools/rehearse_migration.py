@@ -185,11 +185,38 @@ def main():
         if not source.is_relative_to(ROOT/'assets') or not target.is_relative_to(CODE_ROOT/'assets') or not source.is_file():raise RuntimeError('Referenced media missing or outside assets')
         payload=source.read_bytes();target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(payload)
         media[str(source.relative_to(ROOT))]=hashlib.sha256(payload).hexdigest()
+    # Exercise file recovery as well as copying: damage ONLY release media, then
+    # restore from a private archive and compare every referenced file.
+    media_backup=fixture/'media.zip'
+    with zipfile.ZipFile(media_backup,'w',zipfile.ZIP_DEFLATED) as package:
+        for name in media:package.write(ROOT/name,name)
+    if media:(CODE_ROOT/next(iter(media))).write_bytes(b'synthetic recovery damage')
+    with zipfile.ZipFile(media_backup) as package:
+        for name in media:(CODE_ROOT/name).write_bytes(package.read(name))
+    assert all(hashlib.sha256((CODE_ROOT/name).read_bytes()).hexdigest()==digest for name,digest in media.items())
+    # Never load the real configuration into the rehearsal process. Keep its
+    # backup/restored copy inside ignored .audit; never print its contents.
+    config=ROOT/'.env';config_digest=None
+    if config.exists():
+        private_backup=fixture/'configuration.private';private_backup.write_bytes(config.read_bytes())
+        config_digest=hashlib.sha256(private_backup.read_bytes()).hexdigest()
+        config_copy=fixture/'restored-configuration.private';config_copy.write_bytes(b'synthetic recovery damage')
+        config_copy.write_bytes(private_backup.read_bytes())
+        assert hashlib.sha256(config_copy.read_bytes()).hexdigest()==config_digest
     original=snapshot(SOURCE);original_schema=schema(SOURCE);before=fixture/'before.db';working=fixture/'haomarket.db';restored=fixture/'restored.db'
     backup(SOURCE,before,fixture);assert snapshot(before)==original
     backup(before,working,fixture);migrate(working,fixture)
     assert snapshot(working,original)==original
     first=snapshot(working);first_schema=schema(working);migrate(working,fixture);assert snapshot(working)==first and schema(working)==first_schema
+    # The source has no configured policies. Prove nonempty settings recovery
+    # in another disposable copy, never in the pristine migrated database.
+    settings_copy=fixture/'settings-recovery.db';settings_backup=fixture/'settings-before.db'
+    backup(working,settings_copy,fixture)
+    with sqlite3.connect(settings_copy) as db:db.execute("UPDATE site_settings SET revision=1,values_json=? WHERE id=1",(json.dumps({'delivery_notice':'SYNTHETIC restore test','return_policy':'SYNTHETIC restore test'}),))
+    settings_snapshot=snapshot(settings_copy);backup(settings_copy,settings_backup,fixture)
+    with sqlite3.connect(settings_copy) as db:db.execute("UPDATE site_settings SET revision=99,values_json='{}' WHERE id=1")
+    assert snapshot(settings_copy)!=settings_snapshot
+    backup(settings_backup,settings_copy,fixture,replace=True);assert snapshot(settings_copy)==settings_snapshot
     with contextlib.closing(sqlite3.connect(working)) as db:
         for table in ('delivery_regions','delivery_methods','categories','product_images','operation_receipts'):
             assert db.execute('SELECT count(*) FROM '+table).fetchone()[0]==0
@@ -219,6 +246,8 @@ def main():
         report.update(committed_code_archive=True,referenced_media_verified=len(media),source_media_unchanged=all(hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest for name,digest in media.items()))
         report.update(database=str(live_database.relative_to(ROOT)),temporary_passwords_in_separate_login_copies=args.temporary_copy_login,source_password_login_tested=not args.temporary_copy_login and all(role in credentials for role in ('operator','warehouse')))
         assert report['source_media_unchanged']
+        report.update(media_backup_restore_verified=len(media),nonempty_settings_restore_in_separate_copy=True,private_configuration_restore_verified=config_digest is not None,source_configuration_unchanged=config_digest is None or hashlib.sha256(config.read_bytes()).hexdigest()==config_digest)
+        assert report['source_configuration_unchanged']
         (fixture/'result.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
         (fixture/'run.json').write_text(json.dumps({'base':base,'pid':process.pid,'database':str(live_database)},indent=2))
         (fixture/'fingerprints.json').write_text(json.dumps({'original':original,'migrated':first},indent=2))

@@ -23,6 +23,7 @@ import admin_reports
 import click_payments
 import admin_settings
 import delivery
+import mailer
 
 ROOT = Path(__file__).resolve().parent
 
@@ -87,8 +88,7 @@ def send_email(recipient, subject, message):
         with (ROOT / "mail-outbox.log").open("a", encoding="utf-8") as outbox:
             outbox.write(f"\n--- {time.strftime('%Y-%m-%d %H:%M:%S')} ---\nTo: {recipient}\nSubject: {subject}\n{message}\n")
         return True
-    # Production intentionally fails closed until an SMTP adapter is configured.
-    return False
+    return mailer.send(recipient,subject,message)
 
 PAGES = {
     "/": ROOT / "index.html",
@@ -522,7 +522,7 @@ class Handler(SimpleHTTPRequestHandler):
         with sqlite3.connect(DB) as db:
             db.execute("UPDATE email_verification_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL", (now,user["id"]))
             db.execute("INSERT INTO email_verification_tokens(user_id,token_hash,expires_at,created_at) VALUES(?,?,?,?)", (user["id"],hashlib.sha256(raw_token.encode()).hexdigest(),now+86400,now))
-        base_url = os.environ.get("HAO_BASE_URL", f"http://{self.headers.get('Host','127.0.0.1')}").rstrip("/")
+        base_url = mailer.base_url()
         verify_url = f"{base_url}/emailni-tasdiqlash?token={raw_token}"
         sent = send_email(user["email"], "HAOMARKET emailingizni tasdiqlang", f"Profilni tasdiqlash (24 soat amal qiladi):\n{verify_url}")
         local_action = f'<a href="{html.escape(verify_url, quote=True)}" class="btn-primary mt-6 w-full">Emailni tasdiqlash</a>' if os.environ.get("HAO_MAIL_MODE") == "log" else ""
@@ -1436,7 +1436,7 @@ class Handler(SimpleHTTPRequestHandler):
                 with sqlite3.connect(DB) as db:
                     db.execute("UPDATE password_reset_tokens SET used_at=? WHERE user_id=? AND used_at IS NULL", (now,user["id"]))
                     db.execute("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)", (user["id"],token_hash,now+1800))
-                send_email(email,"HAOMARKET parolni tiklash",f"Tiklash havolasi: http://127.0.0.1:{os.environ.get('HAO_PORT','8089')}/parolni-yangilash?token={raw_token}\nHavola 30 daqiqa amal qiladi.")
+                send_email(email,"HAOMARKET parolni tiklash",f"Tiklash havolasi: {mailer.base_url()}/parolni-yangilash?token={raw_token}\nHavola 30 daqiqa amal qiladi.")
             return self.send_html(self.page_shell("Xabar yuborildi", '<main class="container-page py-20"><div class="mx-auto max-w-lg rounded-[2rem] bg-white p-9 text-center"><span class="text-4xl">✓</span><h1 class="mt-4 text-3xl font-black">So‘rov qabul qilindi</h1><p class="mt-3 text-stone-500">Agar bu email ro‘yxatdan o‘tgan bo‘lsa, tiklash havolasi yuboriladi.</p><a href="/kirish" class="btn-primary mt-6">Kirishga qaytish</a></div></main>'), session)
         if path == "/parolni-yangilash":
             raw_token, password = form.get("reset_token", ""), form.get("password", "")
@@ -1550,7 +1550,7 @@ class Handler(SimpleHTTPRequestHandler):
                     db.execute("INSERT INTO email_verification_tokens(user_id,token_hash,expires_at,created_at) VALUES(?,?,?,?)", (user_id,hashlib.sha256(raw_token.encode()).hexdigest(),now+86400,now))
             except sqlite3.IntegrityError:
                 return self.registration_page(session, "Bu email yoki telefon raqami avval ro‘yxatdan o‘tgan.", 409, values)
-            base_url = os.environ.get("HAO_BASE_URL", f"http://{self.headers.get('Host','127.0.0.1')}").rstrip("/")
+            base_url = mailer.base_url()
             sent = send_email(email.lower(), "HAOMARKET emailingizni tasdiqlang", f"Profilni tasdiqlash (24 soat amal qiladi):\n{base_url}/emailni-tasdiqlash?token={raw_token}")
             if not sent:
                 return self.registration_page(session, "Profil yaratildi, ammo tasdiqlash xatini yuborib bo‘lmadi. Administrator bilan bog‘laning.", 503, values)
