@@ -192,7 +192,7 @@ def main():
         for name in media:package.write(ROOT/name,name)
     if media:(CODE_ROOT/next(iter(media))).write_bytes(b'synthetic recovery damage')
     with zipfile.ZipFile(media_backup) as package:
-        for name in media:(CODE_ROOT/name).write_bytes(package.read(name))
+        for name in media:(CODE_ROOT/name).write_bytes(package.read(Path(name).as_posix()))
     assert all(hashlib.sha256((CODE_ROOT/name).read_bytes()).hexdigest()==digest for name,digest in media.items())
     # Never load the real configuration into the rehearsal process. Keep its
     # backup/restored copy inside ignored .audit; never print its contents.
