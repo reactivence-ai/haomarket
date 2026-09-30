@@ -82,6 +82,37 @@ class CommerceTests(AdminTests):
         self.assertEqual(self.post('/admin/import/preview',csv=text.getvalue())[0],303)
         self.assertTrue('SKU takrorlangan' in self.request('/admin/import')[1])
 
+    def test_commerce_05_stock_replay_stale_and_reserved(self):
+        self.login('warehouse')
+        key=uuid.uuid4().hex
+        data=dict(kind='receipt',quantity='3',expected_stock='10',key=key,reason='Incoming stock')
+        for _ in range(2):self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',**data)[0],303)
+        with database(self.app.DB) as db:
+            self.assertEqual(db.execute('SELECT stock FROM product_variants WHERE id=?',(self.variant,)).fetchone()[0],13)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM inventory_movements WHERE operation_key=?',(key,)).fetchone()[0],1)
+        data['quantity']='4';self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',**data)[0],409)
+        data['key']=uuid.uuid4().hex;self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',**data)[0],409)
+        oid,_=self.checkout(2);self.login('warehouse')
+        self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',kind='adjustment',quantity='-12',expected_stock='13',key=uuid.uuid4().hex,reason='Below reserve')[0],409)
+
+    def test_commerce_06_return_replay_quantity_and_history(self):
+        oid,number=self.checkout(2)
+        self.login('operator')
+        for state in ('confirmed','warehouse','packing','shipped','delivered'):
+            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+        with database(self.app.DB) as db:item=db.execute('SELECT id FROM order_items WHERE order_id=?',(oid,)).fetchone()[0]
+        data=dict(quantity='1',restock='1',reason='Customer return',key=uuid.uuid4().hex)
+        self.assertEqual(self.post(f'/admin/items/{item}/return',**data)[0],403)
+        self.login('warehouse')
+        for _ in range(2):self.assertEqual(self.post(f'/admin/items/{item}/return',**data)[0],303)
+        data.update(key=uuid.uuid4().hex,quantity='2');self.assertEqual(self.post(f'/admin/items/{item}/return',**data)[0],409)
+        data.update(key=uuid.uuid4().hex,quantity='1',restock='0');self.assertEqual(self.post(f'/admin/items/{item}/return',**data)[0],303)
+        with database(self.app.DB) as db:
+            self.assertEqual(db.execute('SELECT stock,reserved FROM product_variants WHERE id=?',(self.variant,)).fetchone(),(9,0))
+            self.assertEqual(db.execute('SELECT SUM(quantity) FROM returns WHERE order_item_id=?',(item,)).fetchone()[0],2)
+            self.assertEqual(db.execute('SELECT quantity FROM order_items WHERE id=?',(item,)).fetchone()[0],2)
+        self.login();self.assertTrue('qaytarilgan 2 / 2' in self.request('/buyurtma/'+number)[1])
+
 
 if __name__=='__main__':
     suite=unittest.TestSuite(CommerceTests(n) for n in sorted(dir(CommerceTests)) if n.startswith('test_commerce_'))

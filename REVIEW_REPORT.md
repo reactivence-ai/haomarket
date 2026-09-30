@@ -1,5 +1,13 @@
 # Local Git / PWA / mobile review
 
+## Davom ettirish C: variant ombori va qaytarish
+
+Mavjud ombor oynasidagi umumiy mahsulot-qoldiq formasi variant/SKU kirim va tuzatishga almashtirildi. Eski /admin/inventory/id vakolatsizga 403, omborchiga 410 qaytaradi; birinchi variantni yashirin o'zgartirmaydi. Stock/reserved/available alohida, majburiy sabab va mas'ul/vaqt/buyurtma bog'lanishi saqlanadi. Yangi jurnal stock_delta va reserved_delta ni ajratadi; eski yozuvlar tarix sifatida o'z holida qoladi.
+
+Kirim/tuzatish key+payload asosida idempotent; qoldiqning eskirgan nusxasiga asoslangan so'rov, rezervdan past qoldiq, boshqa payloadli eski key rad etiladi. Jo'natilgan/yetkazilgan order_item bo'yicha qisman qaytarish, qayta sotishga kirim yoki karantin, ortiqcha/takror qaytarish himoyasi qo'shildi. Qaytarish xaridor buyurtmasida aks etadi, oldingi order_items o'zgarmaydi. Naqd/Click refund avtomatik amalga oshirilmaydi.
+
+Commerce 6/6 va admin 10/10 HTTP/DB o'tdi. Mavjud parallel checkout va tranzaksion zanjir saqlangan; yakuniy regressiyalar F bosqichida qaytariladi. Yangi doimiy hisob/rol yaratilmagan.
+
 ## Davom ettirish B: universal katalog
 
 Mavjud /admin/products kengaytirildi: kategoriya daraxti va meros olinadigan text/number/choice xususiyatlari (product/variant scope), brand/unit/source/description, SKU/narx/faollik, qidiruv/filtr/sahifalash. /admin/categories faqat mavjud superadmin vakolatida. Kiyim, elektronika, atir, o'yinchoq, uy mahsuloti va maishiy kimyo o'z kategoriya maydonlari bilan kiritiladi; rang/o'lcham yangi variantlarga majburlanmaydi. Legacy size/color va barcha IDlar saqlangan.

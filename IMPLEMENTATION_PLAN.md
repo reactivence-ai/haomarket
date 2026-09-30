@@ -8,8 +8,8 @@ Joriy cheklov: yangi doimiy hisob/rol/panel yaratilmaydi. Mavjud sinov nusxasi v
 |---|---|---|---|---|---|
 | A. Mavjud admin navigatsiyasi, mobil buyurtmalar, yagona status qoidasi | tekshirilgan | f651648 | server.py, admin_workflow.py, assets/marketplace.css, sw.js, test_admin.py | admin 10/10 HTTP/DB | Brauzer o'lchovlari F da |
 | B. Universal kategoriya/xususiyat, variant/SKU, rasm va import | tekshirilgan | A | commerce.py, admin_catalog.py, storefront.py, server.py, test_commerce.py | commerce 4/4, release 5/5 HTTP/DB | Brauzer F da; Pillow talab qilinadi |
-| C. Variant ombori, idempotent kirim/tuzatish/qaytarish | bajarilmoqda | B | — | — | — |
-| D. To'lov tasdig'i, davrli hisobot, katalog izchilligi | rejalashtirilgan | B,C | — | — | — |
+| C. Variant ombori, idempotent kirim/tuzatish/qaytarish | tekshirilgan | B | commerce.py, admin_workflow.py, server.py, test_commerce.py, test_admin.py | commerce 6/6, admin 10/10 | Brauzer F da |
+| D. To'lov tasdig'i, davrli hisobot, katalog izchilligi | bajarilmoqda | B,C | — | — | — |
 | E. Rasmiy protokolli Click, o'chiq adapter va testlar | rejalashtirilgan | D | — | — | Merchant/sandbox sozlamalari |
 | F. To'liq oqim, 320/360/390/768/1280 px, yakuniy audit | rejalashtirilgan | A–E | — | — | Brauzer imkoniyati aniqlanadi |
 

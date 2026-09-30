@@ -1,6 +1,8 @@
 """Rendering helpers for the existing admin panel; no independent authentication."""
 import html
 import sqlite3
+import secrets
+import commerce
 from urllib.parse import parse_qs, urlparse, urlencode
 
 
@@ -8,13 +10,13 @@ def query(handler):
     return {k:v[-1] for k,v in parse_qs(urlparse(handler.path).query).items()}
 
 
-def pagination(params, count, per_page=20):
-    try: page=max(1,int(params.get('page','1')))
+def pagination(params, count, per_page=20, page_key='page'):
+    try: page=max(1,int(params.get(page_key,'1')))
     except ValueError: page=1
     pages=max(1,(count+per_page-1)//per_page);page=min(page,pages)
     links=[]
     for p,label in ((page-1,'Oldingi'),(page+1,'Keyingi')):
-        if 1<=p<=pages:links.append('<a href="?'+html.escape(urlencode({**params,'page':p}),quote=True)+'">'+label+'</a>')
+        if 1<=p<=pages:links.append('<a href="?'+html.escape(urlencode({**params,page_key:p}),quote=True)+'">'+label+'</a>')
     return (page-1)*per_page, f'<nav class="admin-pagination" aria-label="Sahifalar">{" · ".join(links)} <span>{page} / {pages} · {count} yozuv</span></nav>'
 
 
@@ -45,9 +47,18 @@ def workflow(handler, session, user, db_path, actions, labels):
         if not orders:content+='<p class="admin-empty">Tanlangan filtrda buyurtma yo‘q.</p>'
         content+='</div>'+pager
         if warehouse:
-            content+='<h2>Qoldiq</h2><div class="admin-orders">'
-            for item in db.execute('SELECT p.id,p.name,i.stock FROM inventory i JOIN catalog_products p ON p.id=i.product_id ORDER BY p.id LIMIT 100'):
-                content+=f'<article class="admin-card"><h3>{html.escape(item["name"])}</h3><form class="admin-actions" action="/admin/inventory/{item["id"]}" method="post">{token}<label>Jami qoldiq<input class="form-input" name="stock" type="number" value="{item["stock"]}" min="0" max="100000"></label><label>Sabab<input name="reason" required maxlength="100" class="form-input"></label><button class="btn-primary">Saqlash</button></form></article>'
+            content+='<h2>Variant / SKU qoldig‘i</h2><p>Kirim musbat; tuzatish musbat yoki manfiy o‘zgarish. Rezerv jismoniy qoldiqdan alohida.</p><div class="admin-orders">'
+            count=db.execute('SELECT COUNT(*) FROM product_variants v JOIN catalog_products p ON p.id=v.product_id WHERE p.name LIKE ? OR v.sku LIKE ?',('%'+q+'%','%'+q+'%')).fetchone()[0]
+            offset,stock_pager=pagination(params,count,page_key='stock_page')
+            for item in db.execute('SELECT v.*,p.name FROM product_variants v JOIN catalog_products p ON p.id=v.product_id WHERE p.name LIKE ? OR v.sku LIKE ? ORDER BY p.id,v.id LIMIT 20 OFFSET ?',('%'+q+'%','%'+q+'%',offset)):
+                label=html.escape(commerce.variant_label(item));sku=html.escape(item['sku'] or 'LEGACY-'+str(item['id']))
+                content+=f'<article class="admin-card"><h3>{html.escape(item["name"])} · {label}</h3><p>SKU: {sku}</p><dl><dt>Jismoniy</dt><dd>{item["stock"]}</dd><dt>Rezerv</dt><dd>{item["reserved"]}</dd><dt>Mavjud</dt><dd>{item["stock"]-item["reserved"]}</dd></dl><form class="admin-actions" action="/admin/variants/{item["id"]}/stock" method="post">{token}<input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><input type="hidden" name="expected_stock" value="{item["stock"]}"><label>Amal<select class="form-input" name="kind"><option value="receipt">Kirim</option><option value="adjustment">Tuzatish</option></select></label><label>O‘zgarish miqdori<input class="form-input" name="quantity" type="number" required min="-100000" max="100000"></label><label>Sabab<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">Saqlash</button></form></article>'
+            content+='</div>'
+            content+=stock_pager+'<h2>Oxirgi 100 ombor harakati</h2><div class="admin-orders">'
+            for move in db.execute('SELECT * FROM inventory_movements ORDER BY id DESC LIMIT 100'):
+                physical=move['stock_delta'] if move['stock_delta'] is not None else 'eski yozuv'
+                reserved=move['reserved_delta'] if move['reserved_delta'] is not None else 'eski yozuv'
+                content+=f'<article class="admin-card"><b>Variant #{move["variant_id"]}</b><p>Jismoniy: {physical}; rezerv: {reserved}</p><p>{html.escape(move["reason"])} · {html.escape(move["reference"] or "")} · mas’ul #{move["actor_id"]} · vaqt {move["created_at"]}</p></article>'
             content+='</div>'
         content+='</main>'
     return handler.send_html(handler.admin_shell(title,content,user,session),session)

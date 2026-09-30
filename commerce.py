@@ -138,3 +138,41 @@ def preview_import(db,text):
         except (ValueError,TypeError) as exc:errors.append({'line':line,'error':str(exc)})
     if not rows and not errors:errors.append({'line':1,'error':'Import bo‘sh'})
     return rows,errors
+
+
+def move_stock(db,actor,vid,kind,quantity,reason,key,expected,audit,sync):
+    payload={'variant':vid,'kind':kind,'quantity':quantity,'reason':reason,'expected':expected}
+    replay,digest=operation(db,key,actor,'stock',payload)
+    if replay is not None:return replay
+    row=db.execute('SELECT * FROM product_variants WHERE id=?',(vid,)).fetchone()
+    if not row or kind not in ('receipt','adjustment') or not 1<=len(reason)<=500 or quantity==0 or abs(quantity)>100000 or (kind=='receipt' and quantity<0):raise ValueError('Ombor amali noto‘g‘ri')
+    if row['stock']!=expected:raise ValueError('Qoldiq o‘zgargan; sahifani yangilang')
+    total=row['stock']+quantity
+    if not row['reserved']<=total<=100000:raise ValueError('Qoldiq rezervdan past yoki chegaradan yuqori')
+    db.execute('UPDATE product_variants SET stock=? WHERE id=?',(total,vid))
+    db.execute('INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at,stock_delta,reserved_delta,operation_key) VALUES(?,?,?,?,?,?,?,?,?,?)',(row['product_id'],vid,quantity,kind+': '+reason,'manual',actor,int(time.time()),quantity,0,key))
+    sync(db,row['product_id'])
+    audit(db,actor,'stock.'+kind,'variant',vid,{'stock':row['stock'],'reserved':row['reserved']},{'stock':total,'reserved':row['reserved']},reason)
+    finish_operation(db,key,actor,'stock',digest,total)
+    return total
+
+
+def return_goods(db,actor,item_id,quantity,restock,reason,key,audit,sync):
+    payload={'item':item_id,'quantity':quantity,'restock':restock,'reason':reason}
+    replay,digest=operation(db,key,actor,'return',payload)
+    if replay is not None:return int(replay)
+    item=db.execute('SELECT oi.*,o.status,o.number FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.id=?',(item_id,)).fetchone()
+    if not item or item['status'] not in ('shipped','delivered') or not 1<=quantity<=100000 or restock not in (0,1) or not 1<=len(reason)<=500:raise ValueError('Qaytarish amali noto‘g‘ri')
+    returned=db.execute('SELECT COALESCE(SUM(quantity),0) FROM returns WHERE order_item_id=?',(item_id,)).fetchone()[0]
+    if returned+quantity>item['quantity']:raise ValueError('Jo‘natilgan miqdordan ortiq qaytarib bo‘lmaydi')
+    row=db.execute('SELECT * FROM product_variants WHERE id=?',(item['variant_id'],)).fetchone()
+    if not row:raise ValueError('Tarixiy variant topilmadi')
+    if row['stock']+quantity*restock>100000:raise ValueError('Ombor chegarasi oshadi')
+    now=int(time.time())
+    rid=db.execute('INSERT INTO returns(order_item_id,quantity,restock,reason,actor_id,created_at) VALUES(?,?,?,?,?,?)',(item_id,quantity,restock,reason,actor,now)).lastrowid
+    db.execute('UPDATE product_variants SET stock=stock+? WHERE id=?',(quantity*restock,row['id']))
+    db.execute('INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at,stock_delta,reserved_delta,operation_key) VALUES(?,?,?,?,?,?,?,?,?,?)',(item['product_id'],row['id'],quantity*restock,'return: '+reason,item['number'],actor,now,quantity*restock,0,key))
+    sync(db,item['product_id'])
+    audit(db,actor,'stock.return','return',rid,None,payload,reason)
+    finish_operation(db,key,actor,'return',digest,rid)
+    return rid

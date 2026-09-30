@@ -207,7 +207,7 @@ def change_order_status(db, order, status, actor_id, note=""):
             args += [item["variant_id"], item["product_id"], quantity, quantity]
             if db.execute(sql, args).rowcount != 1:
                 raise ValueError("Ombor rezervi mos emas. O‘zgarish bekor qilindi.")
-            db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at) VALUES(?,?,?,?,?,?,?)", (item["product_id"],item["variant_id"],quantity if status == "cancelled" else -quantity,"release" if status == "cancelled" else "shipment",order["number"],actor_id,now))
+            db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at,stock_delta,reserved_delta) VALUES(?,?,?,?,?,?,?,?,?)", (item["product_id"],item["variant_id"],quantity if status == "cancelled" else -quantity,"release" if status == "cancelled" else "shipment",order["number"],actor_id,now,0 if status=='cancelled' else -quantity,-quantity))
         sync_inventory(db, item["product_id"])
     if status == "cancelled":
         db.execute("UPDATE payments SET status=CASE WHEN status='paid' THEN 'refund_pending' ELSE 'cancelled' END,updated_at=? WHERE order_id=?", (now,order["id"]))
@@ -843,7 +843,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def prepare_page(self, content, session):
-        if urlparse(self.path).path.startswith("/admin"):
+        if urlparse(self.path).path.startswith("/admin") or getattr(self,'staff_page',False):
             return content  # These server-rendered pages already use the staff shell.
         # Retain the functional main content, discard archived headers/footers and marketing.
         main = re.search(r"<main\b[^>]*>.*?</main>", content, re.S)
@@ -941,8 +941,19 @@ class Handler(SimpleHTTPRequestHandler):
         if payment and payment["status"] == "pending" and os.environ.get("HAO_PAYMENT_MODE") == "test":
             payment_test = f'<form action="/tolov/{html.escape(order["number"])}/tasdiqlash" method="post" class="mt-4"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary w-full">Test to‘lovni tasdiqlash</button></form>'
         cancel_button = f'<form action="/buyurtma/{html.escape(order["number"])}/bekor-qilish" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary w-full" onclick="return confirm(\'Buyurtmani bekor qilasizmi?\')">Buyurtmani bekor qilish</button></form>' if user["role"] == "customer" and order["status"] in ("new", "confirmed") else ""
-        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p>{payment_test}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
-        content = content.replace("</aside>", cancel_button + "</aside>")
+        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
+        controls=f'<p class="admin-card">Joriy holat: {html.escape(STATUS_LABELS.get(order["status"],order["status"]))}</p>'
+        with sqlite3.connect(DB) as db:
+            db.row_factory=sqlite3.Row
+            for item in items:
+                returned=db.execute('SELECT COALESCE(SUM(quantity),0) FROM returns WHERE order_item_id=?',(item['id'],)).fetchone()[0]
+                controls+=f'<p>{html.escape(item["product_name"])}: qaytarilgan {returned} / {item["quantity"]}</p>'
+                if has_permission(user,'warehouse.manage') and order['status'] in ('shipped','delivered') and returned<item['quantity']:
+                    controls+=f'<form class="admin-card admin-actions" action="/admin/items/{item["id"]}/return" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><label>Qaytarilgan dona<input type="number" name="quantity" min="1" max="{item["quantity"]-returned}" required class="form-input"></label><label>Sifat qarori<select name="restock" class="form-input"><option value="1">Sotuvga qaytarish</option><option value="0">Sotuvga yaroqsiz / karantin</option></select></label><label>Sabab<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">Qaytarishni qayd etish</button></form>'
+        content=content.replace('</main>',controls+'</main>')
+        if has_permission(user,'orders.read'):
+            content=content.replace('class="container-page py-14"','class="container-page admin-main"')
+            return self.send_html(self.admin_shell('Buyurtma',content,user,session),session)
         return self.send_html(self.page_shell("Buyurtma", content), session)
 
     def serve_admin(self, session):
@@ -960,6 +971,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403, "Bu bo‘lim uchun ruxsat yo‘q")
         return workflow(self, session, user, DB, allowed_order_actions, STATUS_LABELS)
     def admin_shell(self, title, content, user, session):
+        self.staff_page=True
         path=urlparse(self.path).path
         current=admin_query(self).get("view", "")
         links=[("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
@@ -1163,6 +1175,17 @@ class Handler(SimpleHTTPRequestHandler):
         if len(attempts) >= 10:
             return self.send_error(429, "Juda ko'p urinish")
         attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
+        stock_match=re.fullmatch(r'/admin/variants/(\d+)/stock',path)
+        return_match=re.fullmatch(r'/admin/items/(\d+)/return',path)
+        if stock_match or return_match:
+            user=self.current_user(session)
+            with sqlite3.connect(DB) as db:
+                db.execute('BEGIN IMMEDIATE');require_permission(db,user,'warehouse.manage')
+                if stock_match:
+                    commerce.move_stock(db,user['id'],int(stock_match[1]),form.get('kind',''),int(form.get('quantity','0')),form.get('reason','').strip(),form.get('key',''),int(form.get('expected_stock','-1')),record_audit,sync_inventory)
+                else:
+                    commerce.return_goods(db,user['id'],int(return_match[1]),int(form.get('quantity','0')),int(form.get('restock','0')),form.get('reason','').strip(),form.get('key',''),record_audit,sync_inventory)
+            return self.redirect('/admin?view=warehouse&saved=1')
         if path.startswith('/admin/categories') or path.startswith('/admin/import/') or re.fullmatch(r'/admin/products/\d+/(variants|images)(/\d+)?',path):
             return admin_catalog.handle(self,session,self.current_user(session),path,form,DB,require_permission,record_audit,sync_inventory)
         favorite_match = re.fullmatch(r"/sevimlilar/(\d+)", path)
@@ -1272,33 +1295,7 @@ class Handler(SimpleHTTPRequestHandler):
             user = self.current_user(session)
             if not has_permission(user, "warehouse.manage"):
                 return self.send_error(403, "Faqat omborchi qoldiqni o‘zgartira oladi")
-            try:
-                stock = int(form.get("stock", ""))
-            except ValueError:
-                stock = -1
-            if stock < 0 or stock > 100_000:
-                return self.send_error(422, "Qoldiq noto‘g‘ri")
-            product_id = int(inventory_match.group(1))
-            reason = form.get("reason", "").strip()
-            if not 1 <= len(reason) <= 100:
-                return self.send_error(422, "Qoldiq o‘zgarishi sababi majburiy (100 belgigacha)")
-            with sqlite3.connect(DB) as db:
-                db.row_factory = sqlite3.Row
-                db.execute("BEGIN IMMEDIATE")
-                require_permission(db, user, "warehouse.manage")
-                current_total = db.execute("SELECT COALESCE(SUM(stock),0) FROM product_variants WHERE product_id=?", (product_id,)).fetchone()[0]
-                delta = stock - current_total
-                first = db.execute("SELECT * FROM product_variants WHERE product_id=? ORDER BY id LIMIT 1", (product_id,)).fetchone()
-                if not first:
-                    return self.send_error(404, "Mahsulot varianti topilmadi")
-                if first["stock"] + delta < first["reserved"]:
-                    return self.send_error(409, "Rezerv qilingan qoldiqdan past qilib bo‘lmaydi")
-                if first:
-                    db.execute("UPDATE product_variants SET stock=stock+? WHERE id=?", (delta,first["id"]))
-                    db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at) VALUES(?,?,?,?,?,?,?)", (product_id,first["id"],delta,reason,"manual",user["id"],int(time.time())))
-                db.execute("INSERT INTO inventory(product_id,stock,updated_at) VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET stock=excluded.stock,updated_at=excluded.updated_at", (product_id,stock,int(time.time())))
-                record_audit(db,user["id"],"inventory.adjust","product",product_id,{"stock":current_total},{"stock":stock,"variant_id":first["id"]},reason)
-            return self.redirect("/admin")
+            return self.send_error(410, "Aniq variant/SKU ombor formasidan foydalaning")
         quick_match = re.fullmatch(r"/tezkor-xarid/(\d+)", path)
         if quick_match:
             item_id = int(quick_match.group(1))
@@ -1417,7 +1414,7 @@ class Handler(SimpleHTTPRequestHandler):
                         variant = entry["variant"]; product = entry["product"]
                         db.execute("INSERT INTO order_items(order_id,product_id,variant_id,product_name,size,color,unit_price,quantity,sku,attributes_json,variant_label) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (order_id,product["id"],variant["id"],product["name"],variant["size"],variant["color"],product["price"],entry["quantity"],variant['sku'],variant['attributes_json'],commerce.variant_label(variant)))
                         db.execute("UPDATE product_variants SET reserved=reserved+? WHERE id=?", (entry["quantity"],variant["id"]))
-                        db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at) VALUES(?,?,?,?,?,?,?)", (product["id"],variant["id"],-entry["quantity"],"reserve",number,user["id"],now))
+                        db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at,stock_delta,reserved_delta) VALUES(?,?,?,?,?,?,?,?,?)", (product["id"],variant["id"],-entry["quantity"],"reserve",number,user["id"],now,0,entry['quantity']))
                         sync_inventory(db, product["id"])
                     db.execute("INSERT INTO order_status_history(order_id,old_status,new_status,actor_id,note,created_at) VALUES(?,?,?,?,?,?)", (order_id,None,"new",user["id"],"Xaridor buyurtma yaratdi",now))
                     db.execute("INSERT INTO payments(order_id,provider,amount,status,created_at,updated_at) VALUES(?,?,?,?,?,?)", (order_id,payment_method,total,"pending" if payment_method != "cash" else "cash_on_delivery",now,now))

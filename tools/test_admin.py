@@ -119,8 +119,8 @@ class AdminTests(P1Tests):
     def test_admin_07_inventory_reason_and_operator_fulfilment(self):
         oid,number=self.checkout(2)
         self.login('warehouse')
-        self.assertEqual(self.post(f'/admin/inventory/{self.pid}',stock='20')[0],422)
-        self.assertEqual(self.post(f'/admin/inventory/{self.pid}',stock='22',reason='Counted receipt')[0],303)
+        self.assertEqual(self.post(f'/admin/inventory/{self.pid}',stock='20')[0],410)
+        self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',kind='receipt',quantity='2',expected_stock='10',key=uuid.uuid4().hex,reason='Counted receipt')[0],303)
         self.login('operator')
         for state in ('confirmed','warehouse','packing','shipped','delivered'):
             self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state,note='Operator workflow')[0],303)
