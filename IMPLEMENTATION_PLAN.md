@@ -1,5 +1,15 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## 5c9e84c dan keyin: release repetitsiyasi va yakuniy holat
+
+Joriy yagona tasnif: **FINAL_STATUS.md** — amalga oshirilgan / test bilan tasdiqlangan / tekshirilmagan / tashqi ma'lumot kutilayotgan. Oldingi ochiq mahsulot/surat, savdo/qaytarish, haqiqiy yetkazish, Click provider va PWA install bandlari saqlandi. PROJECT_STATUS.md shu manbaga yo'naltiradi; tarixiy hisobotlar o'chirilmagan.
+
+Amalga oshirilgan: `tools/rehearse_migration.py`, MIGRATION_RUNBOOK.md, ADMIN_QUICK_GUIDE.md. Nusxada tekshirilgan: backup → ikki marta migratsiya → committed koddan server/katalog → alohida login nusxasida mavjud operator/omborchi → buyurtma/ombor/hisobot; buzilgan nusxani backupdan tiklash → qayta migratsiya → qayta HTTP qabul. 14 eski jadval, eski ID/narx/tarix va asl parollar saqlangan; 25 noyob media fayli tekshirildi. Sinov DBdan biror mahsulot/tarif/hisob ko'chirilmadi.
+
+Foydalanuvchi ruxsati bilan **faqat alohida login nusxalarida** mavjud operator/omborchi uchun vaqtinchalik parol yaratildi. Original va toza migrated/restored nusxa parollari o'zgarmadi. Asl parollar bilan login hali tekshirilmagan. Originalda superadmin/product_admin hisoblari yo'q; ularni avtomatik yaratish yoki rol berish amalga oshirilmadi.
+
+Navbat: (1) FINAL_STATUS.md dagi yagona tashqi ma'lumot ro'yxatini to'ldirish, mavjud adminlar egasini/rollarni va asl loginni aniqlash; (2) tasdiqlangan kontent/tarif va asl login bilan yangi nusxada brauzer/inson qabulini o'tkazish; (3) Click tashqi adapter/provider, PWA install va production HTTPS/SMTP/servis qabulini tugatish; (4) alohida ishga tushirish ruxsatidan keyin runbook bo'yicha originaldan yangi releasega o'tish. Originalga hozir migratsiya qo'llanmagan.
+
 ## f0e79f5 dan keyin: funksional yetkazish
 
 2026-09-30. **Amalga oshirilgan:** mavjud superadmin vakolatida `/admin/delivery` hudud/usul/tarif/muddat/faollik; revision va audit; checkoutda manzilga mos usullar, server hisob-kitobi va eskirgan hisobni qayta tasdiqlash; orders da o'zgarmas delivery_snapshot/delivery_fee/items_total; takror/parallel tasdiq himoyasi. Yangi rol/hisob qo'shilmagan. DELIVERY_GUIDE.md foydalanish tartibini beradi.

@@ -1,5 +1,7 @@
 # Admin amallari auditi — 2026-09-30, baseline 39efcf3
 
+> Tarixiy dalil. Joriy yagona holat FINAL_STATUS.md da; eski ishga tushirish yoki ochiq-band ko‘rsatmalari o‘rniga MIGRATION_RUNBOOK.md va IMPLEMENTATION_PLAN.md dan foydalaning.
+
 f0e79f5 dan keyingi qo'shimcha: `/admin/delivery` hudud/usul yaratish/tahrir, tarif/muddat/faollik, revision va audit tayyor; mavjud superadmin vakolati serverda. 13 yetkazish/Click + 4 commerce regressiyasi PASS; Edge da admin → checkout → buyurtma → tarif o'zgarishi → operator 5 guruh PASS. Eng yangi dalillar REVIEW_REPORT.md boshida, foydalanish DELIVERY_GUIDE.md da.
 
 2dad858 dan keyingi qo'shimcha qabul: mahsulot/media/import/kirim/katalog/savat va biznes matnlari bo'yicha Edge da 16 amal guruhi PASS (`.audit/action-browser-20260930-165521/browser-1790769475004/result.json`). Gallery/settings uchun 2 zarur avtomatik regressiya PASS (`.audit/actions-6649fac6986d`). UI ko'rsatmalari yaxshilandi, PRODUCT_ADMIN_GUIDE.md va CSV namuna qo'shildi. Haqiqiy biznes mahsuloti/surati yetishmagan; tekshiruv sintetik nusxada. Joriy tafsilot REVIEW_REPORT.md boshida.

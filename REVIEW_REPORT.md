@@ -1,5 +1,25 @@
 # Local Git / PWA / mobile review
 
+## Eng yangi: 5c9e84c dan keyingi migratsiya va tiklash qabuli
+
+Joriy yagona holat **FINAL_STATUS.md** da. Bu bo'lim faqat yangi bajarish dalili; oldingi funksional testlar qayta bajarilgan deb hisoblanmaydi.
+
+**Amalga oshirilgan:** `tools/rehearse_migration.py` faqat originalni o'qib yangi `.audit` nusxalariga yozadi; committed code ZIP, original media inventari, SQLite backup/migrate/startup/restore, eski ustun-yozuv/sxema/indeks solishtirish va HTTP staff qabulini bajaradi. MIGRATION_RUNBOOK.md va barcha adminlar uchun ADMIN_QUICK_GUIDE.md tayyorlandi; eski hisobotlar FINAL_STATUS.md ga yo'naltirildi.
+
+**Avtomatik PASS:** `python -B tools/rehearse_migration.py --temporary-copy-login`, `.audit/migration-20260930-172810-eb42/result.json` (baseline 5c9e84c):
+
+- Originalning 14 jadvali barcha eski ustun/yozuvlari bilan saqlandi; ID, buyurtma jami, tarix va user hash/salt o'zgarmadi. Ikkinchi migratsiyada qo'shimcha/dublikat yozuv yo'q; sxema/indekslar bir xil.
+- `before.db` backup integrity=ok; release.zip dan kod ochilib ishladi, 25 noyob original media fayli hash bo'yicha saqlandi. Review/sun'iy tarif/hisob/mahsulotlar ko'chirilmadi. Originaldagi avvalgi demo kontent tozalanmagan — saqlash talabi bo'yicha u ham o'z holida.
+- Restore nusxasida narx buzildi, backup bilan tiklash original sxema/indekslar/yozuvlarni aynan qaytardi. Qayta migratsiya ikki marta dastlabki migratsiya natijasiga teng bo'ldi.
+- Har ikki siklda mavjud operator/omborchi login 303; katalog/buyurtmalar/ombor/hisobot/order detail 200 — 2 rol × 5 sahifa × 2 sikl = 20 autentifikatsiyalangan HTTP GET. Bular biznes yozuvi yaratmaydigan HTTP tekshiruvlar, brauzer sinovi emas.
+- Click callback ikki siklda 404, seed/mail/payment tashqi amallari o'chiq. Jarayonning DB env yo'li aniq nusxaga tengligi tekshirildi.
+
+**Login chegarasi:** original `.env` paroli mavjud staff hashiga mos kelmadi; review LOGIN hisoblari originalda yo'q. Foydalanuvchi vaqtinchalik sinov paroliga ruxsat berdi. Shuning uchun faqat `forward-login.db` va `restored-login.db` nusxalarida mavjud operator/omborchining hash/salti almashtirildi; boshqa user maydonlari va barcha boshqa jadvallar o'zgarishsiz tekshirildi. `haomarket.db` (migrated), `restored.db` va originalda parollar saqlandi. Yangi hisob/rol yaratilmagan. **Asl parol bilan login va originalda yo'q superadmin/product_admin qabuli tekshirilmagan.**
+
+Sinov URL: **http://127.0.0.1:52415/kirish?next=/admin**, PID 20660 (tekshiruv vaqti), `.audit/migration-20260930-172810-eb42/restored-login.db`. Vaqtinchalik loginlar shu papkadagi `restored-LOGIN.txt` da, Gitdan tashqarida. Ularni originalga yoki production releasega ko'chirmang. Bu nusxada haqiqiy delivery sozlamalari yo'q, checkoutning yopiq turishi kutilgan.
+
+**Bajarilmagan:** originalga migratsiya, production trafikni almashtirish/rollback, original parol bilan login, ushbu original nusxada browser/yozuvli biznes qabul, PWA OS install, Click provider qabuli, real SMTP/HTTPS. Mahsulot/suratlar, savdo/qaytarish/maxfiylik, haqiqiy hudud/tariflar va boshqa ochiq bandlar FINAL_STATUS.md dagi yagona tashqi ro'yxatda saqlangan.
+
 ## Eng yangi: f0e79f5 dan keyingi yetkazish tizimi (2026-09-30)
 
 ### Amalga oshirilgan

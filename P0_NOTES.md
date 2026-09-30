@@ -1,5 +1,7 @@
 # HAO Market P0 tuzatishlari
 
+> Tarixiy dalil. Joriy yagona holat FINAL_STATUS.md da; eski ishga tushirish yoki ochiq-band ko‘rsatmalari o‘rniga MIGRATION_RUNBOOK.md va IMPLEMENTATION_PLAN.md dan foydalaning.
+
 ## Zaxira
 
 `backups/p0-20260923-155026/` ichida `code.zip`, mustaqil `haomarket.db`, `sha256.json` va `RESTORE.txt` bor. Arxiv tekshirildi, baza `integrity_check` natijasi `ok`. Arxiv mahalliy konfiguratsiyani ham saqlaydi; uni tarqatmang.

@@ -1,5 +1,7 @@
 # HAO Market P1 natijalari
 
+> Tarixiy dalil. Joriy yagona holat FINAL_STATUS.md da; eski ishga tushirish yoki ochiq-band ko‘rsatmalari o‘rniga MIGRATION_RUNBOOK.md va IMPLEMENTATION_PLAN.md dan foydalaning.
+
 ## Zaxira va ma'lumotlar
 
 P0 kod arxivi va asosiy baza yaxlitligi tekshirildi. Eski manifestdagi vaqtinchalik SQLite -shm fayli checksum farqi asosiy baza buzilishi emas; asosiy DB va ZIP checksum mos.

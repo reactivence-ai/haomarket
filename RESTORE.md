@@ -1,5 +1,7 @@
 # Zaxiradan tiklash
 
+**Joriy tartib va yangi nusxada tiklash dalili: MIGRATION_RUNBOOK.md va FINAL_STATUS.md.** Quyidagi 2026-09-23 backup tarixiy; uni bugungi ma'lumot o'rniga avtomatik tanlamang. Eng yangi repetitsiya originaldan yangi backup oldi, nusxada buzilgan narxni tikladi va qayta migratsiya/server/HTTP qabulini bajardi. Original o'zgarmadi.
+
 Oxirgi ish oldi zaxira: backups/finish-20260923-165542/. Unda code.zip, mustaqil haomarket.db va sha256.json bor. DB SQLite backup API bilan olindi; integrity_check o'tdi. Arxiv mahalliy konfiguratsiyani ham o'z ichiga olishi mumkin: uni ommaga tarqatmang.
 
 1. Loyiha serverini to'xtating. Joriy kod va joriy .db/-wal/-shm fayllarini boshqa xavfsiz papkaga birga saqlang.
