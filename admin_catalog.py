@@ -63,8 +63,10 @@ def page(h,session,user,path,db_path):
             category_options='<option value="">Barcha kategoriyalar</option>'+''.join(f'<option value="{c["id"]}" {"selected" if str(c["id"])==category else ""}>{e(c["name"])}</option>' for c in cats)
             content+=f'<form class="admin-filters" method="get">{field("q","Nom / brend / SKU",q)}<label>Kategoriya<select class="form-input" name="category_id">{category_options}</select></label><label>Holat<select class="form-input" name="active"><option value="">Barchasi</option><option value="1" {"selected" if state=="1" else ""}>Faol</option><option value="0" {"selected" if state=="0" else ""}>Arxiv</option></select></label><button class="btn-primary">Qidirish</button><a class="btn-secondary" href="/admin/products?edit=new">Yangi mahsulot</a></form>'
             products=db.execute('SELECT p.* FROM catalog_products p'+where+' ORDER BY id DESC LIMIT 20 OFFSET ?',[*args,offset]).fetchall()
-            content+='<div class="admin-orders">'+''.join(f'<article class="admin-card"><h2>{e(p["name"])}</h2><p>#{p["id"]} · {e(p["category"])} · {p["price"]//100:,} so‘m · {"Faol" if p["active"] else "Arxiv"}</p><a class="btn-secondary" href="/admin/products?edit={p["id"]}">Tahrirlash</a></article>' for p in products)+'</div>'+pager
-            if not products:content+='<p class="admin-empty">Mahsulot topilmadi.</p>'
+            if not params.get('edit'):
+                content+='<div class="admin-orders">'+''.join(f'<article class="admin-card"><h2>{e(p["name"])}</h2><p>#{p["id"]} · {e(p["category"])} · {p["price"]//100:,} so‘m · {"Faol" if p["active"] else "Arxiv"}</p><a class="btn-secondary" href="/admin/products?edit={p["id"]}">Tahrirlash</a></article>' for p in products)+'</div>'+pager
+                if not products:content+='<p class="admin-empty">Mahsulot topilmadi.</p>'
+            else:content+='<a class="btn-secondary" href="/admin/products">Ro‘yxatga qaytish</a>'
             edit=params.get('edit','')
             if edit:
                 product=db.execute('SELECT * FROM catalog_products WHERE id=?',(int(edit),)).fetchone() if edit.isdigit() else None

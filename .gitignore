@@ -20,3 +20,6 @@ backups/
 # Raw historical page captures (runtime uses restored/)
 haomarket.uz*.html
 view-source_*.html
+
+# Runtime uploaded photos are backed up with runtime data
+assets/products/uploads/

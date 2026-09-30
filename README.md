@@ -1,15 +1,17 @@
 # HAO Market - local development
 
-Python 3.12 bilan tekshirilgan. Ishlash uchun uchinchi tomon Python paketi yoki Node kerak emas. Statik CSS/JS tayyor holda assets/ ichida. Bu mahalliy loyiha; ommaga deploy qilinmagan.
+Python 3.12 bilan tekshirilgan. Xavfsiz rasm yuklash uchun Pillow kerak (`python -m pip install -r requirements.txt`). Node faqat ixtiyoriy brauzer/SW testlariga kerak. Statik CSS/JS tayyor holda assets/ ichida. Bu mahalliy loyiha; ommaga deploy qilinmagan.
 
 ## Ishga tushirish (PowerShell)
 
 ```powershell
 cd C:\Users\AORUS\OneDrive\Desktop\Haomarket
-python -B server.py
+python -B tools/restart_manual_review.py .audit/manual-20260930-144940-597a
 ```
 
-Terminal ko'rsatgan 127.0.0.1 URL ni oching. Standart port 8081; .env dagi HAO_PORT uni o'zgartirishi mumkin. Mavjud .env ni almashtirmang. Yangi o'rnatishda .env.example dan foydalaning; haqiqiy sirlarni Gitga yozmang.
+Mavjud sinov URL: http://127.0.0.1:50631. Launcher aynan shu fixture jarayonini tekshiradi, test bazasining backupini oladi, hisoblarni o'zgartirmasdan serverni yangilaydi. ADMIN_LOGIN.txt va LOGIN.txt faqat ignored fixture ichida.
+
+Oddiy `python -B server.py` HAO_DB_PATH berilmasa asl bazaga migratsiya qiladi; joriy ishni tekshirish uchun uni ishlatmang. Mavjud .env ni almashtirmang. Yangi o'rnatishda .env.example dagi namunalardan foydalaning; haqiqiy sirlar Gitga yozilmaydi.
 
 Server sxemani mavjud ma'lumotlarni o'chirmasdan tayyorlaydi. Demo mahsulot/foydalanuvchilar endi avtomatik kiritilmaydi. HAO_SEED_DEMO=1 faqat yangi, alohida demo bazani ataylab tayyorlash uchun. Mavjud bazada bu rejimni yoqmang.
 
@@ -25,13 +27,15 @@ python -B tools/test_p0.py
 python -B tools/test_p1.py
 python -B tools/test_release.py
 python -B tools/test_admin.py
+python -B tools/test_commerce.py
+python -B tools/test_click.py
 ```
 
 P0 sun'iy bazani, P1/release asl bazaning .audit ichidagi vaqtinchalik nusxasini ishlatadi. Shaxsiy yozuvlar konsolga chiqarilmaydi; test foydalanuvchilar faqat nusxada yaratiladi. Node mavjud bo'lsa service-worker testini `node tools/test_sw.mjs` bilan ham bajarish mumkin.
 
 ## Ichki admin panelini sinash
 
-`python -B tools/start_manual_review.py --staff` yangi alohida baza nusxasini va superadmin/product_admin/operator/warehouse sinov hisoblarini yaratadi. Launcher bergan URLda `/kirish?next=/admin` ni oching. Hisoblar faqat shu nusxaning ignored `ADMIN_LOGIN.txt` faylida; ularni Gitga/chatga ko'chirmang. Oddiy xaridor hisobi `LOGIN.txt` da qoladi.
+Mavjud fixture va hisoblarni qayta ishlating; yuqoridagi restart launcher yangi hisob yaratmaydi. `/kirish?next=/admin` dan rolingiz bilan kiring. Mavjud `start_manual_review.py --staff` faqat alohida yangi test muhitini ataylab yaratish uchun; kundalik qayta ishga tushirishda ishlatilmaydi.
 
 `/admin/users` — superadmin hisob/rol/status boshqaruvi; `/admin/products` — mahsulot administratori; `/admin/audit` — superadmin amallar tarixi. Superadmin bosh sahifasidan buyurtma va omborning mavjud panellari ochiladi. Mahsulot qoldig'i alohida ombor vakolatidir; mahsulot arxivlanadi, tarixi o'chirilmaydi. Seller yozish amallari yopilgan, mustaqil sotuvchi rivojlantirish keyinga qoldirilgan.
 
@@ -41,13 +45,13 @@ Reja: `IMPLEMENTATION_PLAN.md`. Hozirgi migratsiya va admin sinovlari faqat nusx
 
 Faol sahifalar server.py dagi umumiy page_shell bilan beriladi; assets/marketplace.css yagona moslashuvchan uslub. Ildizdagi app.js/styles.css eski prototip, faol sayt ularga ulanmagan. index.html va restored/ tarixiy shablonlar; server eski header/footer va tasdiqlanmagan reklamalarni faol ko'rinishdan olib tashlaydi. Bosh sahifa hozir jonli katalogni ko'rsatadi.
 
-Asl mahsulot rasmlari va DB image qiymatlari saqlangan. Umumiy demo rasmlar ekranda neytral belgi bilan ko'rsatiladi; boshqa fotosuratlar mosligi tasdiqlanmaguncha namuna deb belgilanadi. Haqiqiy suratni tasdiqlash uchun mahsulot IDsi bilan egasi ruxsat bergan mos fayl kerak.
+Asl mahsulot rasmlari va DB image qiymatlari saqlangan. Umumiy demo rasmlar ekranda neytral belgi bilan ko'rsatiladi; barcha boshqa tasdiqlanmagan fotosuratlar ham neytral ko'rsatiladi. Haqiqiy suratni tasdiqlash uchun mahsulot IDsi bilan egasi ruxsat bergan mos fayl kerak. Hozir barcha tasdiqlanmagan eski image qiymatlari neytral ko'rsatiladi. Uploadlar assets/products/uploads/ ichida, Gitdan tashqarida; runtime backupda DB bilan birga saqlang.
 
 ## PWA
 
 manifest.webmanifest, 192/512 PNG ikonkalar va sw.js tayyor. Faqat ro'yxatdagi ommaviy statik fayllar offline keshga kiradi. Sahifa navigatsiyasi network-only; internet uzilsa shaxsiy ma'lumotsiz offline.html beriladi. Savat, kabinet, checkout, buyurtma, API, POST va queryli resurslar umumiy keshga yozilmaydi. Lokal localhost secure-context sifatida ishlashi mumkin; haqiqiy HTTPS deploy bu ishga kirmaydi. Keyingi statik o'zgarishlarda sw.js CACHE versiyasini yangilang.
 
-PWA o'rnatilishi va real offline rejim brauzerda hali tekshirilmagan.
+Edge brauzerida loopback tarmoq uzilishi bilan umumiy offline fallback va shaxsiy kesh yo'qligi tekshirildi. PWA o'rnatilishi va eski profil cache upgrade hali qo'lda tekshirilmagan. Joriy kesh hao-public-v6.
 
 ## Git
 
@@ -58,3 +62,18 @@ Mahalliy Git commitlari yaratildi; remote va push yoq. Git foydalanuvchi identif
 RESTORE.md va PROJECT_STATUS.md ni o'qing. Eski P0_NOTES/P1_NOTES tarixiy hisobotlar; joriy holat PROJECT_STATUS.md da.
 
 Commit xavfsizlik tekshiruvi: `python tools/check_commit_safety.py`. U staged fayl nomlari, saqlangan HTML tokenlari va kontakt markerlarini tekshiradi; topilgan qiymatlarni chiqarmaydi. Bu tekshiruv inson tekshiruvi ornini toliq bosmaydi.
+
+## Yangi mavjud imkoniyatlar
+
+- /admin/categories: daraxt va kategoriya maydonlari; /admin/products: brand/unit/source, variant SKU/narx/faollik, gallery; /admin/import: CSV matni -> tekshiruv -> preview -> tasdiq.
+- /admin?view=warehouse: variant kirimi/tuzatish/jurnal; buyurtmada item qaytarishi. Fizik/rezerv/mavjud alohida.
+- /admin?view=operator: ruxsatli keyingi holat; yetkazilgandan so'ng buyurtma tafsilotida naqd pul tasdig'i; qaytarilgan pul alohida qayd etiladi.
+- /admin/reports: davrda sotuv/qaytish/jo'natish, joriy qoldiq/rezerv va sotilmagan; moliya faqat operator/superadmin. Mezoni IMPLEMENTATION_PLAN.md da.
+- /admin/settings: mavjud superadmin vakolati bilan tasdiqlangan katalog/yetkazish/oferta/maxfiylik/qaytarish matnlari. Revision va audit bor; bo'sh matn e'lon qilinmaydi. Tarif avtomatik hisoblash mexanizmi emas.
+- /admin/audit: qidiruv/mas'ul/sahifalash va shu sahifaning CSV eksporti (20 yozuvgacha, formula boshlanishlari escaped).
+
+Click callback konfiguratsiyasi va cheklovlari `CLICK_READINESS.md` da. HAO_CLICK_ENABLED=0; checkout hozir cash-only. Lokal test adapteri real merchant sinovining o'rnini bosmaydi.
+
+## Brauzer regressiyasi
+
+Node 24 + o'rnatilgan Edge bilan: `node tools/test_browser.mjs .audit/manual-20260930-144940-597a`. Mavjud ignored loginlardan foydalanadi, nusxada sun'iy mahsulot/buyurtma yaratadi. PNG/result.json fixture ichida qoladi. `--smoke` qo'shilsa yozuv yaratmaydi, final audit/sozlamalar va offline holatni tekshiradi. Windows sandbox rendererga ruxsat bermasa brauzerni lokal ruxsatli muhitda bajaring; HTTP testni brauzer testi deb hisoblamang.

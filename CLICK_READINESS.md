@@ -13,6 +13,6 @@ Bloklangan tashqi qabul ishlari:
 1. Merchant/sandbox xizmatini ulash, HTTPS callback va amaldagi Shop hujjatini merchant bilan tasdiqlash.
 2. Hosted checkout/invoice boshlash, valyuta va merchant parametrlarini rasmiy joriy hujjat bilan bog'lash. Hozir bu qism taxminan yozilmagan; UI Clickni taklif qilmaydi.
 3. Sandboxda prepare/complete, takror/kechikkan callback, bekor qilish, reversal va reconciliation. Pul qaytarish uchun tashqi API hali ulangan emas; naqd refund kodi Click pulini qaytarmaydi.
-4. Click checkout yoqilishidan oldin rezerv muddatini tayinlash va muntazam expiry ishini joylashtirish: `click_payments.expire` BEGIN IMMEDIATE ichida ishlatiladi. Hozir muddati tugash callbackda ham tekshiriladi; avtomatik rejalashtiruvchi hali o'rnatilmagan.
+4. Kelajak checkout adapteri buyurtmaga reserve_expires_at muddatini tayinlashi kerak. MarketServer Click yoqilgan bo'lsa har 30 soniyada BEGIN IMMEDIATE ichida expiry sweep bajaradi; callback ham muddatni tekshiradi. O'chiq rejimda sweep yozmaydi; callback kelmasdan expiry va takror sweep lokal testdan o'tgan. Merchant qabulida TTL qiymati va kechikkan to'lov reconciliation qoidasi tasdiqlanadi.
 
-Dalil: `python -B tools/test_click.py` — 3/3 lokal guruh; hech qanday tarmoqli to'lov sinovi emas.
+Dalil: `python -B tools/test_click.py` — 4/4 lokal guruh; hech qanday tarmoqli to'lov sinovi emas.

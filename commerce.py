@@ -120,12 +120,12 @@ def normalize_image(data):
 def preview_import(db,text):
     if len(text.encode())>100000:raise ValueError('Import 100 KB dan oshmasin')
     reader=csv.DictReader(io.StringIO(text));required={'name','category_id','sku','price','brand','unit','source','description','attributes','variant_attributes'}
-    if not reader.fieldnames or set(reader.fieldnames)!=required:raise ValueError('CSV ustunlari: '+','.join(sorted(required)))
+    if not reader.fieldnames or set(reader.fieldnames)!=required or len(reader.fieldnames)!=len(required):raise ValueError('CSV ustunlari: '+','.join(sorted(required)))
     rows=[];errors=[];seen=set()
     for line,row in enumerate(reader,2):
         if line>201:raise ValueError('Bir importda 200 qatorgacha')
         try:
-            if any(v is None for v in row.values()):raise ValueError('Ustunlar yetishmaydi')
+            if None in row or any(v is None for v in row.values()):raise ValueError('Ustunlar yetishmaydi')
             name=row['name'].strip();cid=int(row['category_id']);price=int(row['price'])*100;sku=row['sku'].strip()
             if not 3<=len(name)<=200 or not 100<=price<=10**14 or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',sku):raise ValueError('Nom/SKU/narx noto‘g‘ri')
             if sku in seen or db.execute('SELECT 1 FROM product_variants WHERE sku=?',(sku,)).fetchone():raise ValueError('SKU takrorlangan')

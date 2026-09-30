@@ -22,7 +22,8 @@ def rows(db,begin,end):
         returned=db.execute('SELECT COALESCE(SUM(r.quantity),0) FROM returns r JOIN order_items oi ON oi.id=r.order_item_id WHERE oi.variant_id=? AND r.created_at>=? AND r.created_at<?',(vid,begin,end)).fetchone()[0]
         refunded=db.execute("SELECT COALESCE(SUM(pe.amount),0) FROM payment_events pe JOIN returns r ON pe.reference='return:'||r.id JOIN order_items oi ON oi.id=r.order_item_id JOIN orders o ON o.id=oi.order_id WHERE oi.variant_id=? AND o.status!='cancelled' AND pe.new_status='refunded' AND pe.created_at>=? AND pe.created_at<?",(vid,begin,end)).fetchone()[0]
         pending=db.execute("SELECT COALESCE(SUM(oi.quantity*oi.unit_price),0) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.variant_id=? AND o.status!='cancelled' AND o.created_at>=? AND o.created_at<? AND EXISTS(SELECT 1 FROM payments pay WHERE pay.order_id=o.id AND pay.status IN ('pending','cash_on_delivery')) AND NOT EXISTS(SELECT 1 FROM payments pay WHERE pay.order_id=o.id AND pay.status IN ('paid','refunded','refund_pending'))",(vid,begin,end)).fetchone()[0]
-        result.append({**dict(v),'sold':sold[0],'gross':sold[1],'returned':returned,'refund':refunded,'net':sold[1]-refunded,'pending':pending})
+        shipped=db.execute("SELECT COALESCE(SUM(-stock_delta),0) FROM inventory_movements WHERE variant_id=? AND reason='shipment' AND created_at>=? AND created_at<?",(vid,begin,end)).fetchone()[0]
+        result.append({**dict(v),'sold':sold[0],'gross':sold[1],'returned':returned,'refund':refunded,'net':sold[1]-refunded,'pending':pending,'shipped':shipped})
     product_sales={}
     for r in result:product_sales[r['product_id']]=product_sales.get(r['product_id'],0)+r['sold']
     for r in result:r['unsold']=product_sales[r['product_id']]==0
@@ -43,7 +44,7 @@ def page(h,session,user,db_path,finance):
     if finance:content+=f'<div class="admin-card"><b>Tasdiqlangan sof tushum: {sum(r["net"] for r in data)//100:,} so‘m</b><p>Kutilayotgan: {sum(r["pending"] for r in data)//100:,} so‘m</p></div>'
     content+='<div class="admin-orders">'
     for r in data[offset:offset+20]:
-        content+=f'<article class="admin-card"><h2>{html.escape(r["name"])}</h2><p>SKU {html.escape(r["sku"] or "LEGACY-"+str(r["id"]))} · variant #{r["id"]}</p><dl><dt>Sotilgan</dt><dd>{r["sold"]}</dd><dt>Qoldiq</dt><dd>{r["stock"]}</dd><dt>Rezerv</dt><dd>{r["reserved"]}</dd><dt>Mavjud</dt><dd>{r["stock"]-r["reserved"]}</dd><dt>Qaytgan</dt><dd>{r["returned"]}</dd></dl>'
+        content+=f'<article class="admin-card"><h2>{html.escape(r["name"])}</h2><p>SKU {html.escape(r["sku"] or "LEGACY-"+str(r["id"]))} · variant #{r["id"]}</p><dl><dt>Sotilgan</dt><dd>{r["sold"]}</dd><dt>Qoldiq</dt><dd>{r["stock"]}</dd><dt>Rezerv</dt><dd>{r["reserved"]}</dd><dt>Mavjud</dt><dd>{r["stock"]-r["reserved"]}</dd><dt>Jo&#8216;natilgan</dt><dd>{r["shipped"]}</dd><dt>Qaytgan</dt><dd>{r["returned"]}</dd></dl>'
         if finance:content+=f'<p>Sof tushum: {r["net"]//100:,} so‘m; kutilayotgan: {r["pending"]//100:,} so‘m</p>'
         content+='</article>'
     if not data:content+='<p class="admin-empty">Tanlangan davr/filtrda yozuv yo‘q.</p>'

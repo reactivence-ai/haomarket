@@ -35,3 +35,6 @@
   .market-nav--catalog nav{grid-row:2;justify-content:space-between;gap:8px;width:100%}
   .catalog-search{grid-template-columns:minmax(0,1fr)}
 }
+
+.catalog-categories{overflow-x:auto;flex-wrap:nowrap;padding-block:6px}.catalog-categories>a{flex:none;white-space:nowrap}.catalog-categories [aria-current=page]{background:var(--accent)}.catalog-notice,.policy-text{overflow-wrap:anywhere}.policy-text{margin-block:24px;max-width:75ch}
+@media(max-width:540px){.catalog-hero{padding:20px;border-radius:20px}.catalog-hero h1{font-size:28px!important}.catalog-hero p:not(.eyebrow){font-size:14px;margin-top:8px}}

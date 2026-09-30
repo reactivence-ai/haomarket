@@ -1,91 +1,59 @@
-# HAO Market amalga oshirish rejasi
+# HAO Market: yagona amalga oshirish rejasi
 
-## Yagona vazifalar ro'yxati — 2026-09-30 davom ettirish
+Yangilangan: 2026-09-30. Mahsulotlarni mavjud ichki adminlar boshqaradi. Mustaqil sotuvchi kabineti keyingi bosqichda. Asl baza o'zgartirilmaydi; migratsiya va yozuvli tekshiruvlar nusxalarda. Yangi doimiy hisob, rol yoki parallel panel yaratilmagan.
 
-Joriy cheklov: yangi doimiy hisob/rol/panel yaratilmaydi. Mavjud sinov nusxasi va uning hisoblari qayta ishlatiladi. Quyidagi jadval keyingi ishning yagona manbai; tarixiy bo'limlar kontekst sifatida qoladi.
+## Yagona vazifalar ro'yxati
 
-| Vazifa | Holat | Bog'liqlik | O'zgargan fayllar | Tekshiruv dalili | Qolgan muammo |
+Holatlar: rejalashtirilgan / bajarilmoqda / amalga oshirilgan / tekshirilgan / bloklangan.
+
+| Vazifa | Holat | Bog'liqlik | Fayllar | Tekshiruv dalili | Qolgan muammo |
 |---|---|---|---|---|---|
-| A. Mavjud admin navigatsiyasi, mobil buyurtmalar, yagona status qoidasi | tekshirilgan | f651648 | server.py, admin_workflow.py, assets/marketplace.css, sw.js, test_admin.py | admin 10/10 HTTP/DB | Brauzer o'lchovlari F da |
-| B. Universal kategoriya/xususiyat, variant/SKU, rasm va import | tekshirilgan | A | commerce.py, admin_catalog.py, storefront.py, server.py, test_commerce.py | commerce 4/4, release 5/5 HTTP/DB | Brauzer F da; Pillow talab qilinadi |
-| C. Variant ombori, idempotent kirim/tuzatish/qaytarish | tekshirilgan | B | commerce.py, admin_workflow.py, server.py, test_commerce.py, test_admin.py | commerce 6/6, admin 10/10 | Brauzer F da |
-| D. To'lov tasdig'i, davrli hisobot, katalog izchilligi | tekshirilgan | B,C | commerce.py, admin_reports.py, server.py, test_commerce.py | commerce 7/7, to'liq HTTP/DB oqim | Eski paid_at yo'q yozuvlar davrga taxminan qo'shilmaydi |
-| E. Rasmiy protokolli Click, o'chiq adapter va testlar | amalga oshirilgan | D | click_payments.py, test_click.py, CLICK_READINESS.md | 3/3 lokal protokol testi | Merchant/sandbox, hosted checkout, reversal va expiry scheduler bloklangan; Click o'chiq |
-| F. To'liq oqim, 320/360/390/768/1280 px, yakuniy audit | rejalashtirilgan | A–E | — | — | Brauzer imkoniyati aniqlanadi |
+| A. Mavjud admin navigatsiyasi, mobil buyurtma, yagona status qoidasi | tekshirilgan | f651648 | server.py, admin_workflow.py, marketplace.css | admin 10/10; Edge operator/warehouse, 5 kenglik | Insonning yakuniy UX qabuli |
+| B. Universal katalog, SKU, media va import | tekshirilgan | A | commerce.py, admin_catalog.py, storefront.py | commerce 9/9, release 5/5; Edge yaratish/variant/upload preview | Asl 38 mahsulot uchun haqiqiy tasdiqlangan suratlar yo'q |
+| C. Variant ombori va qaytarish | tekshirilgan | B | commerce.py, admin_workflow.py, server.py | HTTP replay/stale/rollback/concurrency; Edge kirim/jo'natish/qaytarish | Karantin qaytishi sotuv qoldig'iga qo'shilmaydi |
+| D. Alohida to'lov tasdig'i va davrli hisobot | tekshirilgan | B,C | commerce.py, admin_reports.py, server.py | Edge cash/qisman refund; HTTP davr/duplicate/unpaid/cancelled | Eski paid_at NULL sanalari taxmin qilinmaydi |
+| E. O'chiq Click callback adapteri | tekshirilgan | D | click_payments.py, test_click.py, CLICK_READINESS.md | 4/4 lokal protokol guruhi, haqiqiy provider chaqirilmagan | G dagi tashqi qabul tugamaguncha checkoutda yo'q |
+| F. Katalog filtrlari, matn sozlamalari, audit eksporti va yakuniy regressiya | tekshirilgan | A-E | admin_settings.py, server.py, storefront.py, test_commerce.py, test_browser.mjs, restart_manual_review.py | jami 46/46 HTTP/DB; SW PASS; Edge 16 sahifa x 5 kenglik = 80 | Brauzer chegaralari quyida |
+| G. Click merchant/sandbox va real to'lov qabuli | bloklangan | E, tashqi merchant ma'lumoti | CLICK_READINESS.md | Sozlamalar yo'q, o'chiq | Hosted checkout/invoice, reversal/reconciliation, HTTPS callback, rezerv TTL kelishuvi va sandbox dalili |
+| H. Haqiqiy kontent va tijorat qoidalarini tasdiqlash | bloklangan | Mahsulot egasi/biznes ma'lumoti | /admin/products, /admin/settings tayyor | Demo surat tasdiqlanmagan, matnlar bo'sh qolgan | Ruxsatli mahsulot suratlari, oferta/maxfiylik/qaytarish, yetkazish hududi va tarif qoidalari |
+| I. Real muhit va PWA qo'lda qabuli | rejalashtirilgan | G,H, alohida ishga tushirish | README.md | SW kesh siyosati avtomatik tekshirildi | SMTP/HTTPS/deploy, PWA install va eski keshdan yangilanish qo'lda tekshirilmagan; bu ishda ommaga chiqarish taqiqlangan |
 
-Holatlar: rejalashtirilgan / bajarilmoqda / amalga oshirilgan / tekshirilgan / bloklangan. Avtomatik va brauzer dalillari alohida ko'rsatiladi.
+## Mavjud rollar va sahifa/endpointlar
 
-### Mavjud rollar va endpointlar xaritasi
-
-| Rol | Sahifa / ko'rinadigan amallar | Yozuv endpointi / server vakolati |
+| Rol | Mavjud panel | Server yozuv vakolati |
 |---|---|---|
-| superadmin | /admin, /admin/users hisob yaratish va rol/status; /admin/audit | /admin/users[/id], users.manage; audit.read; mavjud rol to'plami |
-| product_admin, superadmin | /admin/products yaratish, tahrirlash, arxiv | /admin/products[/id], products.manage |
-| operator, superadmin | /admin buyurtma qidirish/status/tavsif | /admin/orders/id/status, orders.manage + status mashinasi |
-| warehouse, superadmin | /admin ombor topshirig'i/qoldiq | /admin/orders/id/status, warehouse.manage; /admin/inventory/id, warehouse.manage |
-| customer | katalog/mahsulot/sevimlilar/savat/checkout/profil/o'z buyurtmasi | CSRF, login va user_id egaligi; admin amallari 403 |
-| seller | eski tarix faqat ko'rish | /seller/products* yozuvlari 403; rivojlantirilmaydi |
+| superadmin | /admin/users, /admin/audit, /admin/categories, /admin/settings va barcha ichki bo'limlar | users.manage, audit.read va boshqa mavjud vakolatlar; oxirgi faol superadmin himoyalangan |
+| product_admin | /admin/products, /admin/import, /admin/reports | products.manage; /admin/products[/id], /variants, /images[/id], /admin/import/preview va /confirm |
+| operator | /admin?view=operator, /buyurtma/number, /admin/reports | orders.manage; /admin/orders/id/status, /cash, /admin/returns/id/refund va /admin/payments/id/refund |
+| warehouse | /admin?view=warehouse, /buyurtma/number, /admin/reports | warehouse.manage; /admin/variants/id/stock, /admin/items/id/return, statusning faqat tegishli keyingi bosqichlari |
+| customer | katalog, mahsulot, sevimlilar, savat, checkout, profil/o'z buyurtmasi | login, egalik va CSRF; admin yozuvlariga 403 |
+| seller | eski tarixni faqat o'qish | /seller/products* yozuvlari 403; yangi kabinet rivojlantirilmaydi |
 
-Yangi bo'limlar mavjud /admin navigatsiyasiga qo'shiladi, alohida ilova yoki parallel panel yaratilmaydi. Bu ish davomida doimiy admin hisob yaratilmaydi; avtomatik regressiyalarning sun'iy hisoblari faqat vaqtinchalik test nusxalarida.
+Hisoblar va auditda qidiruv/sahifalash, auditning joriy sahifasini CSV olish bor. Ombor jurnalida variant, fizik/rezerv o'zgarishi, sabab, mas'ul, vaqt va buyurtma bog'lanishi saqlanadi. Eski /admin/inventory/id ombor vakolatida 410; u birinchi variantga yashirin yozmaydi. Muhim yozuvlarda tranzaksiya ichida vakolat qayta tekshiriladi.
 
-Yangilangan: 2026-09-30. Model: mahsulotlarni ichki administratorlar kiritadi va boshqaradi. Mustaqil sotuvchi ro'yxatdan o'tishi, sotuvchi kabinetini kengaytirish, komissiya va sotuvchiga hisob-kitob keyingi bosqichga qoldiriladi. Eski seller_id va tarix saqlanadi; yetkazib beruvchi foydalanuvchi roli bilan tenglashtirilmaydi.
+## Mahsulot modeli
 
-## Mavjud imkoniyatlarni qayta ishlatish
+Kategoriya daraxti, product/variant scope, text/number/choice, majburiy/ixtiyoriy va meros xususiyatlari. Kiyim uchun material/o'lcham, elektronika uchun sig'im/quvvat, atir uchun hajm, o'yinchoq uchun yosh, uy mahsuloti uchun material, kimyo uchun hajm/tarkib shu sxemada beriladi. Bu misollar avtomatik real kategoriya yoki kontent yaratmaydi.
 
-`server.py`: login/sessiya/CSRF, catalog_products, product_variants, inventory, orders/order_items, payments, order_status_history va inventory_movements mavjud. Buyurtma rezervi, jo'natish, bekor qilish tranzaksiyalari va paid asosidagi tushum filtri qayta yaratilmaydi. Universal mahsulot tuzilmasi, katalog dizayni va Click integratsiyasi rejada qoladi.
+Brand/unit/source/description; SKU/narx/faollik; tasdiqlangan gallery asosiy rasm/tartib; JPEG/PNG/WebP normalizatsiyasi. Majburiy variant maydonlari bo'lsa boshlang'ich bo'sh variant arxivda turadi. Eski size/color va IDlar saqlanadi. Arxivlash o'chirmaydi, order_items xarid vaqtidagi nom/variant/SKU/atribut/narxni saqlaydi.
 
-## 1. Adminlar boshqaruvi va xavfsiz mahsulot boshqaruvi — bajarildi (nusxada)
+Katalog kategoriya avlodlari, brend qidiruvi va kategoriya atributlari bilan filtrlanadi. Variant narxi va faolligi katalog/sevimlilar/savat/checkoutda ishlatiladi. Tasdiqlanmagan barcha original rasmlar neytral belgi bilan ko'rsatiladi; fayllar o'chirilmaydi.
 
-- Serverda markaziy vakolatlar: superadmin, product_admin, operator, warehouse; noma'lum rolga ruxsat yo'q. Oddiy registratsiya faqat customer yaratadi.
-- Superadmin mavjud hisobga rol/status beradi, admin hisobini yaratadi, amallar tarixini ko'radi. Oxirgi faol superadminni bloklash yoki vakolatini olib tashlash rad etiladi. Rol/status o'zgarsa eski sessiyalar bekor bo'ladi.
-- Mahsulot administratoriga barcha mahsulotlar uchun yaratish/tahrirlash: nom, hozirgi matnli kategoriya, tavsif, manba/yetkazib beruvchi, narx va faollik. Yangi mahsulot boshlang'ich Standart/Asosiy variant bilan, nol qoldiqda yaratiladi; qoldiq ombor vakolatidir.
-- Arxivlash active=0 orqali, tarixiy ID va order_items saqlangan holda. O'chirish endpointi yo'q. Sotuvchi yozish endpointlari yopiladi; tarixiy hisobot kodi hozircha saqlanadi.
-- Muhim o'zgarishlar actor_id, vaqt, obyekt, amal, oldingi/keyingi qiymat va sabab bilan bir tranzaksiyada jurnalga yoziladi. Parol/tokenlar jurnalga tushmaydi.
-- Qabul testi: rollar matritsasi, begona buyurtma, CSRF, oxirgi superadmin, sessiya bekor bo'lishi, narx/arxivlash, qoldiq vakolati, audit rollback va migratsiya takroriyligi.
-- Dalil: `tools/test_admin.py` (9 guruh), P0/P1/release regressiyalari; to'rtta sinov roli bilan tirik server sahifalari HTTP orqali tekshirildi. Real brauzerda yangi admin formalarini bosish hali bajarilmagan.
-- Sinov uchun `python -B tools/start_manual_review.py --staff`: yangi nusxada to'rtta sun'iy admin roli yaratadi, ma'lumotlarni ignored ADMIN_LOGIN.txt ga yozadi. Asl hisoblarning rollari o'zgartirilmaydi. Asl muhitning birinchi superadminini tayinlash keyingi migratsiya/runbook jarayonida alohida bajariladi.
+## Hisob mezonlari
 
-## 2. Universal katalog va mahsulot kartasi — navbatdagi bosqich
+Stock = fizik; reserved = rezerv; available = stock-reserved. Kirim/tuzatish/qaytarish amal kaliti va payload orqali takror yozuvdan himoyalangan. Parallel checkout BEGIN IMMEDIATE va qoldiq sharti bilan cheklanadi. Jo'natish fizik qoldiq va rezervni kamaytiradi; bekor qilish faqat rezervni bo'shatadi. Qaytarish miqdori order_item miqdoridan oshmaydi; ombor qaytishi va pul qaytarishi alohida.
 
-- Superadmin: kategoriya daraxti, tiplashtirilgan xususiyatlar (matn/son/tanlov/o'lchov birligi), majburiy maydonlar. Eski category matni yo'qolmaydigan migratsiya.
-- Mahsulot administratori: kategoriya tanlash, tavsif, manba/yetkazib beruvchi, bir nechta ruxsatli surat, tartib va tasdiqlash holati. Fayl turi/hajmi/dekodlash va xavfsiz nom; mavjud fayllar almashtirilmaydi/o'chirilmaydi.
-- Variant/SKU: noyob SKU, kategoriya xususiyatlari kombinatsiyasi, variant narxi/faolligi. Hozirgi size/color moslik uchun saqlanadi. Tarixga bog'langan variantlar arxivlanadi; xarid vaqtida nom/SKU/xususiyat/narx snapshoti saqlanadi.
-- Katalog dizayni: turli toifalar kartalari, xususiyat filtrlari, mobil ko'rinish va neytral/tasdiqlangan suratlarni halol ko'rsatish. Kiyimga xos o'lcham/rang barcha toifalarga majburlanmaydi.
-- Test: eski 38 mahsulot va buyurtma bog'lanishlari saqlanishi, SKU ziddiyati, noto'g'ri atribut/surat, variant bo'yicha narx/qoldiq, mobil brauzer tekshiruvi.
+Hisobotda Toshkent UTC+5 davri (ikkala sana kiradi): sotilgan dona paid_at bo'yicha tasdiqlangan, bekor qilinmagan order_items; qaytgan dona qaytarish sanasida; jo'natilgan dona harakat sanasida. Qoldiq/rezerv hozirgi holat. Sof mahsulot tushumi = shu davrdagi tasdiqlangan mahsulot summasi - shu davrdagi tasdiqlangan pul qaytarishlari. Oldingi davr savdosining refundi sabab davr sof summasi manfiy bo'lishi mumkin. Pending/cash_on_delivery alohida; cancelled/unpaid tushumga kirmaydi. Payment dublikati birlikni ko'paytirmaydi. Sotilmagan = mahsulotning barcha variantlari bo'yicha tanlangan davrda savdo yo'q. Moliyaviy summa faqat operator/superadminda.
 
-## 3. Buyurtma, ombor va qaytarish — rejalashtirilgan
+## Qabul dalillari va chegaralar
 
-- Operator: yangi → tasdiqlangan → ombor/tayyorlash → jo'natilgan → yetkazilgan; ruxsat etilgan bosqichlarda bekor qilish. Mavjud status mashinasi va tranzaksiyalar kengaytiriladi.
-- Ombor administratori: aniq variant bo'yicha kirim, inventarizatsiya, mavjud qoldiq, rezerv, jo'natilgan va qaytgan dona. Umumiy qoldiqni birinchi variantga yozadigan eski formani variant amallariga almashtirish.
-- Har harakatda majburiy sabab, mas'ul, vaqt va buyurtma/kirim/qaytarish havolasi. Fizik stock_delta va reserved_delta alohida yuritiladi; eski reserve/release yozuvlari fizik sotuv deb yig'ilmaydi.
-- Qaytarish: order_item bo'yicha qabul qilingan dona, takror qaytarishga cheklov, sifat qarori va qayta sotiladigan qoldiqqa kirim. Moliyaviy refund bilan ombor qaytishi alohida.
-- Test: parallel rezerv, qoldiq yetishmasligi, takror jo'natish/qaytarish, qisman qaytarish, rollback, arxivlangan mahsulotning eski buyurtmasi.
+- P0 8/8, P1 10/10, admin 10/10, release 5/5, commerce 9/9, Click 4/4; SW kesh modeli PASS.
+- Haqiqiy headless Edge/CDP: mavjud sinov hisoblari, pointer bosish va DOM formalar; mahsulot/variant, demo upload preview (tasdiqlanmagan), ombor kirimi, katalog/sevimlilar/savat/checkout, operator/ombor, xaridor statusi, cash tasdiq, qisman qaytarish/refund, ikkinchi buyurtmani bekor qilish.
+- 320/360/390/768/1280 px: 16 sahifa, 80 o'lchov. Gorizontal tashqi overflow va kesilgan operator tugmasi yo'q. Screenshotlar mahalliy ignored fixture ichida ko'rildi.
+- Har bir rol/status/ma'lumot xatosi va replay brauzerda alohida bosilmagan; bularning dalili HTTP/DB testlari. Kategoriya/import/hisob/audit/sozlamalar brauzerda layout darajasida, yozuvlar esa avtomatik HTTP testlarda tekshirilgan.
+- Alohida smoke: audit/sozlamalar 10 qo'shimcha layout o'lchovi; loopback ulanishi uzilgan haqiqiy Edge sahifasi umumiy offline fallbackni ko'rsatdi, keshda shaxsiy yo'l yo'q. CDP faqat sahifa offline emulyatsiyasi worker tarmog'ini uzmagani sabab lokal proxy orqali tekshirildi.
+- PWA o'rnatish/eski profil cache upgrade va Click sandbox brauzer testi bajarilgan deb belgilanmaydi.
 
-## 4. To'lov va Click — rejalashtirilgan
+## Keyingi davom ettirish
 
-- Yetkazish holati to'lov holatini avtomatik paid qilmaydi. Naqd tushumni alohida vakolatli tasdiqlash, vaqt/mas'ul/sabab va audit bilan qayd etish.
-- Click merchant/sandbox shartlari aniqlangach rasmiy protokol asosida adapter: imzo, summa/valyuta, order ID, idempotent callback, takroriy/out-of-order xabarlar, refund/reconciliation.
-- Sirlar faqat lokal himoyalangan konfiguratsiyada. Real to'lov tayyor bo'lmaguncha UI va serverda o'chiq. Soxta test tasdiqlash productionda ochilmaydi.
-- Test: noto'g'ri imzo/summa, takror callback, paid buyurtmani bekor qilish → refund_pending, to'lanmagan buyurtma, naqd tasdiqni takrorlash. Sandbox dalillarisiz tayyor deb belgilanmaydi.
-
-## 5. Variant va davr bo'yicha hisobotlar — rejalashtirilgan
-
-- order_items, orders, payments va qaytarish yozuvlaridan mahsulot/variant bo'yicha sotilgan dona va sof tushum. Bitta sotilgan/sotilmagan belgisi qo'yilmaydi.
-- Haqiqiy tushum: tasdiqlangan paid to'lov, bekor qilinmagan buyurtma; qisman refund ajratib ayriladi. Pending, cash_on_delivery, cancelled va refund_pending summalari tushumga qo'shilmaydi. Bir nechta payment yozuvi dona/summani ko'paytirmasligi shart.
-- Joriy fizik qoldiq, rezerv, mavjud = stock-reserved; davrdagi jo'natilgan va qaytarilgan dona alohida ustunlar. Vaqt bo'yicha qoldiq kerak bo'lsa ochilish qoldig'i va jurnal asosida hisoblanadi.
-- “Sotilmagan”: tanlangan davrda haqiqiy savdo yozuvi bo'lmagan mahsulot (barcha variantlar yig'indisi); umr bo'yi sotilmagan degani emas. Davr Asia/Tashkent chegaralari, savdo uchun paid_at, qaytarish uchun qaytarish sanasi aniq ko'rsatiladi.
-- Test: davrdan tashqari savdo, nol savdo, ko'p variant, ko'p payment, to'lanmagan/bekor/refund va qisman qaytarish.
-
-## 6. Boshqaruvni yakunlash va brauzer qabul testi — rejalashtirilgan
-
-- Superadmin tizim sozlamalari: yetkazish hududi/tarifi, tasdiqlangan matnlar, katalog qoidalari; versiya va audit. Sirlar boshqaruv jadvali/jurnalida ko'rsatilmaydi.
-- Jurnal filtrlari/eksport, hisobot vakolati, pagination, mobil admin, klaviatura/fokus, PWA maxfiylik va to'liq xarid oqimi.
-- SMTP, oferta/maxfiylik, qaytarish qoidalari va ishlab chiqarish muhiti sozlamalari; real ishga tushirish alohida dalillar bilan.
-
-## Har bosqich uchun bajarish tartibi
-
-1. Asl bazaning o'qish rejimidagi fingerprinti va izolyatsiyalangan backup/nusxa.
-2. Qo'shimcha, takror ishga tushiriladigan migratsiya avval nusxada; eski ustun/yozuvlar va IDlar saqlanadi. Runtime import asl bazaga yozmaydi.
-3. Musbat/salbiy HTTP, DB invariantlari, vakolat va rollback testlari. Brauzer sinovi alohida belgilanadi.
-4. REVIEW_REPORT.md va reja holatini yangilash, maxfiy ma'lumotsiz lokal commit.
-5. Asl bazaga migratsiya bu ishda bajarilmaydi; sinov serveri doim alohida HAO_DB_PATH bilan ishlaydi.
+Avval ushbu jadval va REVIEW_REPORT.md boshidagi yakuniy dalillarni o'qing. Sinov serverini `python -B tools/restart_manual_review.py .audit/manual-20260930-144940-597a` bilan qayta ishga tushiring; mavjud hisoblar saqlanadi. Yangi --staff launcherini qayta ishlatib hisob nusxalarini yaratmang. Asl bazaga migratsiya yoki ommaviy deploy bu ish doirasida bajarilmaydi.

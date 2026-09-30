@@ -1,5 +1,56 @@
 # Local Git / PWA / mobile review
 
+## Yakuniy F bosqichi: 2026-09-30
+
+**Amaldagi holat shu bo'lim va IMPLEMENTATION_PLAN.md jadvalida. Pastdagi A-E va oldingi sanali yozuvlar o'sha vaqtdagi tarixiy dalillar; masalan, eski "admin brauzerda tekshirilmagan" yoki "SKU hali yo'q" jumlalari joriy holat emas.**
+
+### Amalga oshirilgan
+
+Mavjud panellar saqlandi; yangi doimiy hisob/rol yaratilmagan. Admin navigatsiyasi va mobil kartalar, yagona status qoidasi, universal kategoriya/atribut/SKU/narx/arxiv, gallery/upload/preview/tasdiq, import preview/atomiklik, variant ombori va qaytarish, cash tasdiq/refund, davrli hisobotlar amalga oshirildi. Katalog kategoriyasi avlodlari va atribut filtrlari, brand qidiruvi, sahifalash, ixcham savat, real availability va faqat mavjud baholar ko'rsatiladi. Majburiy variant maydonlari bo'lsa yangi mahsulotning boshlang'ich varianti to'ldirilguncha arxivda turadi.
+
+Hisoblar/auditda qidiruv va sahifalash; audit CSV eksporti faqat superadmin, no-store, joriy 20 yozuvgacha va formula boshlanishi himoyasi bilan. Ombor jurnalida filtr/sahifalash va o'qiladigan vaqt. /admin/settings mavjud superadmin uchun versiyali, auditli tasdiqlangan matnlar; blank siyosat e'lon qilinmaydi. Bu avtomatik yetkazish tarifi emas. Click standartda o'chiq; callback va Click yoqilgandagina ishlaydigan 30 soniyali rezerv expiry sweeper tayyor.
+
+### Avtomatik dalil
+
+| To'plam | Natija | Asosiy qamrov |
+|---|---|---|
+| tools/test_p0.py | 8/8 | cart/form/checkout/address/static privacy |
+| tools/test_p1.py | 10/10 | parallel rezerv, rollback, variant, sessiya, status |
+| tools/test_admin.py | 10/10 | rollar, CSRF, audit rollback, oxirgi superadmin, takror migratsiya va eski yozuvlar |
+| tools/test_release.py | 5/5 | xaridor oqimi, neytral media, filtr/PWA HTTP |
+| tools/test_commerce.py | 9/9 | kategoriya/variant/rasm/import, stock replay, return/refund/report, settings/CSV, majburiy variant |
+| tools/test_click.py | 4/4 | imzo/summa/order, prepare/complete replay, cancel/expiry va callback bo'lmasa sweep |
+| tools/test_sw.mjs | PASS | xususiy GET/POST/HTML/query keshdan tashqarida, offline ommaviy resurs, cache upgrade modeli |
+
+Jami **46/46 HTTP/DB test**, SW modeli alohida. Barcha yozuvli regressiyalar .audit nusxalarida; ular original hisoblar uchun parol/reset/email yubormaydi.
+
+### Haqiqiy brauzer dalili
+
+`tools/test_browser.mjs`, headless Microsoft Edge, CDP pointer bosishlari va DOM formalar. Mavjud ignored LOGIN/ADMIN_LOGIN hisoblari qayta ishlatildi. Asosiy natija: `.audit/manual-20260930-144940-597a/browser-1790765947914/result.json` va PNGlar. 16 sahifa x 320/360/390/768/1280 px = **80 o'lchov PASS**. Operator/ombor amallari viewportdan gorizontal chiqmagan. Katalog, mahsulot tahriri, operator va savat screenshotlari ko'rildi; ko'rik asosida mobil kategoriyalar va tahrir formasiga tez yetish yaxshilandi.
+
+Bajarilgan brauzer zanjiri: product_admin mahsulot yaratdi -> SKU/variant narxi -> mavjud demo faylni upload preview (HAQIQIY sifatida TASDIQLANMAGAN) -> warehouse kirim -> katalog -> sevimlilar -> variant/savat 2 dona -> saqlangan manzil checkout -> operator confirmed/warehouse -> warehouse packing/shipped/delivered -> alohida cash tasdiq -> hisobot -> qisman tovar qaytishi va alohida cash refund -> xaridor delivered tarixi -> ikkinchi buyurtmani bekor qilish. Bularning barchasi test nusxasidagi sun'iy mahsulot/buyurtma, haqiqiy pul emas.
+
+Yakuniy smoke `.audit/manual-20260930-144940-597a/browser-1790766394252/result.json`: audit/sozlamalar uchun yana **10 layout tekshiruvi**, haqiqiy Edge umumiy offline fallback, shaxsiy kesh yo'li **0**. Avval CDP page-only offline emulyatsiyasi service workerning alohida tarmog'ini uzmadi; bu muvaffaqiyatsiz tajriba PASS deb belgilanmagan. Keyin localhost proxy ulanishi to'liq uzildi: /profil HTML o'rniga shaxsiy ma'lumotsiz offline sahifa keldi. Asosiy test serveri to'xtatilmadi.
+
+Chegara: kategoriya/import/hisob/sozlama/audit brauzerda layout; ularning har bir xato/vakolat/replay holati brauzerda alohida bosilmagan. Bu salbiy tekshiruvlar HTTP/DB daliliga ega. PWA desktop install, eski profil/cache versiyasidan haqiqiy yangilanish, tashqi Click sandbox tekshirilmagan.
+
+### Ma'lumot va server
+
+Asl bazadagi 14 jadval oldingi original-fingerprint.json bilan teng. Nusxada integrity_check=ok, stock<reserved yoki reserved<0 yozuvlar 0, umumiy inventory va variantlar yig'indisi farqi 0. Migratsiya ikki marta bajarilganda barcha eski ustun qiymatlari/IDlar saqlanishi admin testi bilan tasdiqlangan. Asl suratlar saqlangan; runtime uploadlar Gitdan tashqarida.
+
+Server: http://127.0.0.1:50631; admin kirish http://127.0.0.1:50631/kirish?next=/admin. Jarayonning HAO_DB_PATH qiymati Windows process environment orqali aynan `.audit/manual-20260930-144940-597a/haomarket.db` ekanligi tekshirildi. Restart oldidan shu nusxaning backupi olindi; id/role/password_hash/salt o'zgarmagan. Login fayllari chat/Git/hisobotga ko'chirilmadi.
+
+Asl 38 mahsulotning oldingi rasm inventari pastda saqlangan: 18 umumiy demo, 19 alohida demo/namuna, 1 mosligi tasdiqlanmagan paypoq foto, lokal buzilgan fayl 0. **Tasdiqlangan haqiqiy mahsulot surati 0**. Hozir tasdiqlangan gallery bo'lmagani uchun ularning barchasi neytral ko'rsatiladi; umumiy demo haqiqiy deb ko'rsatilmaydi.
+
+### Qolgan tashqi yoki qo'lda qabul ishlari
+
+1. Haqiqiy, ruxsatli mahsulot suratlari va kategoriya kontentini egasi bilan tasdiqlash; admin galereyada shundan keyingina moslik belgisini yoqish.
+2. Click merchant/sandbox, HTTPS callback, hosted checkout/invoice va reversal/reconciliation: CLICK_READINESS.md. Kelajak checkout rezerv deadline qo'yishi va TTL siyosati kelishilishi kerak. Kalit yo'qligi oddiy cash oqimini to'smaydi; hozir Click UI/real to'lov o'chiq.
+3. Oferta/maxfiylik/qaytarish/yetkazish qoidalari va tarifni biznes bilan tasdiqlash; avtomatik tarif/SMTP/production deploy ulanmagan. PWA install/cache upgrade va insonning yakuniy mobil UX qabuli alohida.
+
+Lokal commitlar: A `737b738` + header tuzatishi `1321fb3`; B `b09e56a`; C `1adc3d5`; D `19cf18f`; E `7c28994`; F ushbu yakuniy commit. Remote/push, ommaviy deploy va haqiqiy pul o'tkazish bajarilmadi.
+
+
 ## E. Click protokol adapteri (real integratsiya emas)
 
 Rasmiy Click repositorysi asosida imzo, summa, order/prepare bog'lanishi, takror callback, provider bekor qilishi va rezerv muddati lokal nusxada sinovdan o'tdi: `tools/test_click.py` 3/3. UI Clickni taklif qilmaydi, callback standart holatda 404. Tashqi merchant/sandbox, hosted checkout, reversal/reconciliation va expiry scheduler hali ulanmagan; aniq chegaralar `CLICK_READINESS.md` da.

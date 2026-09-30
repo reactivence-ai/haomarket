@@ -1,0 +1,110 @@
+// Native headless Edge/CDP. Reuses existing ignored fixture accounts, no packages.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import assert from 'node:assert/strict';
+const root=path.resolve(import.meta.dirname,'..');
+const fixture=path.resolve(process.argv[2]||'');
+assert(fixture.startsWith(path.join(root,'.audit')+path.sep));
+const meta=JSON.parse(fs.readFileSync(path.join(fixture,'run.json'),'utf8'));
+let base=meta.base;let gateway,gatewayOnline=true;
+if(process.argv.includes('--smoke')){
+  // A loopback proxy lets us disconnect service-worker fetches too. CDP page-only
+  // offline emulation does not reliably affect Chromium's separate worker target.
+  gateway=http.createServer((req,res)=>{
+    if(!gatewayOnline){req.socket.destroy();return;}
+    const upstream=http.request(new URL(req.url,meta.base),{method:req.method,headers:req.headers},reply=>{res.writeHead(reply.statusCode,reply.headers);reply.pipe(res);});
+    upstream.on('error',()=>res.destroy());req.pipe(upstream);
+  });
+  await new Promise(r=>gateway.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+gateway.address().port;
+}
+const output=path.join(fixture,'browser-'+Date.now());fs.mkdirSync(output);
+const browser=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',[
+  '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
+  '--remote-debugging-port=0','--user-data-dir='+path.join(output,'profile'),'about:blank'
+],{windowsHide:true,stdio:'ignore'});
+let ws,stage='launch',sequence=0;const pending=new Map(),results=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn){for(let i=0;i<100;i++){if(await fn())return;await sleep(100);}throw Error('Condition timeout: '+stage);}
+function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{if(pending.delete(id))reject(Error('CDP timeout '+method));},15000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
+async function evaluate(expression){const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('DOM evaluation failed at '+stage);return r.result.value;}
+async function nav(route){await cdp('Page.navigate',{url:base+route});await until(()=>evaluate(`location.href.startsWith(${JSON.stringify(base+route.split('?')[0])}) && document.readyState==='complete'`));await sleep(150);}
+async function click(selector){const box=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error();el.closest('details')?.setAttribute('open','');el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...box});await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...box});}
+async function fill(form,fields){await evaluate(`(()=>{const f=document.querySelector(${JSON.stringify(form)});if(!f)throw Error();for(const [key,value] of Object.entries(${JSON.stringify(fields)})){const el=f.elements.namedItem(key);if(!el)throw Error();if(el.type==='checkbox')el.checked=!!value;else el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}})()`);}
+async function submit(form,fields={}){await fill(form,fields);assert(await evaluate(`document.querySelector(${JSON.stringify(form)}).checkValidity()`),'Invalid form at '+stage);await click(form+' button[type="submit"],'+form+' button:not([type])');await sleep(350);await until(()=>evaluate("document.readyState==='complete'"));assert(!await evaluate("document.title==='Error response'"),'HTTP form failed at '+stage);}
+function credentials(role){const text=fs.readFileSync(path.join(fixture,role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt'),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
+async function login(role){stage='login '+role;await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
+async function widths(label,route,screenshot=false){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);if(screenshot&&(width===390||width===1280)){await evaluate("scrollTo({top:0,behavior:'instant'})");const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
+try{
+  const portFile=path.join(output,'profile','DevToolsActivePort');await until(()=>fs.existsSync(portFile));
+  const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
+  const tabs=await (await fetch('http://127.0.0.1:'+port+'/json')).json();
+  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+  ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP operation failed')):p.resolve(r.result);};
+  await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
+  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+  if(process.argv.includes('--smoke')){
+    await login('superadmin');await widths('audit-export','/admin/audit?q=browser-no-match');await widths('settings-final','/admin/settings');
+    stage='real browser offline';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
+    stage='service worker control';await until(()=>evaluate('!!navigator.serviceWorker.controller'));
+    await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    gatewayOnline=false;stage='offline navigation';await cdp('Page.navigate',{url:base+'/profil'});await until(()=>evaluate("document.title==='HAO Market - Offline'"));
+    assert(await evaluate("document.querySelector('h1').textContent==='Internet aloqasi yoq'"));
+    const paths=await evaluate("caches.keys().then(async keys=>(await Promise.all(keys.filter(k=>k.startsWith('hao-public-')).map(async k=>(await (await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat())");
+    assert(paths.every(p=>p==='/offline.html'||p.startsWith('/assets/')),'Private cache entry');
+    gatewayOnline=true;await cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'smoke',offline_private_navigation:true,private_cache_entries:0,results},null,2));
+    console.log(JSON.stringify({passed:true,mode:'smoke',output,layout_checks:results.length,offline_private_navigation:true}));
+  }else{
+  await login('product_admin');
+  await widths('products','/admin/products?q=UITEST',true);
+  stage='create product';await nav('/admin/products?edit=new');
+  const label='UITEST Browser '+Date.now();
+  await submit('form[action="/admin/products"]',{name:label,category:'Universal',brand:'Browser Test',unit:'dona',source:'Synthetic supplier',description:'Synthetic browser acceptance item',price:'22500',active:'1',reason:'Browser acceptance'});
+  await nav('/admin/products?q='+encodeURIComponent(label));
+
+  // Locate only the matching product's edit link; the new-product link has a different query.
+  const editPath=await evaluate("[...document.querySelectorAll('a[href]')].map(e=>e.getAttribute('href')).find(h=>/^\\/admin\\/products\\?edit=\\d+$/.test(h))");
+  assert(editPath,'Created product missing');const pid=Number(editPath.match(/\d+$/)[0]);await nav(editPath);
+  stage='variant';const forms=await evaluate(`([...document.querySelectorAll('form[action="/admin/products/${pid}/variants"]')].map(f=>f.elements.namedItem('id').value))`);const vid=Number(forms.find(Boolean));
+  await evaluate(`document.querySelector('form[action="/admin/products/${pid}/variants"] input[name="id"][value="${vid}"]').closest('details').open=true`);
+  const vf=`details:has(input[name="id"][value="${vid}"]) form`;
+  await submit(vf,{sku:'BROWSER-'+pid,label:'Universal pack',price:'22500',active:'1',reason:'Browser variant'});
+  stage='photo preview';await nav(editPath);
+  const doc=await cdp('DOM.getDocument');const input=await cdp('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type="file"]'});
+  await cdp('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[path.join(root,'assets','products','demo','hao-0001.webp')]});
+  await submit(`form[action="/admin/products/${pid}/images"]`,{reason:'Demo upload preview only - unconfirmed'});
+  await widths('product-edit',editPath,true);
+  await login('warehouse');stage='stock receipt';await nav('/admin?view=warehouse&q='+encodeURIComponent(label));
+  await submit(`form[action="/admin/variants/${vid}/stock"]`,{quantity:'6',reason:'Browser receipt'});
+  await widths('warehouse','/admin?view=warehouse&q='+encodeURIComponent(label),true);
+  await login('customer');await widths('catalog','/katalog?q='+encodeURIComponent(label),true);
+  const productPath=await evaluate(`document.querySelector('.catalog-card-link').getAttribute('href')`);
+  stage='favorite';await submit(`form[action="/sevimlilar/${pid}"]`);await widths('favorites','/sevimlilar',true);
+  await widths('product',productPath,true);stage='cart add';
+  await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'2'});await click('[data-cart-add-submit]');
+  await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='2'"));
+  await widths('cart','/savat',true);await widths('checkout','/rasmiylashtirish',true);
+  stage='checkout';await submit('form[action="/rasmiylashtirish"]',{notes:'Browser acceptance'});
+  const orderPath=await evaluate('location.pathname');assert(orderPath.startsWith('/buyurtma/'),'Checkout did not create order');
+  const number=orderPath.split('/').pop();await widths('customer-order',orderPath,true);
+  await login('operator');stage='confirm order';await nav('/admin?view=operator&q='+number);
+  const action=await evaluate("document.querySelector('.admin-actions').getAttribute('action')");
+  await widths('operator','/admin?view=operator&q='+number,true);
+  for(const status of ['confirmed','warehouse']){stage='operator '+status;await nav('/admin?view=operator&q='+number);await submit(`form[action="${action}"]`,{status,note:'Browser acceptance'});}
+  await login('warehouse');for(const status of ['packing','shipped','delivered']){stage='warehouse '+status;await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${action}"]`,{status,note:'Browser acceptance'});}
+  await login('operator');stage='cash collection';await nav(orderPath);await submit('form[action$="/cash"]',{reason:'Synthetic browser cash confirmation'});
+  await widths('reports','/admin/reports?q='+encodeURIComponent(label),true);
+  await login('warehouse');stage='return';await nav(orderPath);await submit('form[action$="/return"]',{quantity:'1',restock:'1',reason:'Synthetic browser return'});
+  await login('operator');stage='cash refund';await nav(orderPath);await submit('form[action$="/refund"]',{reason:'Synthetic browser refund'});
+  await login('customer');stage='customer delivered status';await nav(orderPath);assert(await evaluate("document.body.innerText.includes('delivered')"));
+  stage='cancel second order';await nav(productPath);await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));await nav('/rasmiylashtirish');await submit('form[action="/rasmiylashtirish"]',{notes:'Browser cancellation test'});
+  ws.addEventListener('message',e=>{const data=JSON.parse(e.data);if(data.method==='Page.javascriptDialogOpening')cdp('Page.handleJavaScriptDialog',{accept:true});});
+  await submit('form[action$="/bekor-qilish"]');assert(await evaluate("document.body.innerText.includes('cancelled')"));
+  await login('superadmin');await widths('settings','/admin/settings');await widths('categories','/admin/categories');await widths('import','/admin/import');await widths('audit','/admin/audit?q=browser-no-match');await widths('users','/admin/users?q=no-such-synthetic-account');
+  stage='complete';fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,engine:'Headless Microsoft Edge / CDP',results,product_id:pid,variant_id:vid,order_path:orderPath},null,2));
+  console.log(JSON.stringify({passed:true,layout_checks:results.length,output,flow:'product variant receipt catalog cart checkout fulfill cash return refund report',product_id:pid}));
+  }
+}catch(e){fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,stage,message:e.message,diagnostic:ws?await evaluate("({path:location.pathname,title:document.title,controlled:!!navigator.serviceWorker?.controller,online:navigator.onLine})").catch(()=>null):null,results},null,2));console.error(JSON.stringify({passed:false,stage,message:e.message,output}));process.exitCode=1;}
+finally{if(ws){try{await cdp('Browser.close');}catch{}ws.close();}browser.kill();if(gateway){gateway.closeAllConnections();gateway.close();}}

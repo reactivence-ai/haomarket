@@ -87,6 +87,21 @@ class ClickTests(AdminTests):
             self.assertEqual(db.execute('SELECT reserved FROM product_variants WHERE id=?',(self.variant,)).fetchone()[0],0)
 
 
+    def test_click_04_sweep_without_callback_and_disabled_scheduler(self):
+        oid,_,amount=self.pending()
+        with database(self.app.DB) as db:db.execute('UPDATE orders SET reserve_expires_at=1 WHERE id=?',(oid,))
+        server=object.__new__(self.app.MarketServer)
+        with patch.dict(os.environ,{'HAO_CLICK_ENABLED':'0'}):server.service_actions()
+        with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT status FROM orders WHERE id=?',(oid,)).fetchone()[0],'new')
+        with patch.dict(os.environ,{'HAO_CLICK_ENABLED':'1','HAO_CLICK_SERVICE_ID':'1234','HAO_CLICK_SECRET':'synthetic-click-secret'}):
+            server.service_actions()
+            server.next_expiry=0;server.service_actions()
+        with database(self.app.DB) as db:
+            self.assertEqual(db.execute('SELECT status FROM orders WHERE id=?',(oid,)).fetchone()[0],'cancelled')
+            self.assertEqual(db.execute('SELECT reserved FROM product_variants WHERE id=?',(self.variant,)).fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM payment_events WHERE reference='click:expiry'").fetchone()[0],1)
+
+
 if __name__=='__main__':
     suite=unittest.TestSuite(ClickTests(n) for n in unittest.defaultTestLoader.getTestCaseNames(ClickTests) if n.startswith('test_click_'))
     result=unittest.TextTestRunner(verbosity=2).run(suite)

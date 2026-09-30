@@ -111,6 +111,14 @@ def callback(db, form, action, service_id, secret, change_status):
     return reply(form,0,identifier)
 
 
+def sweep(db_path, change_status):
+    """Expiry without callbacks; the server invokes this only when Click is enabled."""
+    with sqlite3.connect(db_path) as db:
+        db.row_factory=sqlite3.Row
+        db.execute('BEGIN IMMEDIATE')
+        return expire(db,change_status)
+
+
 def handle(handler, path, db_path, change_status):
     if not enabled(): return handler.send_error(404)
     if handler.headers.get('Content-Type','').split(';')[0] != 'application/x-www-form-urlencoded':

@@ -167,6 +167,47 @@ class CommerceTests(AdminTests):
         self.assertEqual(self.request('/admin/reports?from=2026-10-01&to=2026-09-01')[0],422)
 
 
+    def test_commerce_08_category_filters_and_editorial_settings(self):
+        cid=self.category()
+        self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='type',label='Type',kind='choice',scope='product',choices='Tablet,Phone',reason='Filter test')[0],303)
+        self.login('product_admin')
+        self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(cid),**{'attr:type':'Tablet'},reason='Category assignment')[0],303)
+        self.assertTrue('P1 Test Product' in self.request(f'/katalog?category_id={cid}&attr:type=Tablet')[1])
+        self.assertTrue('P1 Test Product' not in self.request(f'/katalog?category_id={cid}&attr:type=Phone')[1])
+        self.assertEqual(self.request('/admin/settings')[0],403)
+        self.assertEqual(self.request('/admin/audit?format=csv')[0],403)
+        self.assertEqual(self.post('/admin/settings',revision='0',reason='Denied')[0],403)
+        self.login('superadmin')
+        with database(self.app.DB) as db:revision=db.execute('SELECT revision FROM site_settings').fetchone()[0]
+        data=dict(revision=str(revision),reason='Approved synthetic text',catalog_notice='<script>Example</script>',terms='Synthetic test terms',delivery_notice='Test delivery information')
+        self.assertEqual(self.post('/admin/settings',**data)[0],303)
+        self.assertEqual(self.post('/admin/settings',**data)[0],409)
+        self.assertTrue('&lt;script&gt;Example&lt;/script&gt;' in self.request('/katalog')[1])
+        self.assertTrue('Synthetic test terms' in self.request('/shartlar')[1])
+        self.assertEqual(self.request('/maxfiylik')[0],404)
+        self.assertEqual(self.request('/admin/users?q=no-such-account')[0],200)
+        self.assertEqual(self.request('/admin/audit?q=settings.update')[0],200)
+        status,export,headers=self.request('/admin/audit?q=settings.update&format=csv')
+        self.assertEqual(status,200)
+        self.assertTrue('text/csv' in headers['Content-Type'])
+        self.assertEqual(headers['Cache-Control'],'no-store')
+        self.assertTrue('settings.update' in export)
+
+    def test_commerce_09_required_variant_stays_unavailable_until_valid(self):
+        cid=self.category()
+        self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='capacity',label='Capacity',kind='number',scope='variant',required='1',reason='Required variant')[0],303)
+        self.login('product_admin')
+        name='Required variant '+uuid.uuid4().hex[:8]
+        self.assertEqual(self.post('/admin/products',name=name,category_id=str(cid),price='1000',active='1',reason='Required variant product')[0],303)
+        with database(self.app.DB) as db:
+            pid=db.execute('SELECT id FROM catalog_products WHERE name=?',(name,)).fetchone()[0]
+            vid,active=db.execute('SELECT id,active FROM product_variants WHERE product_id=?',(pid,)).fetchone()
+            self.assertEqual(active,0)
+        data=dict(id=str(vid),sku='REQUIRED-'+str(vid),label='Capacity variant',active='1',reason='Variant activation')
+        self.assertEqual(self.post(f'/admin/products/{pid}/variants',**data)[0],409)
+        self.assertEqual(self.post(f'/admin/products/{pid}/variants',**data,**{'attr:capacity':'256'})[0],303)
+
+
 if __name__=='__main__':
     suite=unittest.TestSuite(CommerceTests(n) for n in sorted(dir(CommerceTests)) if n.startswith('test_commerce_'))
     raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())

@@ -2,6 +2,7 @@
 import html
 import sqlite3
 import secrets
+import time
 import commerce
 from urllib.parse import parse_qs, urlparse, urlencode
 
@@ -54,11 +55,16 @@ def workflow(handler, session, user, db_path, actions, labels):
                 label=html.escape(commerce.variant_label(item));sku=html.escape(item['sku'] or 'LEGACY-'+str(item['id']))
                 content+=f'<article class="admin-card"><h3>{html.escape(item["name"])} · {label}</h3><p>SKU: {sku}</p><dl><dt>Jismoniy</dt><dd>{item["stock"]}</dd><dt>Rezerv</dt><dd>{item["reserved"]}</dd><dt>Mavjud</dt><dd>{item["stock"]-item["reserved"]}</dd></dl><form class="admin-actions" action="/admin/variants/{item["id"]}/stock" method="post">{token}<input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><input type="hidden" name="expected_stock" value="{item["stock"]}"><label>Amal<select class="form-input" name="kind"><option value="receipt">Kirim</option><option value="adjustment">Tuzatish</option></select></label><label>O‘zgarish miqdori<input class="form-input" name="quantity" type="number" required min="-100000" max="100000"></label><label>Sabab<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">Saqlash</button></form></article>'
             content+='</div>'
-            content+=stock_pager+'<h2>Oxirgi 100 ombor harakati</h2><div class="admin-orders">'
-            for move in db.execute('SELECT * FROM inventory_movements ORDER BY id DESC LIMIT 100'):
+            movement_where=' WHERE (p.name LIKE ? OR m.reference LIKE ? OR v.sku LIKE ?)'
+            movement_args=['%'+q+'%']*3
+            movement_join=' FROM inventory_movements m LEFT JOIN catalog_products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id'
+            movement_count=db.execute('SELECT COUNT(*)'+movement_join+movement_where,movement_args).fetchone()[0]
+            movement_offset,movement_pager=pagination(params,movement_count,page_key='movement_page')
+            content+=stock_pager+'<h2>Ombor harakatlari</h2>'+movement_pager+'<div class="admin-orders">'
+            for move in db.execute('SELECT m.*'+movement_join+movement_where+' ORDER BY m.id DESC LIMIT 20 OFFSET ?',[*movement_args,movement_offset]):
                 physical=move['stock_delta'] if move['stock_delta'] is not None else 'eski yozuv'
                 reserved=move['reserved_delta'] if move['reserved_delta'] is not None else 'eski yozuv'
-                content+=f'<article class="admin-card"><b>Variant #{move["variant_id"]}</b><p>Jismoniy: {physical}; rezerv: {reserved}</p><p>{html.escape(move["reason"])} · {html.escape(move["reference"] or "")} · mas’ul #{move["actor_id"]} · vaqt {move["created_at"]}</p></article>'
+                content+=f'<article class="admin-card"><b>Variant #{move["variant_id"]}</b><p>Jismoniy: {physical}; rezerv: {reserved}</p><p>{html.escape(move["reason"])} · {html.escape(move["reference"] or "")} · mas’ul #{move["actor_id"] if move["actor_id"] is not None else "tizim"} · {time.strftime("%Y-%m-%d %H:%M",time.localtime(move["created_at"]))}</p></article>'
             content+='</div>'
         content+='</main>'
     return handler.send_html(handler.admin_shell(title,content,user,session),session)

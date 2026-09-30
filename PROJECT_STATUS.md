@@ -1,17 +1,22 @@
-# HAO Market - joriy holat (2026-09-23)
+# HAO Market - joriy holat (2026-09-30)
 
-## Eng yangi holat: 2026-09-30, ichki adminlar modeli
+## Amaldagi holat
 
-Quyidagi 2026-09-23 bo'limlari tarixiy. Joriy reja `IMPLEMENTATION_PLAN.md`, dalillar `REVIEW_REPORT.md` oxirida.
+Yagona ish ro'yxati: `IMPLEMENTATION_PLAN.md`. Yakuniy testlar, brauzer dalillari va cheklovlar: `REVIEW_REPORT.md` boshida. Quyidagi eski 2026-09-23 yozuvlari tarixiy.
 
-- Mahsulotlarni ichki administratorlar boshqaradi. Seller yozish endpointlari yopilgan; mustaqil sotuvchi ro'yxatdan o'tishi/kabineti keyingi bosqichga qoldirilgan.
-- 1-bosqich nusxada bajarildi: server vakolatlari, superadmin hisob/rol/status boshqaruvi, mahsulot admini yaratish/tahrirlash/tavsif/manba/narx/arxivlash, amallar jurnali. Operator mavjud status zanjirida tayyorlash/jo'natish/yetkazishni ham bajaradi; qoldiqni faqat ombor/superadmin o'zgartiradi, sabab majburiy.
-- Asl bazaning 14 jadvali o'zgarmagan. Migratsiya nusxada description/source ustunlari va admin_audit jadvalini qo'shadi; eski ID/yozuvlar saqlanadi.
-- Joriy sinov URL: http://127.0.0.1:50631; admin kirish `/kirish?next=/admin`. Nusxa `.audit/manual-20260930-144940-597a/haomarket.db`. Eski 53457 serveri to'xtatilgan, fayllari saqlangan. Admin loginlar shu yangi nusxadagi ignored ADMIN_LOGIN.txt da.
-- P0 8/8, P1 10/10, release 5/5, admin 9/9; adminning real brauzer ko'rinishi va pointer amallari hali tekshirilmagan.
-- Keyingi bosqich: kategoriya/xususiyatlar, SKU va rasmlar; keyin variant ombori/qaytarish, alohida to'lov tasdig'i/Click va davrli hisobotlar. Universal katalog/dizayn/Click rejada qoladi.
+- Mavjud admin rollari/panellari rivojlantirildi; yangi doimiy hisob/rol yaratilmagan. Seller yozish amallari yopiq, mustaqil sotuvchi kabineti keyinga qoldirilgan.
+- Universal katalog/kategoriya/xususiyatlar, SKU/narx/faollik, xavfsiz gallery/tasdiq, import preview va arxivlash tayyor. Katalog filtrlari, kartalar, savatning ixcham rasmi va xarid snapshotlari izchil.
+- Variant ombori, rezerv, sababli jurnal, idempotent kirim/tuzatish/qaytarish; operatorning yagona status zanjiri. Yetkazish to'lovdan alohida. Naqd pul qabul/refund qaydi va davrli hisobotlar tayyor.
+- Superadmin: mavjud hisob/vakolat, kategoriya, audit qidiruvi/CSV, versiyali tasdiqlangan matn sozlamalari. Maxfiy konfiguratsiya bu interfeysga kiritilmagan.
+- Sinov: http://127.0.0.1:50631; admin `/kirish?next=/admin`. Baza `.audit/manual-20260930-144940-597a/haomarket.db`; jarayonning haqiqiy environment yo'li tekshirildi. Hisoblar shu fixture ichidagi mavjud LOGIN.txt / ADMIN_LOGIN.txt da, Gitdan tashqarida.
+- P0 8/8, P1 10/10, admin 10/10, release 5/5, commerce 9/9, Click 4/4. Jami 46/46, service-worker kesh modeli PASS. Edge/CDP haqiqiy brauzerida to'liq xarid/fulfilment/qaytarish/bekor qilish va 16 sahifa x 5 kenglik (80 o'lchov) o'tdi.
+- Asl bazaning 14 jadvali oldingi fingerprint bilan teng. Sinov bazasi integrity_check=ok; reserved<0, stock<reserved va agregat qoldiq farqi yo'q. Asl fayllar/rasmlar saqlangan; yangi runtime uploadlar ignored papkada.
+- Click callback adapteri lokal testdan o'tdi, standartda o'chiq. Merchant/sandbox, hosted checkout, reversal/reconciliation hali ulanmagan; rezerv sweep faqat Click yoqilganda ishlaydi. `CLICK_READINESS.md` chegaralarni ko'rsatadi; real pul o'tkazilmagan.
+- Asl 38 mahsulotda tasdiqlangan haqiqiy surat yo'q; eski rasm jadvali REVIEW_REPORT.md da. Hozir barcha tasdiqlanmagan rasmlar neytral. Haqiqiy kontent/oferta/maxfiylik/qaytarish/yetkazish qoidalari biznes tomonidan berilishi kerak. Avtomatik yetkazish tarifi/SMTP/production deploy bu bosqichda ulanmagan.
 
-Bu ishda sayt ommaga chiqarilmadi, real to'lov yoqilmadi. Asl DB dagi 14 jadval oxirgi ish oldi zaxira bilan teng. Asl rasm fayllari, mahsulotlar, foydalanuvchilar va buyurtmalar saqlandi.
+## Davom ettirish
+
+Mavjud serverni qayta ishlatish: `python -B tools/restart_manual_review.py .audit/manual-20260930-144940-597a`. Bu launcher nusxani backup qiladi, jarayon DB yo'lini tekshiradi, hisoblarni saqlaydi va Clickni o'chiq tutadi. Yangi sinov hisoblarini takror yaratmang. Asl DB ga migratsiya va remote/push bajarilmagan.
 
 ## Bosqichlar va dalillar
 

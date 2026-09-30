@@ -21,6 +21,7 @@ import admin_catalog
 import storefront
 import admin_reports
 import click_payments
+import admin_settings
 
 ROOT = Path(__file__).resolve().parent
 
@@ -59,7 +60,7 @@ STATUS_LABELS = {"new":"Yangi", "confirmed":"Tasdiqlangan", "warehouse":"Omborda
 
 def allowed_order_actions(role, status):
     permitted = {"packing", "shipped", "delivered"} if role == "warehouse" else set(STATUS_LABELS) if role in ("operator","superadmin") else set()
-    return sorted(ORDER_TRANSITIONS.get(status, set()) & permitted)
+    return sorted(ORDER_TRANSITIONS.get(status, set()) & permitted, key=lambda item: list(STATUS_LABELS).index(item))
 
 
 def has_permission(user, permission):
@@ -315,6 +316,7 @@ def setup_db():
             created_at INTEGER NOT NULL)""")
         commerce.migrate(db)
         click_payments.migrate(db)
+        admin_settings.migrate(db)
 
 
 def seed_demo_users():
@@ -607,18 +609,24 @@ class Handler(SimpleHTTPRequestHandler):
         with sqlite3.connect(DB) as db:
             db.row_factory = sqlite3.Row
             rows = [commerce.public_product(db,row) for row in db.execute("SELECT * FROM catalog_products WHERE active=1").fetchall()]
+            rows, dynamic_categories, attribute_filters, category_title = storefront.catalog_selection(db,rows,params)
             favorite_ids = {row[0] for row in db.execute("SELECT product_id FROM favorites WHERE user_id=?", (user["id"],))} if user else set()
             ratings = {row[0]:(row[1],row[2]) for row in db.execute("SELECT product_id,ROUND(AVG(rating),1),COUNT(*) FROM product_reviews GROUP BY product_id")}
         products = [dict(row) for row in rows]
         if query:
-            products = [p for p in products if query in p["name"].lower() or query in p["category"].lower()]
+            products = [p for p in products if query in p["name"].lower() or query in p["category"].lower() or query in p["brand"].lower()]
         if category != "Barchasi":
             products = [p for p in products if category.lower() in p["category"].lower()]
         if sort == "price_asc": products.sort(key=lambda p:p["price"])
         elif sort == "price_desc": products.sort(key=lambda p:p["price"], reverse=True)
         else: products.sort(key=lambda p:p["id"], reverse=True)
-        categories = ("Barchasi","Ayollar","Erkaklar","Bolalar","Ustki kiyim","Sport","Aksessuarlar","O‘yinchoqlar","Parfyumeriya","Elektronika","Uy va oshxona")
-        chips = "".join(f'<a href="/katalog?{html.escape(urlencode({"q": query, "category": category_name, "sort": sort}), quote=True)}" class="rounded-full border px-4 py-2 text-sm font-bold {"bg-stone-950 text-white" if category_name==category else "bg-white"}">{category_name}</a>' for category_name in categories)
+        categories = ["Barchasi"]+sorted({p["category"] for p in rows if not p['category_id']})
+        chips = dynamic_categories + "".join(f'<a class="btn-secondary" href="/katalog?{html.escape(urlencode({"q": query,"category": name,"sort": sort}),quote=True)}">{html.escape(name)}</a>' for name in categories if name!='Barchasi')
+        catalog_count=len(products)
+        offset,catalog_pager=pagination({k:v[-1] for k,v in params.items()},catalog_count,per_page=24)
+        products=products[offset:offset+24]
+        notice=admin_settings.public_text(DB,'catalog_notice')
+        catalog_notice='<p class="catalog-notice">'+notice+'</p>' if notice else ''
         cards = []
         for product in products:
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")
@@ -630,7 +638,7 @@ class Handler(SimpleHTTPRequestHandler):
                 variants=db.execute('SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id',(product['id'],)).fetchall()
             cards.append(storefront.card(product,variants,favorite_action,session['csrf'],rating,review_count))
         empty = '<div class="col-span-full rounded-[2rem] border border-dashed border-stone-300 bg-white p-14 text-center"><h2 class="text-2xl font-black">Mahsulot topilmadi</h2><a href="/katalog" class="btn-primary mt-5">Filtrlarni tozalash</a></div>'
-        return f'''<main class="min-h-[65vh]"><section class="container-page py-12"><div class="rounded-[2.5rem] bg-stone-950 px-7 py-10 text-white sm:px-10"><p class="eyebrow">HAOMARKET KATALOGI</p><h1 class="text-4xl font-black sm:text-6xl">Har bir ehtiyoj uchun.</h1><p class="mt-4 max-w-2xl text-stone-400">Kiyimlar, o‘yinchoqlar, atirlar, elektronika va uy uchun saralangan mahsulotlar.</p></div><form action="/katalog" method="get" role="search" aria-label="Katalog qidiruvi" class="catalog-search mt-8 grid gap-3 rounded-3xl bg-white p-4 md:grid-cols-[1fr_auto]"><input type="hidden" name="category" value="{html.escape(category, quote=True)}"><div class="catalog-query"><input aria-label="Mahsulot yoki kategoriya qidirish" name="q" value="{html.escape(query)}" class="form-input" placeholder="Mahsulot yoki kategoriya qidiring…"><button class="btn-primary">Qidirish</button></div><select aria-label="Mahsulotlarni saralash" name="sort" class="form-input" onchange="this.form.submit()"><option value="new" {'selected' if sort=='new' else ''}>Yangi mahsulotlar</option><option value="price_asc" {'selected' if sort=='price_asc' else ''}>Avval arzonlari</option><option value="price_desc" {'selected' if sort=='price_desc' else ''}>Avval qimmatlari</option></select></form><div class="mt-5 flex flex-wrap gap-2">{chips}</div><div class="mt-8 flex items-end justify-between"><div><p class="eyebrow">SARALANGAN</p><h2 class="text-3xl font-black">{html.escape(category)}</h2></div><span class="text-sm text-stone-500">{len(products)} ta mahsulot</span></div><div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{''.join(cards) if cards else empty}</div></section></main>'''
+        return f'''<main class="min-h-[65vh]"><section class="container-page py-12"><div class="catalog-hero rounded-[2.5rem] bg-stone-950 px-7 py-10 text-white sm:px-10"><p class="eyebrow">HAOMARKET KATALOGI</p><h1 class="text-4xl font-black sm:text-6xl">Har bir ehtiyoj uchun.</h1><p class="mt-4 max-w-2xl text-stone-400">Kiyimlar, o‘yinchoqlar, atirlar, elektronika va uy uchun saralangan mahsulotlar.</p></div><form action="/katalog" method="get" role="search" aria-label="Katalog qidiruvi" class="catalog-search mt-8 grid gap-3 rounded-3xl bg-white p-4 md:grid-cols-[1fr_auto]">{attribute_filters}<input type="hidden" name="category" value="{html.escape(category, quote=True)}"><div class="catalog-query"><input aria-label="Mahsulot yoki kategoriya qidirish" name="q" value="{html.escape(query)}" class="form-input" placeholder="Mahsulot yoki kategoriya qidiring…"><button class="btn-primary">Qidirish</button></div><select aria-label="Mahsulotlarni saralash" name="sort" class="form-input" onchange="this.form.submit()"><option value="new" {'selected' if sort=='new' else ''}>Yangi mahsulotlar</option><option value="price_asc" {'selected' if sort=='price_asc' else ''}>Avval arzonlari</option><option value="price_desc" {'selected' if sort=='price_desc' else ''}>Avval qimmatlari</option></select></form>{catalog_notice}<nav aria-label="Kategoriyalar" class="catalog-categories mt-5 flex gap-2">{chips}</nav><div class="mt-8 flex items-end justify-between"><div><p class="eyebrow">SARALANGAN</p><h2 class="text-3xl font-black">{html.escape(category_title or category)}</h2></div><span class="text-sm text-stone-500">{catalog_count} ta mahsulot</span></div><div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{''.join(cards) if cards else empty}</div>{catalog_pager}</section></main>'''
 
     def profile_sections(self, user, session):
         with sqlite3.connect(DB) as db:
@@ -696,7 +704,8 @@ class Handler(SimpleHTTPRequestHandler):
         phone = html.escape(values.get("customer_phone", user["phone"]), quote=True)
         address_text = html.escape(values.get("shipping_address", ""))
         notes = html.escape(values.get("notes", ""))
-        content = f'''<main class="container-page py-12"><h1 class="text-4xl font-black">Rasmiylashtirish</h1>{alert}
+        delivery_notice=admin_settings.public_text(DB,'delivery_notice')
+        content = f'''<main class="container-page py-12"><p>{delivery_notice}</p><h1 class="text-4xl font-black">Rasmiylashtirish</h1>{alert}
         <form action="/rasmiylashtirish" method="post" class="mt-8 grid gap-8 lg:grid-cols-2">
         <input type="hidden" name="_token" value="{session['csrf']}">
         <section class="space-y-5 rounded-3xl bg-white p-6">
@@ -809,14 +818,19 @@ class Handler(SimpleHTTPRequestHandler):
             requested_next = parse_qs(parsed.query).get("next", [""])[-1]
             if requested_next.startswith("/") and not requested_next.startswith("//"):
                 session["next"] = requested_next
-        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import", "/admin/reports"):
+        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import", "/admin/reports", "/admin/settings"):
             user = self.current_user(session)
             if not user:
                 return self.redirect("/kirish?next=" + parsed.path)
-            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read"}[parsed.path]
+            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read", "/admin/settings":"users.manage"}[parsed.path]
             if not has_permission(user, permission):
                 return self.send_error(403, "Bu bo'lim uchun vakolat yo'q")
             return self.serve_staff_page(session, user, parsed.path)
+        if parsed.path in ('/shartlar','/maxfiylik','/qaytarish'):
+            key={'/shartlar':'terms','/maxfiylik':'privacy','/qaytarish':'returns'}[parsed.path]
+            text=admin_settings.public_text(DB,key)
+            if not text:return self.send_error(404)
+            return self.send_html(self.page_shell(admin_settings.FIELDS[key],'<main class="container-page py-12"><h1>'+admin_settings.FIELDS[key]+'</h1><div class="policy-text">'+text+'</div></main>'),session)
         if parsed.path == "/admin":
             return self.serve_admin(session)
         if parsed.path == "/sevimlilar":
@@ -886,10 +900,11 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(status); self.send_cookie(); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
 
     def page_shell(self, title, content):
+        policy_links=''.join(f'<a href="{url}">{admin_settings.FIELDS[key]}</a>' for url,key in (('/shartlar','terms'),('/maxfiylik','privacy'),('/qaytarish','returns')) if admin_settings.public_text(DB,key))
         catalog_page = urlparse(self.path).path in ("/", "/index.html", "/katalog")
         nav_class = "market-nav market-nav--catalog" if catalog_page else "market-nav"
         header_search = "" if catalog_page else '<form action="/katalog" class="market-search" role="search"><input name="q" aria-label="Mahsulot qidirish" placeholder="Mahsulot qidirish"><button>Qidirish</button></form>'
-        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">Katalog</a><a href="/sevimlilar">Sevimlilar</a><a href="/profil">Kabinet</a><a href="/savat" data-cart-link>Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market <a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
+        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">Katalog</a><a href="/sevimlilar">Sevimlilar</a><a href="/profil">Kabinet</a><a href="/savat" data-cart-link>Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market {policy_links}<a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
 
     def serve_favorites(self, session):
         user = self.current_user(session)
@@ -923,7 +938,7 @@ class Handler(SimpleHTTPRequestHandler):
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
         gallery_html='<div class="product-gallery">'+''.join('<img src="'+html.escape(row[0],quote=True)+'" alt="'+html.escape(product['name'],quote=True)+'">' for row in (gallery or [(image,)]))+'</div>'
         specs='<dl class="product-specs">'+''.join('<dt>'+html.escape(k)+'</dt><dd>'+html.escape(str(v))+'</dd>' for k,v in {'Brend':product.get('brand',''),'Birlik':product.get('unit','dona'),**json.loads(product.get('attributes_json','{}'))}.items() if v)+'</dl>'
-        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1><p class="mt-3 text-amber-500">★ {summary[0] or 'Yangi'} · {summary[1]} ta sharh</p><div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}<div class="mt-6 grid grid-cols-3 gap-2 text-center text-xs"><span class="rounded-xl bg-stone-100 p-3">✓ Sifat</span><span class="rounded-xl bg-stone-100 p-3">↩ Qaytarish</span><span class="rounded-xl bg-stone-100 p-3">🔒 To‘lov</span></div></div></section><section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
+        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1><p class="mt-3 text-amber-500">{('★ '+str(summary[0])) if summary[1] else 'Hozircha baholanmagan'} · {summary[1]} ta sharh</p><div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}<div class="mt-6 grid grid-cols-3 gap-2 text-center text-xs"><span class="rounded-xl bg-stone-100 p-3">✓ Sifat</span><span class="rounded-xl bg-stone-100 p-3">↩ Qaytarish</span><span class="rounded-xl bg-stone-100 p-3">🔒 To‘lov</span></div></div></section><section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
         return self.send_html(self.page_shell(product["name"], content), session)
 
     def serve_simple_form(self, session, title, description, field):
@@ -992,13 +1007,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.staff_page=True
         path=urlparse(self.path).path
         current=admin_query(self).get("view", "")
-        links=[("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
+        links=[("/admin/settings","Tizim matnlari","users.manage"),("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
         nav=''.join(f'<a href="{url}" {"aria-current=page" if (url==path or url.endswith("="+current) and current) else ""}>{label}</a>' for url,label,permission in links if has_permission(user,permission))
         header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{html.escape(user["role"])}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
         page=self.page_shell(title,content)
         return re.sub(r'<header class="market-header">.*?</header>',lambda _:header,page,flags=re.S)
 
     def serve_staff_page(self, session, user, path):
+        if path=="/admin/settings":
+            return admin_settings.page(self,session,user,DB)
         if path=='/admin/reports':
             return admin_reports.page(self,session,user,DB,has_permission(user,'orders.manage'))
         if path in ("/admin/products","/admin/categories","/admin/import"):
@@ -1019,13 +1036,35 @@ class Handler(SimpleHTTPRequestHandler):
                 content += field("name", "Ism") + field("email", "Email", kind="email") + field("phone", "Telefon") + field("password", "Boshlang‘ich parol", kind="password")
                 content += f'<label>Rol<select class="form-input" name="role">{roles}</select></label>' + field("reason", "Sabab") + '<button class="btn-primary">Hisob yaratish</button></form>'
                 content += '<p>Ichki hisobni yaratishda administrator hisob egasining shaxsini va aloqa ma’lumotlarini tekshiradi. Oddiy registratsiya admin rolini bermaydi.</p><h2>Hisoblar</h2>'
-                for account in db.execute("SELECT id,name,email,role,status FROM users ORDER BY id"):
+                params=admin_query(self);q=params.get('q','')[:100];role_filter=params.get('role','')
+                where=' WHERE (name LIKE ? OR email LIKE ?)';args=['%'+q+'%']*2
+                if role_filter in ROLE_PERMISSIONS:where+=' AND role=?';args.append(role_filter)
+                count=db.execute('SELECT COUNT(*) FROM users'+where,args).fetchone()[0];offset,pager=pagination(params,count)
+                options='<option value="">Barchasi</option>'+''.join(f'<option {"selected" if r==role_filter else ""}>{r}</option>' for r in ROLE_PERMISSIONS)
+                content+=f'<form class="admin-filters">{field("q","Qidirish",q,required=False)}<label>Rol<select class="form-input" name="role">{options}</select></label><button class="btn-primary">Qidirish</button></form>'+pager
+                for account in db.execute("SELECT id,name,email,role,status FROM users"+where+" ORDER BY id LIMIT 20 OFFSET ?",[*args,offset]):
                     options = ''.join(f'<option value="{r}" {"selected" if r==account["role"] else ""}>{r}</option>' for r in ROLE_PERMISSIONS if r != "seller" or account["role"] == "seller")
                     statuses = ''.join(f'<option {"selected" if s==account["status"] else ""}>{s}</option>' for s in ("active", "blocked"))
                     content += f'<section class="mt-6"><h3>#{account["id"]} {html.escape(account["name"])}</h3><p>{html.escape(account["email"])}</p><form method="post" action="/admin/users/{account["id"]}" class="grid gap-3">{token}<label>Rol<select name="role" class="form-input">{options}</select></label><label>Holat<select name="status" class="form-input">{statuses}</select></label>{field("reason","Sabab")}<button class="btn-primary">Vakolatni saqlash</button></form></section>'
             elif path == "/admin/audit":
-                content += '<h2>Oxirgi 100 amal</h2>'
-                for entry in db.execute("SELECT * FROM admin_audit ORDER BY id DESC LIMIT 100"):
+                params=admin_query(self);q=params.get('q','')[:100];actor=params.get('actor','')
+                where=' WHERE (action LIKE ? OR entity LIKE ? OR entity_id=?)';args=['%'+q+'%','%'+q+'%',q]
+                if actor.isdigit():where+=' AND actor_id=?';args.append(int(actor))
+                count=db.execute('SELECT COUNT(*) FROM admin_audit'+where,args).fetchone()[0];offset,pager=pagination(params,count)
+                content+='<h2>Amallar tarixi</h2>'+f'<form class="admin-filters">{field("q","Amal / obyekt / ID",q,required=False)}{field("actor","Masul ID",actor,"number",False)}<button class="btn-primary">Qidirish</button></form>'+pager
+                if params.get('format')=='csv':
+                    import csv,io
+                    output=io.StringIO(newline='');writer=csv.writer(output)
+                    writer.writerow(('id','actor_id','action','entity','entity_id','before_json','after_json','reason','created_at'))
+                    for entry in db.execute("SELECT * FROM admin_audit"+where+" ORDER BY id DESC LIMIT 20 OFFSET ?",[*args,offset]):
+                        values=[entry[key] for key in ('id','actor_id','action','entity','entity_id','before_json','after_json','reason','created_at')]
+                        writer.writerow(["'"+str(value) if str(value).startswith(('=','+','-','@','\t','\r')) else value for value in values])
+                    body=output.getvalue().encode('utf-8-sig')
+                    self.send_response(200);self.send_cookie();self.send_header('Content-Type','text/csv; charset=utf-8');self.send_header('Content-Disposition','attachment; filename="audit-page.csv"');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
+                    return
+                content+='<a class="btn-secondary" href="?'+html.escape(urlencode({**params,'format':'csv'}),quote=True)+'">Shu sahifani CSV olish (20 yozuvgacha)</a>'
+                if not count:content+='<p class="admin-empty">Yozuv topilmadi.</p>'
+                for entry in db.execute("SELECT * FROM admin_audit"+where+" ORDER BY id DESC LIMIT 20 OFFSET ?",[*args,offset]):
                     content += f'<article class="mt-6"><h3>#{entry["id"]} {html.escape(entry["action"])}</h3><p>Mas’ul ID: {entry["actor_id"]}; {time.strftime("%Y-%m-%d %H:%M:%S",time.localtime(entry["created_at"]))}; {html.escape(entry["entity"])} #{html.escape(entry["entity_id"])}</p><p>{html.escape(entry["reason"])}</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">Oldin: {html.escape(entry["before_json"])}\nKeyin: {html.escape(entry["after_json"])}</pre></article>'
             else:
                 content += '<p>Kerakli boshqaruv bo‘limini tanlang. To‘lov holati yetkazish holatidan alohida yuritiladi.</p>'
@@ -1100,7 +1139,8 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 slug = re.sub(r"[^a-z0-9]+", "-", values["name"].lower()).strip("-") or "mahsulot"
                 product_id = db.execute("INSERT INTO catalog_products(name,category,description,source,price,active,slug,image,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(*[values[k] for k in fields],slug+'-'+secrets.token_hex(6),'/assets/photo-pending.svg',now,now)).lastrowid
-                db.execute("INSERT INTO product_variants(product_id,size,color,stock,reserved) VALUES(?,'Standart','Asosiy',0,0)",(product_id,))
+                initial_active=0 if any(f['required'] for f in commerce.fields_for(db,cid,'variant')) else 1
+                db.execute("INSERT INTO product_variants(product_id,size,color,stock,reserved,active) VALUES(?,'Standart','Asosiy',0,0,?)",(product_id,initial_active))
                 sync_inventory(db,product_id)
             action = "product.create" if not before else ("product.archive" if before["active"] and not values["active"] else "product.update")
             db.execute('UPDATE catalog_products SET category_id=?,brand=?,unit=?,attributes_json=? WHERE id=?',(cid,brand,unit,props,product_id))
@@ -1197,6 +1237,8 @@ class Handler(SimpleHTTPRequestHandler):
         if len(attempts) >= 10:
             return self.send_error(429, "Juda ko'p urinish")
         attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
+        if path=='/admin/settings':
+            return admin_settings.save(self,session,self.current_user(session),form,DB,require_permission,record_audit)
         cash_match=re.fullmatch(r'/admin/orders/(\d+)/cash',path)
         refund_match=re.fullmatch(r'/admin/(returns|payments)/(\d+)/refund',path)
         if cash_match or refund_match:
@@ -1553,6 +1595,18 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
 
+class MarketServer(ThreadingHTTPServer):
+    def service_actions(self):
+        if not click_payments.enabled() or time.monotonic()<getattr(self,'next_expiry',0):
+            return
+        self.next_expiry=time.monotonic()+30
+        try:
+            click_payments.sweep(DB,change_order_status)
+        except (sqlite3.Error,ValueError):
+            # No credentials or customer values in operational diagnostics.
+            print('Click reservation sweep rolled back; inspect inventory consistency.')
+
+
 if __name__ == "__main__":
     setup_db()
     if os.environ.get("HAO_SEED_DEMO") == "1":
@@ -1562,4 +1616,4 @@ if __name__ == "__main__":
     sync_catalog_products()
     port = int(os.environ.get("HAO_PORT", "8081"))
     print(f"HAOMARKET: http://127.0.0.1:{port}")
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    MarketServer(("127.0.0.1", port), Handler).serve_forever()
