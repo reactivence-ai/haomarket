@@ -21,6 +21,7 @@ def fingerprint(db):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--port',type=int,default=0)
+    parser.add_argument('--staff',action='store_true',help='Create synthetic internal staff accounts only in the new copied DB')
     args=parser.parse_args()
     fixture=ROOT/'.audit'/('manual-'+time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(2))
     fixture.mkdir(parents=True)
@@ -30,11 +31,23 @@ def main():
     password=secrets.token_urlsafe(20)
     email='ui-'+secrets.token_hex(6)+'@example.test'
     salt=secrets.token_bytes(16)
+    staff_logins=[]
     with contextlib.closing(sqlite3.connect(fixture/'haomarket.db')) as db:
         phone='+99899'+str(secrets.randbelow(10_000_000)).zfill(7)
         while db.execute('SELECT 1 FROM users WHERE phone=?',(phone,)).fetchone():
             phone='+99899'+str(secrets.randbelow(10_000_000)).zfill(7)
         uid=db.execute('INSERT INTO users(name,email,phone,password_hash,salt,created_at,email_verified_at) VALUES(?,?,?,?,?,?,?)',('UI Sinov',email,phone,hashlib.pbkdf2_hmac('sha256',password.encode(),salt,310000),salt,int(time.time()),int(time.time()))).lastrowid
+        if args.staff:
+            for role in ('superadmin','product_admin','operator','warehouse'):
+                staff_email=role+'-'+secrets.token_hex(6)+'@example.test'
+                staff_password='Test9-'+secrets.token_urlsafe(24)
+                staff_salt=secrets.token_bytes(16)
+                while True:
+                    staff_phone='+99899'+str(secrets.randbelow(10_000_000)).zfill(7)
+                    if not db.execute('SELECT 1 FROM users WHERE phone=?',(staff_phone,)).fetchone():break
+                db.execute('INSERT INTO users(name,email,phone,password_hash,salt,created_at,email_verified_at,role) VALUES(?,?,?,?,?,?,?,?)',
+                           ('UI '+role,staff_email,staff_phone,hashlib.pbkdf2_hmac('sha256',staff_password.encode(),staff_salt,310000),staff_salt,int(time.time()),int(time.time()),role))
+                staff_logins.append('Role: '+role+'\nEmail: '+staff_email+'\nPassword: '+staff_password+'\n')
         for label,street,default in [('Sinov uy','Sinov kochasi 100',1),('Sinov ish','Sinov kochasi 200',0)]:
             db.execute('INSERT INTO addresses(user_id,label,recipient_name,phone,region,district,street,is_default,created_at) VALUES(?,?,?,?,?,?,?,?,?)',(uid,label,'UI Sinov',phone,'Sinov shahar','Sinov tuman',street,default,int(time.time())))
         products=[]
@@ -64,9 +77,12 @@ def main():
     except Exception:
         process.terminate();process.wait(timeout=5);raise
     (fixture/'LOGIN.txt').write_text('SYNTHETIC LOCAL TEST ACCOUNT ONLY\nURL: '+base+'/kirish\nEmail: '+email+'\nPassword: '+password+'\n',encoding='utf-8')
+    if staff_logins:
+        (fixture/'ADMIN_LOGIN.txt').write_text('SYNTHETIC STAFF ACCOUNTS - COPIED DB ONLY\nURL: '+base+'/kirish?next=/admin\n\n'+'\n'.join(staff_logins),encoding='utf-8')
     metadata={'base':base,'pid':process.pid,'fixture':str(fixture),'products':products,'test_user_id':uid}
     (fixture/'run.json').write_text(json.dumps(metadata,indent=2))
     print(json.dumps({k:v for k,v in metadata.items() if k!='test_user_id'},indent=2))
     print('Login credentials: '+str(fixture/'LOGIN.txt'))
+    if staff_logins:print('Staff login credentials: '+str(fixture/'ADMIN_LOGIN.txt'))
 
 if __name__=='__main__':main()

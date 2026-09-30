@@ -24,9 +24,18 @@ Server sxemani mavjud ma'lumotlarni o'chirmasdan tayyorlaydi. Demo mahsulot/foyd
 python -B tools/test_p0.py
 python -B tools/test_p1.py
 python -B tools/test_release.py
+python -B tools/test_admin.py
 ```
 
 P0 sun'iy bazani, P1/release asl bazaning .audit ichidagi vaqtinchalik nusxasini ishlatadi. Shaxsiy yozuvlar konsolga chiqarilmaydi; test foydalanuvchilar faqat nusxada yaratiladi. Node mavjud bo'lsa service-worker testini `node tools/test_sw.mjs` bilan ham bajarish mumkin.
+
+## Ichki admin panelini sinash
+
+`python -B tools/start_manual_review.py --staff` yangi alohida baza nusxasini va superadmin/product_admin/operator/warehouse sinov hisoblarini yaratadi. Launcher bergan URLda `/kirish?next=/admin` ni oching. Hisoblar faqat shu nusxaning ignored `ADMIN_LOGIN.txt` faylida; ularni Gitga/chatga ko'chirmang. Oddiy xaridor hisobi `LOGIN.txt` da qoladi.
+
+`/admin/users` — superadmin hisob/rol/status boshqaruvi; `/admin/products` — mahsulot administratori; `/admin/audit` — superadmin amallar tarixi. Superadmin bosh sahifasidan buyurtma va omborning mavjud panellari ochiladi. Mahsulot qoldig'i alohida ombor vakolatidir; mahsulot arxivlanadi, tarixi o'chirilmaydi. Seller yozish amallari yopilgan, mustaqil sotuvchi rivojlantirish keyinga qoldirilgan.
+
+Reja: `IMPLEMENTATION_PLAN.md`. Hozirgi migratsiya va admin sinovlari faqat nusxalarda o'tkazilgan. Oddiy `python server.py` esa HAO_DB_PATH berilmasa asl bazada setup_db migratsiyasini bajaradi; ushbu bosqichni sinash uchun yuqoridagi launcher ishlatiladi.
 
 ## Dizayn va rasmlar
 

@@ -19,10 +19,11 @@ class P1Tests(P0Tests):
         gc.collect()
         with contextlib.closing(sqlite3.connect((ROOT/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as src, contextlib.closing(sqlite3.connect(cls.app.DB)) as dst:
             src.backup(dst)
+        cls.app.setup_db()  # Migrate only the copied database, never ROOT/haomarket.db.
         cls.accounts={}
         with database(cls.app.DB) as db:
             digest,salt=cls.app.password_hash('SyntheticTest123')
-            for i,role in enumerate(('customer','seller','operator','warehouse')):
+            for i,role in enumerate(('customer','seller','operator','warehouse','product_admin','superadmin')):
                 email=f'p1-{uuid.uuid4().hex}@example.test'
                 phone=f'+99899{int(uuid.uuid4().hex[:7],16)%10000000:07d}'
                 uid=db.execute('INSERT INTO users(name,email,phone,password_hash,salt,created_at,email_verified_at,role) VALUES(?,?,?,?,?,1,1,?)',('P1 Test',email,phone,digest,salt,role)).lastrowid
@@ -58,11 +59,11 @@ class P1Tests(P0Tests):
         return oid,number
 
     def test_p1_01_price_and_inactive(self):
-        self.login('seller')
+        self.login('product_admin')
         for price in ('0','-1'):
-            self.assertEqual(self.request('/seller/products',{'_token':self.csrf,'name':'Invalid Product','category':'Test','price':price,'stock':'1'})[0],422)
-            self.assertEqual(self.request(f'/seller/products/{self.pid}',{'_token':self.csrf,'price':price,'stock':'20','active':'1'})[0],422)
-        self.assertEqual(self.request(f'/seller/products/{self.pid}',{'_token':self.csrf,'price':'123000','stock':'20','active':'0'})[0],303)
+            self.assertEqual(self.request('/admin/products',{'_token':self.csrf,'name':'Invalid Product','category':'Test','price':price,'reason':'Price validation'})[0],422)
+            self.assertEqual(self.request(f'/admin/products/{self.pid}',{'_token':self.csrf,'price':price,'active':'1','reason':'Price validation'})[0],422)
+        self.assertEqual(self.request(f'/admin/products/{self.pid}',{'_token':self.csrf,'price':'123000','active':'0','reason':'Archive test'})[0],303)
         self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],404)
         self.assertEqual(self.request(f'/savat/{self.pid}',{'_token':self.csrf,'variant_id':str(self.variant),'quantity':'1'},multipart=True)[0],404)
         self.assertEqual(self.request(f'/tezkor-xarid/{self.pid}',{'_token':self.csrf,'variant_id':str(self.variant),'quantity':'1'})[0],404)

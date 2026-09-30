@@ -1,5 +1,16 @@
 # HAO Market - joriy holat (2026-09-23)
 
+## Eng yangi holat: 2026-09-30, ichki adminlar modeli
+
+Quyidagi 2026-09-23 bo'limlari tarixiy. Joriy reja `IMPLEMENTATION_PLAN.md`, dalillar `REVIEW_REPORT.md` oxirida.
+
+- Mahsulotlarni ichki administratorlar boshqaradi. Seller yozish endpointlari yopilgan; mustaqil sotuvchi ro'yxatdan o'tishi/kabineti keyingi bosqichga qoldirilgan.
+- 1-bosqich nusxada bajarildi: server vakolatlari, superadmin hisob/rol/status boshqaruvi, mahsulot admini yaratish/tahrirlash/tavsif/manba/narx/arxivlash, amallar jurnali. Operator mavjud status zanjirida tayyorlash/jo'natish/yetkazishni ham bajaradi; qoldiqni faqat ombor/superadmin o'zgartiradi, sabab majburiy.
+- Asl bazaning 14 jadvali o'zgarmagan. Migratsiya nusxada description/source ustunlari va admin_audit jadvalini qo'shadi; eski ID/yozuvlar saqlanadi.
+- Joriy sinov URL: http://127.0.0.1:50631; admin kirish `/kirish?next=/admin`. Nusxa `.audit/manual-20260930-144940-597a/haomarket.db`. Eski 53457 serveri to'xtatilgan, fayllari saqlangan. Admin loginlar shu yangi nusxadagi ignored ADMIN_LOGIN.txt da.
+- P0 8/8, P1 10/10, release 5/5, admin 9/9; adminning real brauzer ko'rinishi va pointer amallari hali tekshirilmagan.
+- Keyingi bosqich: kategoriya/xususiyatlar, SKU va rasmlar; keyin variant ombori/qaytarish, alohida to'lov tasdig'i/Click va davrli hisobotlar. Universal katalog/dizayn/Click rejada qoladi.
+
 Bu ishda sayt ommaga chiqarilmadi, real to'lov yoqilmadi. Asl DB dagi 14 jadval oxirgi ish oldi zaxira bilan teng. Asl rasm fayllari, mahsulotlar, foydalanuvchilar va buyurtmalar saqlandi.
 
 ## Bosqichlar va dalillar

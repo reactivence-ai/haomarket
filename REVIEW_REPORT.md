@@ -192,3 +192,47 @@ Umumiy demo: 18; alohida demo/namuna: 19; paypoq fotosurati mavjud, mahsulotga a
 2. Checkout orqali login sahifasiga o'tib, aynan yangi sinov nusxasining LOGIN.txt faylidagi hisob bilan kiring. Checkoutga qaytish, savat/variant/miqdor saqlanishini tekshiring.
 3. Yangi manzilni bo'sh qoldirib tekshiring: xato chiqishi, buyurtma yaratilmasligi kerak. Saqlangan sinov manzili bilan tasdiqlang: buyurtmada UITEST Plus, tanlangan variant, 2 dona, 300 000 so'm va to'g'ri manzil bo'lsin; savat belgisi 0 bo'lsin. Keyin yangi sinov manzili bilan alohida sinov qiling.
 4. PWA o'rnatish, offline va kesh yangilanishini alohida tekshiring. Hozirgi kesh v4; eski origin/profilsiz tekshiruvni haqiqiy eski-versiyadan yangilanish deb belgilamang.
+
+## 2026-09-30: mavjud admin auditi va ichki administratorlar modeli
+
+### O'zgarishdan oldingi dalillar (baseline commit 1d1412f)
+
+| Qism | Amalda mavjud bo'lgan imkoniyat | Kod dalili / kamchilik |
+|---|---|---|
+| Kirish | `/kirish?next=/admin`, panel `/admin`; login faol va emaili tasdiqlangan hisobni talab qiladi | `server.py: handle_post /kirish`, `serve_admin`, `current_user`. Asl bazada customer, seller, operator, warehouse rollari bor; superadmin/product_admin yo'q edi. Hech bir hisob ma'lumoti chiqarilmadi. |
+| Operator | Yangi buyurtmalar, tasdiqlash, omborga yuborish, bekor qilish | `serve_admin`, POST `/admin/orders/<id>/status`; mijoz/summa/status jadvali. |
+| Ombor | Packing/shipped/delivered va mahsulotning umumiy qoldig'ini kiritish | POST `/admin/inventory/<id>` farqni birinchi variantga yozardi; aniq variant kirim UI yo'q. |
+| Mahsulot | Seller faqat o'z mahsulotini yaratadi, narx/qoldiq/faollikni tahrirlaydi | `serve_seller`, eski `/seller/products` yo'llari. Kategoriya matn; nom/tavsif/surat/variant tahrir formasi yo'q edi. Yangi mahsulotga umumiy demo va Standart/Asosiy variant qo'yilardi. |
+| Variant va surat | `product_variants`: size/color/stock/reserved; mahsulotda bitta image yo'li | `setup_db`, `serve_generated_product`, `prepare_page`; universal atribut, SKU, ko'p surat va upload UI yo'q. Umumiy demo neytral belgi bilan ko'rsatiladi. |
+| Buyurtma/bekor | Reserv, tranzaksion jo'natish, status tarixi, bekorda rezerv bo'shashi | `change_order_status`: new→confirmed→warehouse→packing→shipped→delivered; bekor new/confirmed/warehouse da. Xaridor new/confirmed da bekor qila oladi. Qaytarish ombor oqimi yo'q. |
+| To'lov | Alohida payments jadvali; checkout faqat cash; delivered paid qilmaydi | Paid bekor qilinsa refund_pending, qolganlari cancelled. `/tolov/<number>/tasdiqlash` faqat HAO_PAYMENT_MODE=test; Click va real naqd tasdiqlash UI yo'q. |
+| Hisobot | Seller uchun o'z mahsulotlari paid va bekor qilinmagan buyurtmalardan dona/tushum | `serve_seller` EXISTS paid filtri; tanlangan davr, qaytarish, variant bo'yicha to'liq admin hisoboti yo'q. |
+| Vakolat/tarix | Endpointlarda operator/warehouse/seller tekshiruvi; order_status_history va inventory_movements | Superadmin, hisob/vakolat UI va umumiy o'zgarish auditi yo'q. Buyurtma detailidagi faqat customer uchun egalik tekshiruvi boshqa rollarga haddan tashqari keng ko'rish imkonini bergan. |
+
+### Bajarilgan 1-bosqich
+
+- `IMPLEMENTATION_PLAN.md` oldin mavjud emas edi; adminlar modeli bilan yaratildi. Universal mahsulot/katalog dizayni/Click qoldirildi, seller onboarding/kabinet kengayishi keyinga ko'chirildi. Qolgan bosqichlarning ma'lumot modeli va qabul testlari aniq yozildi.
+- `server.py: ROLE_PERMISSIONS / has_permission / require_permission`: serverdagi markaziy vakolatlar. Yozuv tranzaksiyasida rol/status qayta o'qiladi. Registratsiyaga yuborilgan role qabul qilinmaydi.
+- `serve_staff_page / save_staff_user`: superadmin hisob yaratish, mavjud hisobga rol/status berish, bloklash, oxirgi faol/tasdiqlangan superadminni saqlash. O'zgarishda sessiyalar bekor bo'ladi; auth_stamp rol va statusga ham bog'langan. Hisob yaratish ichki, tekshirilgan xodim uchun; bu ochiq sotuvchi registratsiyasi emas.
+- `save_admin_product`: barcha mahsulotlarda nom, hozircha matnli kategoriya, tavsif, manba/yetkazib beruvchi, narx va faollik. Tavsif mahsulot sahifasida escaped matn sifatida ko'rsatiladi, manba ichki qoladi. Arxiv active=0 orqali; mahsulot/order_items/variantlar o'chirilmaydi. Yangi mahsulot nol qoldiq va neytral rasm bilan yaratiladi; seller_id orqali yangi sotuvchi hisobiga bog'lanmaydi.
+- Eski `/seller/products*` POST yo'llari 403. Sellerning tarixiy sahifasida yozish formalari olib tashlangan; u qayta rivojlantirilmagan. Eski seller_id, rasmlar va tarixiy ma'lumotlar saqlangan.
+- Operator mavjud status mashinasida tayyorlash/jo'natish/yetkazishni ham bajaradi. Ombor/superadmin qoldiqni o'zgartira oladi; sabab majburiy. Aniq variant bo'yicha kirim/qaytarish UI keyingi bosqichda; hozirgi umumiy-qoldiq algoritmi qayta yozilmadi.
+- `record_audit`, `admin_audit`: actor_id, vaqt, amal, obyekt IDsi, oldin/keyin va sabab. Mahsulot, hisob/vakolat, ombor tuzatishi, order status va test to'lov amallari yoziladi; parol/tokenlar yozilmaydi. Audit muvaffaqiyatsiz bo'lsa asosiy o'zgarish rollback bo'ladi. Eski status/ombor jurnallari saqlangan.
+- `serve_order`: mahsulot admini/seller/noma'lum rol boshqa xaridor buyurtmasini ko'ra olmaydi; operator/warehouse/superadmin tegishli vakolat bilan ko'radi. Yetkazildi hali ham pul olingani degani emas.
+
+### Migratsiya, test va sinov serveri
+
+- `setup_db` qo'shimcha migratsiyasi: catalog_products.description/source va admin_audit. Asl bazada bajarilmadi. Nusxada ikki marta migratsiya va eski ustunlardagi barcha yozuvlar tengligi, integrity_check=ok tekshirildi.
+- `tools/test_admin.py`: **9/9 PASS** — ruxsatlar/CSRF/legacy seller yopilishi; arxiv va tarix; nol-qoldiqli yaratish; hisob/oxirgi superadmin; sessiya revokatsiyasi/noma'lum rol; audit rollback; ombor sababi/operator fulfilment; nusxa migratsiyasi; public role injection.
+- P0 **8/8**, yangilangan P1 **10/10**, release **5/5 PASS**. P1 oldingi sotuvchi narx/faollik testini yangi product_admin endpointlariga o'tkazadi, nusxani backupdan keyin migratsiya qiladi. Seller paid revenue regressiyasi saqlangan.
+- `tools/start_manual_review.py --staff` faqat yangi nusxada to'rtta sun'iy staff hisobini yaratadi. **http://127.0.0.1:50631**, PID **17232**, `.audit/manual-20260930-144940-597a/haomarket.db`. Ishlayotgan jarayonning HAO_DB_PATH qiymati aynan shu faylga tengligi tekshirildi. Real to'lov/email o'chiq.
+- To'rtta yangi rol bilan HTTP login va ruxsatli admin sahifalarining 200 javobi tekshirildi. Bu brauzerda tugmalar bosilganini bildirmaydi. Yangi admin UI uchun brauzer qabul testi hali qolgan.
+- Asl bazaning **14 jadvali** oldingi hamda yangi launcher oldi fingerprintlariga teng. Asl hisoblar/rollar, buyurtmalar, mahsulotlar va rasm fayllari o'zgarmadi. Eski 53457 serveri faqat o'z sinov DB yo'li tekshirilgandan keyin to'xtatildi, barcha fayllari saqlandi.
+- Admin hisoblari faqat yangi nusxadagi ignored `ADMIN_LOGIN.txt` da, oddiy xaridor hisobi `LOGIN.txt` da. Hech biri hisobot/Gitga kiritilmadi. Asl muhitda birinchi superadmin hali tayinlanmagan.
+
+### Hozir qanday ishlatiladi
+
+1. http://127.0.0.1:50631/kirish?next=/admin ni oching; ADMIN_LOGIN.txt dagi kerakli sinov rolini tanlang. Oddiy LOGIN.txt xaridor hisobidir, admin huquqini bermaydi.
+2. Superadmin bosh sahifasida Mahsulotlar, Hisoblar va vakolatlar, Amallar tarixi, Buyurtmalar, Ombor havolalari bor. Product_admin to'g'ridan-to'g'ri mahsulotlar sahifasiga tushadi; operator va warehouse avvalgi ish panellariga tushadi.
+3. Qo'lda: faqat yangi sinov mahsulotini yarating/tahrirlang/arxivlang, keyin auditni ko'ring. Superadmin sinov xodimi yaratsin va vakolatni tekshirsin; oxirgi superadmin bloklanmasin. Mahsulot adminida qoldiqni o'zgartirish mumkin bo'lmasin.
+4. Keyingi bajariladigan bosqich — universal kategoriya/xususiyatlar, variant/SKU va ko'p surat boshqaruvi. Ombor qaytarishi, naqd tasdiq/Click, davrli hisobotlar va tizim sozlamalari hali bajarilgan deb belgilanmaydi.
