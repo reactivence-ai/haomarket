@@ -2,6 +2,8 @@
 
 2026-09-30: **o'chiq, real to'lovga tayyor deb belgilanmaydi**.
 
+Yetkazish integratsiyasidan keyin: checkout `payments.amount = orders.total = items_total + delivery_fee` yozadi. `tools/test_delivery.py` ning 13/13 to'plamida faqat mahsulot summasi bilan imzolangan callback -2, yetkazishli yakuniy summa bilan prepare/complete PASS, merchant sozlamalarisiz callback 404. Bu lokal nusxadagi sintetik protokol sinovi; haqiqiy provider qabul holati o'zgarmagan.
+
 ## Ulanish uchun topshirilishi kerak bo'lgan sozlamalar
 
 | Nima kerak | Hozirgi koddagi joyi / holati |

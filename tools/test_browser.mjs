@@ -46,7 +46,11 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--actions')||process.argv.includes('--remaining')||process.argv.includes('--product')){
+  if(process.argv.includes('--delivery')){
+    const module=await import('./browser_delivery.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,until,sleep,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'delivery',...result},null,2));
+    console.log(JSON.stringify({passed:true,mode:'delivery',output}));
+  }else if(process.argv.includes('--actions')||process.argv.includes('--remaining')||process.argv.includes('--product')){
     const module=await import('./browser_actions.mjs');const run=process.argv.includes('--remaining')?module.remaining:module.run;
     const result=await run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,productOnly:process.argv.includes('--product'),mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:process.argv.includes('--product')?'product':process.argv.includes('--remaining')?'remaining':'actions',...result},null,2));
@@ -91,6 +95,8 @@ try{
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'smoke',offline_private_navigation:true,private_cache_entries:0,results},null,2));
     console.log(JSON.stringify({passed:true,mode:'smoke',output,layout_checks:results.length,offline_private_navigation:true}));
   }else{
+  const deliveryBrowser=await import('./browser_delivery.mjs');
+  const shipping=await deliveryBrowser.configure({login,nav,submit,evaluate});
   await login('product_admin');
   await widths('products','/admin/products?q=UITEST',true);
   stage='create product';await nav('/admin/products?edit=new');
@@ -120,7 +126,7 @@ try{
   await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'2'});await click('[data-cart-add-submit]');
   await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='2'"));
   await widths('cart','/savat',true);await widths('checkout','/rasmiylashtirish',true);
-  stage='checkout';await submit('form[action="/rasmiylashtirish"]',{notes:'Browser acceptance'});
+  stage='checkout';await deliveryBrowser.confirm({submit,click,evaluate,until},shipping,'Browser acceptance');
   const orderPath=await evaluate('location.pathname');assert(orderPath.startsWith('/buyurtma/'),'Checkout did not create order');
   const number=orderPath.split('/').pop();await widths('customer-order',orderPath,true);
   await login('operator');stage='confirm order';await nav('/admin?view=operator&q='+number);
@@ -133,7 +139,7 @@ try{
   await login('warehouse');stage='return';await nav(orderPath);await submit('form[action$="/return"]',{quantity:'1',restock:'1',reason:'Synthetic browser return'});
   await login('operator');stage='cash refund';await nav(orderPath);await submit('form[action$="/refund"]',{reason:'Synthetic browser refund'});
   await login('customer');stage='customer delivered status';await nav(orderPath);assert(await evaluate("document.body.innerText.includes('delivered')"));
-  stage='cancel second order';await nav(productPath);await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));await nav('/rasmiylashtirish');await submit('form[action="/rasmiylashtirish"]',{notes:'Browser cancellation test'});
+  stage='cancel second order';await nav(productPath);await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));await nav('/rasmiylashtirish');await deliveryBrowser.confirm({submit,click,evaluate,until},shipping,'Browser cancellation test');
   ws.addEventListener('message',e=>{const data=JSON.parse(e.data);if(data.method==='Page.javascriptDialogOpening')cdp('Page.handleJavaScriptDialog',{accept:true});});
   await submit('form[action$="/bekor-qilish"]');assert(await evaluate("document.body.innerText.includes('cancelled')"));
   await login('superadmin');await widths('settings','/admin/settings');await widths('categories','/admin/categories');await widths('import','/admin/import');await widths('audit','/admin/audit?q=browser-no-match');await widths('users','/admin/users?q=no-such-synthetic-account');

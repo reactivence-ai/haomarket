@@ -51,7 +51,7 @@ class P1Tests(P0Tests):
 
     def checkout(self,quantity=2):
         self.login();self.add(quantity)
-        status,_,headers=self.request('/rasmiylashtirish',{'_token':self.csrf,'address_choice':'new','shipping_address':'Synthetic Street 12','customer_name':'Test Customer','customer_phone':self.accounts['customer'][2],'payment_method':'cash'})
+        status,_,headers=self.request('/rasmiylashtirish',self.delivery_data({'_token':self.csrf,'address_choice':'new','shipping_address':'Synthetic Street 12','customer_name':'Test Customer','customer_phone':self.accounts['customer'][2],'payment_method':'cash'}))
         self.assertEqual(status,303)
         number=headers['Location'].rsplit('/',1)[-1]
         with database(self.app.DB) as db:

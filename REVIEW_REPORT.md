@@ -1,5 +1,33 @@
 # Local Git / PWA / mobile review
 
+## Eng yangi: f0e79f5 dan keyingi yetkazish tizimi (2026-09-30)
+
+### Amalga oshirilgan
+
+- `delivery.py`, `server.py`: `/admin/delivery` orqali hududlar va ularga tegishli usullar, tarif (butun so'm), taxminiy muddat, arxiv. Mavjud `users.manage` vakolati serverda/tranzaksiyada tekshiriladi; audit va revision bor. Yangi hisob/rol yo'q.
+- Saqlangan manzilning hududi serverdan olinadi; mijoz yuborgan hudud bilan almashtirilmaydi. Yangi manzilga aniq hudud tanlanadi. Faol hudud/usul va sozlangan tarif/muddat bo'lmasa checkout tushunarli xabar bilan yopiladi. Bo'sh tarif 0 deb qabul qilinmaydi.
+- Checkout server hisobini ko'rsatadi: mahsulotlar + yetkazish = jami. 30 daqiqali sessiyadagi hisob tasdig'i, transaction ichida narx/qoldiq/manzil/tarifni qayta tekshirish va bitta quote uchun unique DB kaliti bor. Mijoz total/fee maydonlari ishlatilmaydi.
+- Buyurtmada usul/hudud/tarif/muddat/manzil snapshoti, mahsulotlar summasi va yetkazish haqi saqlanadi; tarif o'zgarishi tarixni o'zgartirmaydi. Operator/xaridor tafsilotda ajratilgan summalarni ko'radi. Eski buyurtmalar NULL metadata bilan saqlanadi; tarixiy bepul tarif uydirilmaydi.
+- Payment amount jami bilan yaratiladi; mavjud Click imzo/summa tekshiruvi yakuniy jami bilan ishlaydi. Clickni yoqish yoki real pul o'tkazish bajarilmadi.
+
+### Avtomatik tekshirilgan
+
+`python -B tools/test_delivery.py`: **13/13 PASS**, `.audit/actions-376397304249`. 9 yetkazish + 4 mavjud Click guruhi. Qamrov: admin vakolati/CSRF, audit, negative/kasr/bo'sh/0 tarif, stale tahrir, noto'g'ri hudud/chet manzil, saqlangan hududni soxtalashtirish, tarif/narx/quote muddati o'zgarishi, soxta total, buyurtma/payment jami, eski snapshot, parallel/replay bitta rezerv, birinchi/takror migratsiyada eski yozuvlar saqlanishi; Clickga faqat mahsulot summasini yuborish rad, yetkazishli jami qabul, settingsiz callback 404.
+
+Checkoutga bog'liq commerce 02/05/06/07 testlari mavjud hisoblar bilan `test_panel_audit.PanelAudit` orqali **4/4 PASS**, `.audit/actions-d2527025cf31`: variant narxi va snapshot/arxiv, rezerv/kirim, qaytarish/replay, savdo/refund/hisobot. Eski test helperlari ataylab test bazasida nol tarif sozlab yangi checkout tasdig'ini oladi; bu biznes uchun bepul tarif yaratmaydi. Boshqa to'plamlar to'liq qayta bajarilmadi.
+
+### Brauzerda tekshirilgan
+
+Haqiqiy headless Edge/CDP: `tools/test_browser.mjs .audit/action-browser-20260930-171029 --delivery`; `browser-1790770552269/result.json`: **5 guruh PASS**. Superadmin sun'iy hudud/usul yaratdi; UITEST Plus 150000 + sinov yetkazish 17000 = 167000; brauzer yuborgan total/fee=1 e'tiborga olinmadi; tarif 27000 ga o'zgardi; eski buyurtmada 167000 va eski muddat saqlandi, operator tasdiqladi. Noto'g'ri hudud/eskirgan checkout/parallel so'rovlar brauzerda alohida bosildi deb belgilanmaydi — ularning dalili yuqoridagi HTTP/DB testlari. Dastlabki harness urinishlaridagi mahsulot tanlash va operator forma yo'li xatolari tuzatildi; ular PASS dalili emas.
+
+### Ma'lumot va server holati
+
+Asl bazaning 14 jadvali avvalgi fingerprintga teng. Migratsiya faqat nusxalarda; asosiy sinov va action nusxadagi mavjud users yozuvlari teng, integrity_check=ok. Asosiy sinov bazasida tariflar 0 ta — uydirilgan sozlama yo'q.
+
+Sun'iy tarifli server **http://127.0.0.1:49654**, `.audit/action-browser-20260930-171029/haomarket.db`, tekshiruvdagi PID 4228. Asosiy server **http://127.0.0.1:50631**, `.audit/manual-20260930-144940-597a/haomarket.db`, PID 11120. Launcher ikkala jarayon DB yo'lini process environment orqali tasdiqladi, HTTP 200, hisoblar saqlangan, Click o'chiq. PIDlar tekshiruv vaqtiga tegishli.
+
+Qolgan tashqi ish: haqiqiy hudud/usul/tarif/muddat va yetkazish haqini qaytarish siyosatini biznes tasdiqlashi; Click merchant/sandbox/HTTPS va provider qabuli. PWA install va haqiqiy surat qabuli oldingi holatda. Foydalanish: DELIVERY_GUIDE.md. Pastdagi “yetkazish faqat matn” dalillari tarixiydir.
+
 ## Eng yangi holat: 2dad858 dan keyingi mahsulot qabuli (2026-09-30)
 
 Pastdagi bo'limlar avvalgi dalillardir. Ushbu davomda yangi hisob/rol yoki parallel panel yaratilmagan.

@@ -1,5 +1,15 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## f0e79f5 dan keyin: funksional yetkazish
+
+2026-09-30. **Amalga oshirilgan:** mavjud superadmin vakolatida `/admin/delivery` hudud/usul/tarif/muddat/faollik; revision va audit; checkoutda manzilga mos usullar, server hisob-kitobi va eskirgan hisobni qayta tasdiqlash; orders da o'zgarmas delivery_snapshot/delivery_fee/items_total; takror/parallel tasdiq himoyasi. Yangi rol/hisob qo'shilmagan. DELIVERY_GUIDE.md foydalanish tartibini beradi.
+
+**Avtomatik tekshirilgan:** 13/13 yetkazish/Click testi va 4/4 checkoutga bog'liq commerce regressiyasi PASS. Soxta summa, o'zgargan tarif/narx, noto'g'ri/chet manzil, tarif yo'qligi, arxiv, server vakolati/CSRF, stale revision, bepul tarifni ataylab berish, parallel tasdiq, birinchi/takror migratsiya qamrab olindi.
+
+**Brauzerda tekshirilgan:** sun'iy hudud/tarif yaratish → checkout 150000+17000=167000 → buyurtma → tarifni 27000 ga o'zgartirish → eski buyurtmaning 167000 summasini operator tasdiqlashi; soxta total e'tiborga olinmadi. 5 guruh PASS.
+
+**Tashqi ma'lumot kerak:** haqiqiy xizmat hududlari, usullar, tasdiqlangan tarif/muddat va qaytarish qoidalari. Hozir bir hudud/usulga qat'iy tarif; masofa/vazn/tuman bo'yicha hisob yoki kuryer API bu bosqichga kirmaydi. Click provider qabuli hali bloklangan va Click o'chiq. Pastdagi “faqat matn/tarif moduli yo'q” holatlari tarixiy, joriy holat shu bo'limda.
+
 ## 2dad858 dan keyingi mahsulot kiritish qabuli
 
 2026-09-30: mahsulot oqimi mavjud rollar bilan yakuniy qayta tekshirildi. Yangi panel/hisob/rol yaratilmagan. Rasm holati va almashtirish yo'li UI da tushuntirildi; mavjud manba/huquq dalili saqlanadi. Biznes sozlamasida hudud/narx/muddat matni va avtomatik tarifdan farqi tushuntirildi.

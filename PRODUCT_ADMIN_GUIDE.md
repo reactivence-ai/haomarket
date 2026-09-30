@@ -30,4 +30,4 @@ Namuna: [examples/product-import.csv](examples/product-import.csv). UTF-8, vergu
 
 ## Biznes matnlari
 
-Superadmin `/admin/settings` da yetkazish hududi/narxi/muddati matnini, Oferta, Maxfiylik va Qaytarish qoidalarini saqlaydi. Yetkazish matni checkoutda ko'rinadi, summaga tarif qo'shmaydi. Noma'lum tarifni nol/bepul deb yozmang. Tasdiqlanishi kerak bo'lgan ma'lumotlar BUSINESS_REQUIREMENTS.md da.
+Superadmin `/admin/delivery` da funksional hudud/usul/tarif/muddatni sozlaydi; checkout yakuniy summani serverda hisoblaydi (DELIVERY_GUIDE.md). `/admin/settings` dagi yetkazish matni qo'shimcha izoh; Oferta, Maxfiylik va Qaytarish qoidalari shu yerda qoladi. Noma'lum tarifni nol/bepul deb yozmang. Tasdiqlanishi kerak bo'lgan ma'lumotlar BUSINESS_REQUIREMENTS.md da.

@@ -29,7 +29,7 @@ class ReleaseTests(P1Tests):
         uid,email,phone=self.accounts['customer']
         with database(self.app.DB) as db:
             aid=db.execute('INSERT INTO addresses(user_id,label,recipient_name,phone,region,district,street,is_default,created_at) VALUES(?,?,?,?,?,?,?,1,1)',(uid,'Test','Test Buyer',phone,'Test Region','Test District','Test Street 17')).lastrowid
-        status,body,headers=self.request('/rasmiylashtirish',{'_token':self.csrf,'address_choice':f'saved:{aid}','payment_method':'cash'})
+        status,body,headers=self.request('/rasmiylashtirish',self.delivery_data({'_token':self.csrf,'address_choice':f'saved:{aid}','payment_method':'cash'}))
         self.assertEqual(status,303)
         status,body,_=self.request(headers['Location'])
         self.assertEqual(status,200);self.assertIn('Test Street 17',body);self.assertIn('369,000',body)

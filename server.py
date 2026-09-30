@@ -22,6 +22,7 @@ import storefront
 import admin_reports
 import click_payments
 import admin_settings
+import delivery
 
 ROOT = Path(__file__).resolve().parent
 
@@ -317,6 +318,7 @@ def setup_db():
         commerce.migrate(db)
         click_payments.migrate(db)
         admin_settings.migrate(db)
+        delivery.migrate(db)
 
 
 def seed_demo_users():
@@ -691,6 +693,10 @@ class Handler(SimpleHTTPRequestHandler):
             db.row_factory = sqlite3.Row
             addresses = db.execute("SELECT * FROM addresses WHERE user_id=? ORDER BY is_default DESC,id DESC", (user["id"],)).fetchall()
         choice = values.get("address_choice", f"saved:{addresses[0]['id']}" if addresses else "new")
+        values={**values,'address_choice':choice}
+        with sqlite3.connect(DB) as db:
+            db.row_factory=sqlite3.Row
+            delivery_fields,delivery_quote=delivery.checkout_fields(db,user['id'],values,entries,session)
         options = []
         for address in addresses:
             key = f"saved:{address['id']}"
@@ -715,11 +721,14 @@ class Handler(SimpleHTTPRequestHandler):
         <label class="block">Yangi manzil uchun telefon<input name="customer_phone" value="{phone}" maxlength="20" class="form-input mt-2" autocomplete="tel"></label>
         <label class="block">Yangi to‘liq manzil<textarea name="shipping_address" maxlength="1000" class="form-input mt-2" placeholder="Shahar, tuman, ko‘cha, uy va xonadon">{address_text}</textarea></label>
         <a href="/profil#manzillar" class="underline">Saqlangan manzillarni boshqarish</a>
+        {delivery_fields}
         <label class="block">Izoh<textarea name="notes" maxlength="1000" class="form-input mt-2">{notes}</textarea></label>
         <fieldset><legend class="font-bold">To‘lov usuli</legend><label><input type="radio" name="payment_method" value="cash" checked required> Yetkazilganda naqd to‘lash</label></fieldset>
         </section><aside class="h-fit rounded-3xl bg-white p-6"><h2 class="text-2xl font-black">Buyurtmangiz</h2><ul>{rows}</ul>
-        <p class="mt-5 text-xl font-black">Jami: <span data-checkout-total>{total // 100:,} so‘m</span></p>
-        <button class="btn-primary mt-6 w-full">Buyurtmani tasdiqlash</button></aside></form></main>'''
+        <p>Mahsulotlar: {total // 100:,} so‘m</p>
+        <p>Yetkazish: {str(delivery_quote['fee']//100)+' so‘m' if delivery_quote else 'Usulni tanlab summani yangilang'}</p>
+        <p class="mt-5 text-xl font-black">Jami: <span data-checkout-total>{str(delivery_quote['total']//100)+' so‘m' if delivery_quote else 'Hali hisoblanmagan'}</span></p>
+        <button name="checkout_action" value="confirm" class="btn-primary mt-6 w-full" {'' if delivery_quote else 'disabled'}>Buyurtmani tasdiqlash</button></aside></form></main>'''
         return self.send_html(self.page_shell("Rasmiylashtirish", content), session, status)
 
     def send_json(self, status, payload):
@@ -818,11 +827,11 @@ class Handler(SimpleHTTPRequestHandler):
             requested_next = parse_qs(parsed.query).get("next", [""])[-1]
             if requested_next.startswith("/") and not requested_next.startswith("//"):
                 session["next"] = requested_next
-        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import", "/admin/reports", "/admin/settings"):
+        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import", "/admin/reports", "/admin/settings", "/admin/delivery"):
             user = self.current_user(session)
             if not user:
                 return self.redirect("/kirish?next=" + parsed.path)
-            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read", "/admin/settings":"users.manage"}[parsed.path]
+            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read", "/admin/settings":"users.manage", "/admin/delivery":"users.manage"}[parsed.path]
             if not has_permission(user, permission):
                 return self.send_error(403, "Bu bo'lim uchun vakolat yo'q")
             return self.serve_staff_page(session, user, parsed.path)
@@ -983,7 +992,7 @@ class Handler(SimpleHTTPRequestHandler):
             controls+='<h2>To‘lov tarixi</h2>'
             for event in db.execute('SELECT pe.* FROM payment_events pe JOIN payments p ON p.id=pe.payment_id WHERE p.order_id=? ORDER BY pe.id',(order['id'],)):
                 controls+=f'<p>{html.escape(event["new_status"])} · {event["amount"]//100:,} so‘m · {time.strftime("%Y-%m-%d %H:%M",time.localtime(event["created_at"]))}</p>'
-        content=content.replace('</main>',controls+'</main>')
+        content=content.replace('</main>',delivery.order_summary(order)+controls+'</main>')
         if has_permission(user,'orders.read'):
             content=content.replace('class="container-page py-14"','class="container-page admin-main"')
             return self.send_html(self.admin_shell('Buyurtma',content,user,session),session)
@@ -1007,13 +1016,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.staff_page=True
         path=urlparse(self.path).path
         current=admin_query(self).get("view", "")
-        links=[("/admin/settings","Tizim matnlari","users.manage"),("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
+        links=[("/admin/delivery","Yetkazish","users.manage"),("/admin/settings","Tizim matnlari","users.manage"),("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
         nav=''.join(f'<a href="{url}" {"aria-current=page" if (url==path or url.endswith("="+current) and current) else ""}>{label}</a>' for url,label,permission in links if has_permission(user,permission))
         header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{html.escape(user["role"])}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
         page=self.page_shell(title,content)
         return re.sub(r'<header class="market-header">.*?</header>',lambda _:header,page,flags=re.S)
 
     def serve_staff_page(self, session, user, path):
+        if path=="/admin/delivery":
+            return delivery.page(self,session,user,DB)
         if path=="/admin/settings":
             return admin_settings.page(self,session,user,DB)
         if path=='/admin/reports':
@@ -1241,6 +1252,8 @@ class Handler(SimpleHTTPRequestHandler):
         attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
         if path=='/admin/settings':
             return admin_settings.save(self,session,self.current_user(session),form,DB,require_permission,record_audit)
+        if path in ('/admin/delivery/region','/admin/delivery/method'):
+            return delivery.save(self,session,self.current_user(session),form,DB,path.rsplit('/',1)[1],require_permission,record_audit)
         cash_match=re.fullmatch(r'/admin/orders/(\d+)/cash',path)
         refund_match=re.fullmatch(r'/admin/(returns|payments)/(\d+)/refund',path)
         if cash_match or refund_match:
@@ -1446,6 +1459,8 @@ class Handler(SimpleHTTPRequestHandler):
             entries = cart_entries(session)
             if not entries:
                 return self.redirect("/savat")
+            if form.get('checkout_action')=='quote':
+                return self.checkout_page(session,values=form)
             payment_method = form.get("payment_method", "cash")
             if payment_method != "cash":
                 return self.checkout_page(session, "Hozir faqat yetkazilganda naqd to‘lash mumkin.", 422, form)
@@ -1479,12 +1494,16 @@ class Handler(SimpleHTTPRequestHandler):
                     if len(entries) != len(session.get("cart", {})) or not entries:
                         raise ValueError("Savatdagi mahsulot o‘chirilgan yoki varianti mavjud emas. Savatni yangilang.")
                     total = sum(e["product"]["price"] * e["quantity"] for e in entries)
+                    shipping=delivery.validate_quote(db,user['id'],form,entries,session)
+                    total=shipping['total']
+                    address=shipping['address']
                     for entry in entries:
                         variant = db.execute("SELECT * FROM product_variants WHERE id=?", (entry["variant"]["id"],)).fetchone()
                         if not variant or variant["stock"] - variant["reserved"] < entry["quantity"]:
                             raise ValueError(f"{entry['product']['name']} uchun yetarli qoldiq yo‘q")
                     cur = db.execute("INSERT INTO orders(number,customer_name,phone,total,status,created_at,updated_at,user_id,address_text,payment_method,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (number,customer_name,phone,total,"new",now,now,user["id"],address,payment_method,form.get("notes", "")[:1000]))
                     order_id = cur.lastrowid
+                    db.execute('UPDATE orders SET delivery_snapshot=?,delivery_fee=?,items_total=?,delivery_quote_key=? WHERE id=?',(json.dumps(shipping,ensure_ascii=False),shipping['fee'],shipping['items_total'],delivery.quote_key(form),order_id))
                     for entry in entries:
                         variant = entry["variant"]; product = entry["product"]
                         db.execute("INSERT INTO order_items(order_id,product_id,variant_id,product_name,size,color,unit_price,quantity,sku,attributes_json,variant_label) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (order_id,product["id"],variant["id"],product["name"],variant["size"],variant["color"],product["price"],entry["quantity"],variant['sku'],variant['attributes_json'],commerce.variant_label(variant)))
