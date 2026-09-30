@@ -161,6 +161,22 @@ class AdminTests(P1Tests):
                 self.assertEqual(db.execute('SELECT role FROM users WHERE email=?',(email,)).fetchone()[0],'customer')
         finally:self.app.send_email=original_sender
 
+    def test_admin_10_workflow_buttons_follow_server(self):
+        import re
+        oid,number=self.checkout(1)
+        self.login('operator')
+        for state in ('confirmed','warehouse','packing','shipped'):
+            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+        for role in ('operator','warehouse','superadmin'):
+            self.login(role)
+            page=self.request('/admin?view=warehouse&q='+number)[1]
+            self.assertIn('admin-header',page)
+            article=next(a for a in re.findall(r'<article.*?</article>',page,re.S) if number in a)
+            self.assertIn('value="delivered"',article)
+            self.assertNotIn('value="packing"',article)
+            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status='packing')[0],409)
+        self.assertIn('yo‘q',self.request('/admin?view=operator&q=absent-unique-order')[1])
+
 
 if __name__ == '__main__':
     suite=unittest.TestSuite(AdminTests(n) for n in sorted(dir(AdminTests)) if n.startswith('test_admin_'))

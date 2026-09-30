@@ -1,5 +1,33 @@
 # HAO Market amalga oshirish rejasi
 
+## Yagona vazifalar ro'yxati — 2026-09-30 davom ettirish
+
+Joriy cheklov: yangi doimiy hisob/rol/panel yaratilmaydi. Mavjud sinov nusxasi va uning hisoblari qayta ishlatiladi. Quyidagi jadval keyingi ishning yagona manbai; tarixiy bo'limlar kontekst sifatida qoladi.
+
+| Vazifa | Holat | Bog'liqlik | O'zgargan fayllar | Tekshiruv dalili | Qolgan muammo |
+|---|---|---|---|---|---|
+| A. Mavjud admin navigatsiyasi, mobil buyurtmalar, yagona status qoidasi | tekshirilgan | f651648 | server.py, admin_workflow.py, assets/marketplace.css, sw.js, test_admin.py | admin 10/10 HTTP/DB | Brauzer o'lchovlari F da |
+| B. Universal kategoriya/xususiyat, variant/SKU, rasm va import | bajarilmoqda | A | — | — | — |
+| C. Variant ombori, idempotent kirim/tuzatish/qaytarish | rejalashtirilgan | B | — | — | — |
+| D. To'lov tasdig'i, davrli hisobot, katalog izchilligi | rejalashtirilgan | B,C | — | — | — |
+| E. Rasmiy protokolli Click, o'chiq adapter va testlar | rejalashtirilgan | D | — | — | Merchant/sandbox sozlamalari |
+| F. To'liq oqim, 320/360/390/768/1280 px, yakuniy audit | rejalashtirilgan | A–E | — | — | Brauzer imkoniyati aniqlanadi |
+
+Holatlar: rejalashtirilgan / bajarilmoqda / amalga oshirilgan / tekshirilgan / bloklangan. Avtomatik va brauzer dalillari alohida ko'rsatiladi.
+
+### Mavjud rollar va endpointlar xaritasi
+
+| Rol | Sahifa / ko'rinadigan amallar | Yozuv endpointi / server vakolati |
+|---|---|---|
+| superadmin | /admin, /admin/users hisob yaratish va rol/status; /admin/audit | /admin/users[/id], users.manage; audit.read; mavjud rol to'plami |
+| product_admin, superadmin | /admin/products yaratish, tahrirlash, arxiv | /admin/products[/id], products.manage |
+| operator, superadmin | /admin buyurtma qidirish/status/tavsif | /admin/orders/id/status, orders.manage + status mashinasi |
+| warehouse, superadmin | /admin ombor topshirig'i/qoldiq | /admin/orders/id/status, warehouse.manage; /admin/inventory/id, warehouse.manage |
+| customer | katalog/mahsulot/sevimlilar/savat/checkout/profil/o'z buyurtmasi | CSRF, login va user_id egaligi; admin amallari 403 |
+| seller | eski tarix faqat ko'rish | /seller/products* yozuvlari 403; rivojlantirilmaydi |
+
+Yangi bo'limlar mavjud /admin navigatsiyasiga qo'shiladi, alohida ilova yoki parallel panel yaratilmaydi. Bu ish davomida doimiy admin hisob yaratilmaydi; avtomatik regressiyalarning sun'iy hisoblari faqat vaqtinchalik test nusxalarida.
+
 Yangilangan: 2026-09-30. Model: mahsulotlarni ichki administratorlar kiritadi va boshqaradi. Mustaqil sotuvchi ro'yxatdan o'tishi, sotuvchi kabinetini kengaytirish, komissiya va sotuvchiga hisob-kitob keyingi bosqichga qoldiriladi. Eski seller_id va tarix saqlanadi; yetkazib beruvchi foydalanuvchi roli bilan tenglashtirilmaydi.
 
 ## Mavjud imkoniyatlarni qayta ishlatish

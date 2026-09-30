@@ -15,6 +15,7 @@ import secrets
 import sqlite3
 import time
 import json
+from admin_workflow import workflow, pagination, query as admin_query
 
 ROOT = Path(__file__).resolve().parent
 
@@ -47,6 +48,13 @@ ROLE_PERMISSIONS = {
     "superadmin": frozenset({"users.manage", "audit.read", "products.manage", "orders.read", "orders.manage", "warehouse.manage"}),
 }
 STAFF_ROLES = ("superadmin", "product_admin", "operator", "warehouse")
+ORDER_TRANSITIONS = {"new":{"confirmed","cancelled"}, "confirmed":{"warehouse","cancelled"}, "warehouse":{"packing","cancelled"}, "packing":{"shipped"}, "shipped":{"delivered"}, "delivered":set(), "cancelled":set()}
+STATUS_LABELS = {"new":"Yangi", "confirmed":"Tasdiqlangan", "warehouse":"Omborda", "packing":"Qadoqlanmoqda", "shipped":"Jo‘natilgan", "delivered":"Yetkazilgan", "cancelled":"Bekor qilingan"}
+
+
+def allowed_order_actions(role, status):
+    permitted = {"packing", "shipped", "delivered"} if role == "warehouse" else set(STATUS_LABELS) if role in ("operator","superadmin") else set()
+    return sorted(ORDER_TRANSITIONS.get(status, set()) & permitted)
 
 
 def has_permission(user, permission):
@@ -182,8 +190,7 @@ def sync_inventory(db, product_id):
 
 
 def change_order_status(db, order, status, actor_id, note=""):
-    transitions = {"new":{"confirmed","cancelled"}, "confirmed":{"warehouse","cancelled"}, "warehouse":{"packing","cancelled"}, "packing":{"shipped"}, "shipped":{"delivered"}, "delivered":set(), "cancelled":set()}
-    if status not in transitions.get(order["status"], set()):
+    if status not in ORDER_TRANSITIONS.get(order["status"], set()):
         raise ValueError("Statuslar ketma-ketligi noto‘g‘ri")
     items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
     now = int(time.time())
@@ -931,40 +938,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.serve_staff_page(session, user, "/admin")
         if user["role"] not in ("operator", "warehouse", "superadmin"):
             return self.send_error(403, "Bu bo‘lim uchun ruxsat yo‘q")
-        is_operator = user["role"] == "operator" or (user["role"] == "superadmin" and view == "operator")
-        role_label = "Operator" if is_operator else "Omborchi"
-        with sqlite3.connect(DB) as db:
-            db.row_factory = sqlite3.Row
-            orders = db.execute("SELECT * FROM orders ORDER BY created_at DESC,id DESC").fetchall()
-            inventory = db.execute("SELECT * FROM inventory ORDER BY stock ASC,product_id").fetchall()
-        if is_operator:
-            cards = (("Yangi buyurtmalar", sum(o["status"] == "new" for o in orders)), ("Jarayonda", sum(o["status"] not in ("cancelled", "delivered") for o in orders)), ("Jami buyurtmalar", len(orders)))
-        else:
-            cards = (("Omborga kelgan", sum(o["status"] == "warehouse" for o in orders)), ("Qadoqlanmoqda", sum(o["status"] == "packing" for o in orders)), ("Kam qolgan mahsulot", sum(i["stock"] < 8 for i in inventory)))
-        card_html = "".join(f'<article class="rounded-3xl border border-stone-200 bg-white p-6"><p class="text-sm text-stone-500">{label}</p><strong class="mt-2 block text-4xl font-black">{value}</strong></article>' for label, value in cards)
-        status_labels = {"new":"Yangi", "confirmed":"Tasdiqlandi", "warehouse":"Omborga yuborildi", "packing":"Qadoqlanmoqda", "shipped":"Jo‘natildi", "delivered":"Yetkazildi", "cancelled":"Bekor qilindi"}
-        if is_operator:
-            allowed = (("confirmed", "Tasdiqlash"), ("warehouse", "Omborga yuborish"), ("packing", "Tayyorlash"), ("shipped", "Jo‘natish"), ("delivered", "Yetkazish"), ("cancelled", "Bekor qilish"))
-            rows = []
-            for order in orders:
-                options = "".join(f'<option value="{value}">{label}</option>' for value,label in allowed)
-                rows.append(f'''<tr class="border-t border-stone-100"><td class="px-4 py-4 font-black">#{order['number']}</td><td class="px-4 py-4"><b>{html.escape(order['customer_name'])}</b><br><span class="text-xs text-stone-500">{html.escape(order['phone'])}</span></td><td class="px-4 py-4">{order['total']//100:,} so‘m</td><td class="px-4 py-4"><span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold">{status_labels.get(order['status'],order['status'])}</span></td><td class="px-4 py-4"><form action="/admin/orders/{order['id']}/status" method="post" class="flex gap-2"><input type="hidden" name="_token" value="{session['csrf']}"><select name="status" class="form-input py-2">{options}</select><button class="btn-primary py-2">Saqlash</button></form></td></tr>''')
-            work = f'''<section class="mt-8 overflow-hidden rounded-[2rem] border border-stone-200 bg-white"><div class="p-7"><p class="eyebrow">Operator ishi</p><h2 class="text-2xl font-black">Buyurtmalar nazorati</h2></div><div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="bg-stone-50"><tr><th class="px-4 py-3">Raqam</th><th class="px-4 py-3">Xaridor</th><th class="px-4 py-3">Summa</th><th class="px-4 py-3">Holat</th><th class="px-4 py-3">Amal</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></section>'''
-        else:
-            order_rows = []
-            for order in orders:
-                if order["status"] not in ("warehouse", "packing", "shipped"):
-                    continue
-                order_rows.append(f'''<div class="grid gap-3 border-t border-stone-100 py-4 sm:grid-cols-[1fr_1fr_auto]"><div><b>#{order['number']}</b><p class="text-xs text-stone-500">{html.escape(order['customer_name'])}</p></div><span>{status_labels.get(order['status'],order['status'])}</span><form action="/admin/orders/{order['id']}/status" method="post" class="flex gap-2"><input type="hidden" name="_token" value="{session['csrf']}"><select name="status" class="form-input py-2"><option value="packing">Qadoqlash</option><option value="shipped">Jo‘natish</option><option value="delivered">Yetkazildi</option></select><button class="btn-primary py-2">Yangilash</button></form></div>''')
-            stock_rows = []
-            for item in inventory:
-                product = PRODUCTS.get(item["product_id"])
-                if not product: continue
-                warning = " bg-red-50" if item["stock"] < 8 else ""
-                stock_rows.append(f'''<tr class="border-t border-stone-100{warning}"><td class="px-4 py-3 font-bold">{html.escape(product['name'])}</td><td class="px-4 py-3">#{item['product_id']}</td><td class="px-4 py-3"><form action="/admin/inventory/{item['product_id']}" method="post" class="flex items-center gap-2"><input type="hidden" name="_token" value="{session['csrf']}"><input type="number" name="stock" value="{item['stock']}" min="0" max="100000" class="form-input w-24 py-2"><input name="reason" required maxlength="100" aria-label="Sabab" placeholder="Sabab" class="form-input"><button class="btn-primary py-2">Saqlash</button></form></td></tr>''')
-            work = f'''<section class="mt-8 grid gap-6 lg:grid-cols-2"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><p class="eyebrow">Jo‘natmalar</p><h2 class="text-2xl font-black">Ombor topshiriqlari</h2><div class="mt-5">{''.join(order_rows) or '<p class="text-stone-500">Faol topshiriq yo‘q.</p>'}</div></div><div class="overflow-hidden rounded-[2rem] border border-stone-200 bg-white"><div class="p-7"><p class="eyebrow">Qoldiq</p><h2 class="text-2xl font-black">Mahsulotlar</h2></div><div class="max-h-[620px] overflow-auto"><table class="w-full text-left text-sm"><thead class="sticky top-0 bg-stone-50"><tr><th class="px-4 py-3">Mahsulot</th><th class="px-4 py-3">ID</th><th class="px-4 py-3">Qoldiq</th></tr></thead><tbody>{''.join(stock_rows)}</tbody></table></div></div></section>'''
-        body = f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{role_label} paneli — HAOMARKET</title><link rel="stylesheet" href="/assets/original/app.css"></head><body><header class="container-page pt-5"><div class="flex min-h-[72px] items-center gap-4 rounded-[1.65rem] border border-stone-200 bg-white px-5 shadow-float"><a href="/" class="flex items-center gap-2 font-black"><span class="grid h-10 w-10 place-items-center rounded-2xl bg-lime-400 text-xs">HAO</span>HAOMARKET</a><span class="rounded-full bg-stone-100 px-3 py-1 text-xs font-bold">{role_label}</span><a href="/profil" class="ml-auto text-sm font-bold">Profil</a><form action="/chiqish" method="post"><input type="hidden" name="_token" value="{session['csrf']}"><button class="text-sm font-bold text-red-600">Chiqish</button></form></div></header><main class="container-page py-12"><p class="eyebrow">Boshqaruv paneli</p><h1 class="mt-3 text-4xl font-black sm:text-6xl">Salom, {html.escape(user['name'])}</h1><p class="mt-3 text-stone-500">{role_label} vakolatlari bilan tizimga kirgansiz.</p><section class="mt-10 grid gap-5 md:grid-cols-3">{card_html}</section>{work}</main></body></html>'''.encode("utf-8")
-        self.send_response(200); self.send_cookie(); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
+        return workflow(self, session, user, DB, allowed_order_actions, STATUS_LABELS)
+    def admin_shell(self, title, content, user, session):
+        path=urlparse(self.path).path
+        current=admin_query(self).get("view", "")
+        links=[("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
+        nav=''.join(f'<a href="{url}" {"aria-current=page" if (url==path or url.endswith("="+current) and current) else ""}>{label}</a>' for url,label,permission in links if has_permission(user,permission))
+        header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{html.escape(user["role"])}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
+        page=self.page_shell(title,content)
+        return re.sub(r'<header class="market-header">.*?</header>',lambda _:header,page,flags=re.S)
 
     def serve_staff_page(self, session, user, path):
         links = [("/admin/products", "Mahsulotlar", "products.manage"), ("/admin/users", "Hisoblar va vakolatlar", "users.manage"),
@@ -974,7 +956,7 @@ class Handler(SimpleHTTPRequestHandler):
         token = f'<input type="hidden" name="_token" value="{session["csrf"]}">'
         def field(name, label, value="", kind="text", required=True):
             return f'<label>{label}<input class="form-input" name="{name}" type="{kind}" value="{html.escape(str(value),quote=True)}" {"required" if required else ""}></label>'
-        content = f'<main class="container-page py-12"><h1>Boshqaruv paneli</h1><nav aria-label="Admin bo‘limlari">{nav}</nav>'
+        content = '<main class="container-page admin-main"><h1>Boshqaruv paneli</h1>'
         with sqlite3.connect(DB) as db:
             db.row_factory = sqlite3.Row
             if path == "/admin/users":
@@ -1013,7 +995,7 @@ class Handler(SimpleHTTPRequestHandler):
                     content += '</details>'
             else:
                 content += '<p>Kerakli boshqaruv bo‘limini tanlang. To‘lov holati yetkazish holatidan alohida yuritiladi.</p>'
-        return self.send_html(self.page_shell("Boshqaruv paneli", content+'</main>'), session)
+        return self.send_html(self.admin_shell("Boshqaruv paneli", content+'</main>',user,session), session)
 
     def save_staff_user(self, session, form, target_id=None):
         user = self.current_user(session)
@@ -1259,6 +1241,8 @@ class Handler(SimpleHTTPRequestHandler):
                 order = db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
                 if not order:
                     return self.send_error(404, "Buyurtma topilmadi")
+                if status not in allowed_order_actions(user["role"],order["status"]):
+                    return self.send_error(409, "Bu bosqichda ushbu amal mavjud emas")
                 change_order_status(db, order, status, user["id"], form.get("note", "")[:500])
             return self.redirect("/admin")
         inventory_match = re.fullmatch(r"/admin/inventory/(\d+)", path)

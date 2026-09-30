@@ -34,12 +34,13 @@ class P0Tests(unittest.TestCase):
         (ROOT / ".audit").mkdir(exist_ok=True)
         cls.temp = tempfile.TemporaryDirectory(prefix="p0-", dir=ROOT / ".audit")
         cls.root = pathlib.Path(cls.temp.name)
-        for name in ("server.py", "index.html", "restored", "assets", "tools", "manifest.webmanifest", "sw.js", "offline.html"):
+        for name in ("server.py", "admin_workflow.py", "index.html", "restored", "assets", "tools", "manifest.webmanifest", "sw.js", "offline.html"):
             source = ROOT / name
             if source.is_dir():
                 shutil.copytree(source, cls.root / name, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copy2(source, cls.root / name)
+        sys.path.insert(0, str(cls.root))
         spec = importlib.util.spec_from_file_location("hao_p0_fixture", cls.root / "server.py")
         cls.app = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.app)

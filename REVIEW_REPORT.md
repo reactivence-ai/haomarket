@@ -1,5 +1,9 @@
 # Local Git / PWA / mobile review
 
+## Davom ettirish A: yagona mavjud admin interfeysi
+
+Mavjud /admin va staff sahifalari bir admin header/nav uslubiga keltirildi. Operator/ombor buyurtmalari responsive kartalar; qidiruv/status filtri, 20 yozuvli sahifalash va bo'sh holat qo'shildi. Tugmalar `ORDER_TRANSITIONS` va `allowed_order_actions` dan olinadi: shipped holatida packing endi ko'rinmaydi va server 409 qaytaradi. Admin 10/10 HTTP/DB regressiyasi o'tdi; yangi doimiy hisob yoki rol yaratilmadi. Brauzer o'lchovlari F bosqichida, hali bajarilgan emas. SW statik kesh v5.
+
 ## Git audit
 
 87 original untracked files were reviewed. No prior commits existed. .env, SQLite and sidecars, logs, backups, .audit fixture copies and raw historical capture files remain ignored. No image EXIF metadata was found in the reviewed product/icon raster assets.
