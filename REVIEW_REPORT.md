@@ -1,5 +1,10 @@
 # Local Git / PWA / mobile review
 
+## E. Click protokol adapteri (real integratsiya emas)
+
+Rasmiy Click repositorysi asosida imzo, summa, order/prepare bog'lanishi, takror callback, provider bekor qilishi va rezerv muddati lokal nusxada sinovdan o'tdi: `tools/test_click.py` 3/3. UI Clickni taklif qilmaydi, callback standart holatda 404. Tashqi merchant/sandbox, hosted checkout, reversal/reconciliation va expiry scheduler hali ulanmagan; aniq chegaralar `CLICK_READINESS.md` da.
+
+
 ## Davom ettirish D: pul va davrli hisobot
 
 Mavjud operator/superadmin buyurtma sahifasida yetkazilgan cash buyurtma uchun alohida pul qabulini qayd etish va qaytarilgan cash pulni dalil/sabab bilan qayd etish qo'shildi. Bu bank/real pul o'tkazmasi emas, hisob yozuvi. To'lov voqealari, paid_at va idempotent receipt saqlanadi; warehouse/product_admin bunday amalni bajara olmaydi. Yetkazish avtomatik paid qilmaydi.

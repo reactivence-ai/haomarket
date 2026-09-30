@@ -10,7 +10,7 @@ Joriy cheklov: yangi doimiy hisob/rol/panel yaratilmaydi. Mavjud sinov nusxasi v
 | B. Universal kategoriya/xususiyat, variant/SKU, rasm va import | tekshirilgan | A | commerce.py, admin_catalog.py, storefront.py, server.py, test_commerce.py | commerce 4/4, release 5/5 HTTP/DB | Brauzer F da; Pillow talab qilinadi |
 | C. Variant ombori, idempotent kirim/tuzatish/qaytarish | tekshirilgan | B | commerce.py, admin_workflow.py, server.py, test_commerce.py, test_admin.py | commerce 6/6, admin 10/10 | Brauzer F da |
 | D. To'lov tasdig'i, davrli hisobot, katalog izchilligi | tekshirilgan | B,C | commerce.py, admin_reports.py, server.py, test_commerce.py | commerce 7/7, to'liq HTTP/DB oqim | Eski paid_at yo'q yozuvlar davrga taxminan qo'shilmaydi |
-| E. Rasmiy protokolli Click, o'chiq adapter va testlar | bajarilmoqda | D | — | — | Merchant/sandbox sozlamalari |
+| E. Rasmiy protokolli Click, o'chiq adapter va testlar | amalga oshirilgan | D | click_payments.py, test_click.py, CLICK_READINESS.md | 3/3 lokal protokol testi | Merchant/sandbox, hosted checkout, reversal va expiry scheduler bloklangan; Click o'chiq |
 | F. To'liq oqim, 320/360/390/768/1280 px, yakuniy audit | rejalashtirilgan | A–E | — | — | Brauzer imkoniyati aniqlanadi |
 
 Holatlar: rejalashtirilgan / bajarilmoqda / amalga oshirilgan / tekshirilgan / bloklangan. Avtomatik va brauzer dalillari alohida ko'rsatiladi.

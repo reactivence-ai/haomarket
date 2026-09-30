@@ -20,6 +20,7 @@ import commerce
 import admin_catalog
 import storefront
 import admin_reports
+import click_payments
 
 ROOT = Path(__file__).resolve().parent
 
@@ -195,6 +196,8 @@ def sync_inventory(db, product_id):
 
 
 def change_order_status(db, order, status, actor_id, note=""):
+    if status in ('packing','shipped','delivered') and db.execute("SELECT 1 FROM payments WHERE order_id=? AND provider='click' AND status!='paid'",(order['id'],)).fetchone():
+        raise ValueError('Click to‘lovi tasdiqlanmagan')
     if status not in ORDER_TRANSITIONS.get(order["status"], set()):
         raise ValueError("Statuslar ketma-ketligi noto‘g‘ri")
     items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
@@ -215,7 +218,7 @@ def change_order_status(db, order, status, actor_id, note=""):
     # Delivery alone is not evidence of payment. Cash collection needs a separate confirmation.
     db.execute("UPDATE orders SET status=?,updated_at=? WHERE id=?", (status,now,order["id"]))
     db.execute("INSERT INTO order_status_history(order_id,old_status,new_status,actor_id,note,created_at) VALUES(?,?,?,?,?,?)", (order["id"],order["status"],status,actor_id,note,now))
-    record_audit(db,actor_id,"order.status","order",order["id"],{"status":order["status"]},{"status":status},note or "Order workflow")
+    if actor_id is not None: record_audit(db,actor_id,"order.status","order",order["id"],{"status":order["status"]},{"status":status},note or "Order workflow")
 
 
 def setup_db():
@@ -311,6 +314,7 @@ def setup_db():
             before_json TEXT NOT NULL, after_json TEXT NOT NULL, reason TEXT NOT NULL,
             created_at INTEGER NOT NULL)""")
         commerce.migrate(db)
+        click_payments.migrate(db)
 
 
 def seed_demo_users():
@@ -1166,6 +1170,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(503, "Baza vaqtincha band. Qayta urinib ko‘ring.")
 
     def handle_post(self):
+        if urlparse(self.path).path in ('/payments/click/prepare','/payments/click/complete'):
+            return click_payments.handle(self,urlparse(self.path).path,DB,change_order_status)
         session = self.session()
         try:
             form = self.read_form()
