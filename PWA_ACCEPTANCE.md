@@ -13,3 +13,11 @@ O'rnatish belgisi va ilovani boshqarish bo'yicha manba: [Microsoft Edge PWA qo'l
 7. Tarmoqni tiklab katalog qayta ishlashini tekshiring. Brauzer/OS versiyasi, origin, commit, eski/yangi worker nomi, o'rnatish/qayta ochish/offline/upgrade natijasi va sanani REVIEW_REPORT.md ga yozing. Har birini PASS/FAIL/bloklangan sifatida alohida belgilang.
 
 Haqiqiy provider to'lovi yoki production yozuvi bu qabulga kerak emas.
+
+## Telefon qabuli — hali bajarilmagan
+
+Telefon uchun tasdiqlangan HTTPS sinov originidan foydalaning. Kompyuterning `127.0.0.1` manzili telefonda shu kompyuterni anglatmaydi. Oddiy LAN HTTP orqali install qabulini tasdiqlamang.
+
+- Android Chrome: saytni oching, menyudan bosh ekranga qo'shish/o'rnatish amalini tanlang; ilovani yoping, bosh ekrandagi belgidan qayta oching. [Google yo'riqnomasi](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
+- iPhone Safari: Share → Add to Home Screen; mavjud bo'lsa Open as Web App ni yoqing, Add. Belgidan qayta oching. [Apple yo'riqnomasi](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios).
+- Har qurilmada yuqoridagi offline, shaxsiy kesh yo'qligi, qayta online va worker upgrade bosqichlarini takrorlang. Telefon modeli/OS/brauzer versiyasi va haqiqiy natijani yozing. Desktopdagi 320/360/390 kenglik sinovi telefonning OS install testi emas.

@@ -26,6 +26,10 @@ Joriy dalil: `.audit/migration-20260930-172810-eb42/result.json`; baseline 5c9e8
 
 ## Haqiqiy o'tish tartibi — hali bajarilmagan
 
+2026-09-30 qo'shimcha repetitsiya: `f6766c8`, `.audit/migration-20260930-180506-8a79/result.json`. Media alohida `media.zip` ga zaxiralandi; release nusxasidagi fayl ataylab buzilib, 25 fayl arxivdan tiklandi va hashlar tengligi tasdiqlandi. Maxfiy konfiguratsiya faqat ignored papkada zaxiralanib/tiklandi, serverga yuklanmadi; original konfiguratsiya tengligi saqlandi. To'ldirilgan sintetik biznes sozlamalari alohida `settings-recovery.db` nusxasida buzilib, backupdan to'liq tiklandi. Asl nusxaga bu sintetik qiymatlar kiritilmadi.
+
+HTTP qabuldan tashqari tiklangan `restored-login.db` da Edge read-only qabuli o'tdi: mavjud operator/omborchi login, katalog/buyurtmalar/ombor/hisobotlar, 40 viewport o'lchovi (`browser-1790773543600/result.json`). Vaqtinchalik parollar faqat shu nusxada; asl parol qabuli hali ochiq. Joriy URL va ertangi qadamlar FINAL_STATUS.md da.
+
 1. FINAL_STATUS.md dagi yetishmayotgan biznes/hosting/admin ma'lumotlarini to'ldiring. Birinchi superadminni kimga tayinlash bo'yicha qaror oling: originalda operator/warehouse bor, superadmin/product_admin yo'q. Migratsiya rol bermaydi. Asl mavjud login bilan nusxadagi qabulni tugating.
 2. Reliz commitini mahkamlang; shu commit bilan yangi original nusxada repetitsiyani qaytaring. `.audit` ichidagi eski ma'lumotni reliz bazasi sifatida olmang. Yangi sxemadagi eski paid_at yoki yetkazish narxlarini taxmin bilan to'ldirmang.
 3. Kelishilgan oynada yozuvlarni to'xtating. Ishlayotgan jarayon, DBning mutlaq yo'li, kod commitini qayd eting. SQLite backup API bilan **yakuniy originaldan** yangi backup oling; faol WAL bor bazani oddiy Copy-Item bilan yolg'iz ko'chirmang. Kod, DB va kerakli mediaga SHA-256 manifest tayyorlang; sir konfiguratsiyasini alohida himoyalangan joyda saqlang.

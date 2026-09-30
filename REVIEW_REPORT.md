@@ -1,5 +1,21 @@
 # Local Git / PWA / mobile review
 
+## Eng yangi: ec2d7b1 dan keyingi yakuniy qabul
+
+2026-09-30. Boshlang'ich Git toza edi. Amaldagi yakuniy holat/vazifalar/tashqi bloklar/serverlar va ertangi qadamlar **FINAL_STATUS.md** da; eski bo'limlar tarixiy.
+
+**Tuzatildi:** parol tiklash localhostga bog'langan edi; endi reset va email verification havolalari configured origin orqali, Host headerdan mustaqil. Ixtiyoriy TLS SMTP transport qo'shildi; default disabled. `tools/test_mailer.py` 6/6 PASS (5 mocked transport/origin + mavjud nusxa foydalanuvchisida HTTP reset havolasi); `.audit/actions-f76e8a01bc75`. Real SMTPga ulanilmadi, user yozuvlari o'zgarmadi. Commit 4282d21.
+
+**Brauzer PASS:** `.audit/action-browser-20260930-175730/browser-1790773341062/result.json`; yetkazish hudud/usuli → mahsulot/variant → kirim → katalog/favorites/detail → savat/checkout → operator/ombor jo'natish/yetkazish → cash → return/refund → ikkinchi buyurtmani cancel. 17 sahifa × 320/360/390/768/1280 = 85 o'lchov, overflow yo'q; 390 savat screenshotida ixcham neytral belgi va miqdor/narx ko'rildi. Birinchi harness run oxirgi rol loginida 10/min limitga urildi; harness 11-loginni kutadigan qilindi, server limitlari o'zgartirilmadi. Keyingi to'liq run PASS.
+
+**Tiklash PASS:** `.audit/migration-20260930-180506-8a79/result.json`, committed f6766c8. Originaldan yangi backup; arxivdagi kod bilan ikki migratsiya; 14 eski jadval barcha ustun/yozuvlari, ID/narx/tarix/account/hash/salt teng. DB ataylab buzilgan nusxada tiklandi, remigratsiya teng. 25 media arxivdan va maxfiy env alohida nusxada tiklandi; to'ldirilgan sintetik settings yana alohida kopiyada backup/restore qilindi. Original DB/media/env o'zgarmadi; review mahsulot/tarif/hisoblar import qilinmadi. Birinchi media run Windows backslash ZIP nomida to'xtadi; POSIX entry nomiga tuzatish f6766c8, qayta run PASS.
+
+**Original nusxa brauzeri PASS:** shu fixture ichida `browser-1790773543600/result.json`, 40 o'lchov. Mavjud operator/omborchi bilan login, katalog/buyurtmalar/ombor/hisobotlar read-only tekshirildi. Faqat restored-login.db vaqtinchalik nusxa parollari ishlatildi; original parol bilan login va yo'q superadmin/product_admin qabuli ochiq. Hech qanday yangi hisob/rol yaratilmagan.
+
+**Qayta bajarilmagan:** o'zgarmagan admin/Click/PWA avtomatik to'plamlari avvalgi commit dalili bilan saqlandi. Rasmiy Click SDK protokoli qayta ko'rildi; merchant/provider sinovi bajarilmadi. Offline/worker upgrade oldingi Edge dalili; OS install hali tekshirilmagan. PWA_ACCEPTANCE.md ga telefon yo'riqnomasi qo'shildi.
+
+**Hosting/SMTP:** DEPLOYMENT_READINESS.md va .env.example yangilandi. TLS adapterining lokal PASS natijasi real delivery/HTTPS/production server yoki ko'p worker sessiya tayyorligini anglatmaydi. Tashqi va operatsion talablar FINAL_STATUS.md da birlashtirildi. Aslga migratsiya/push/deploy/real pul yuborish yo'q.
+
 ## Eng yangi: 5c9e84c dan keyingi migratsiya va tiklash qabuli
 
 Joriy yagona holat **FINAL_STATUS.md** da. Bu bo'lim faqat yangi bajarish dalili; oldingi funksional testlar qayta bajarilgan deb hisoblanmaydi.

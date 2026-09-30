@@ -1,0 +1,23 @@
+# Hosting, HTTPS va email qabuli
+
+2026-09-30: lokal funksional sinovlar o'tgan; production deploy bajarilmagan. Ishga tushirish ruxsati va muhit ma'lumotlari kelmaguncha ommaviy xizmat ochilmaydi.
+
+## Tayyorlangan
+
+- `mailer.py`: `HAO_MAIL_MODE=smtp` bo'lganda STARTTLS yoki implicit TLS, sertifikat/hostname tekshiruvi, timeout va header validatsiyasi. Login faqat TLSdan keyin. Plaintextga tushish va provider xatosini foydalanuvchiga chiqarish yo'q. Standart `disabled`.
+- `.env.example`: `HAO_SMTP_HOST`, `HAO_SMTP_PORT`, `HAO_SMTP_SECURITY=starttls|ssl`, `HAO_SMTP_FROM`, kerak bo'lsa `HAO_SMTP_USER` va `HAO_SMTP_PASSWORD`. Sirlar haqiqiy envda, Git/chatda emas. Lokal `log` rejimi haqiqiy email yubormaydi.
+- Tasdiqlash va parol tiklash havolalari `HAO_BASE_URL` dan; Host headerdan olinmaydi. Ommaviy origin HTTPS bo'lishi shart; loopback HTTP faqat lokal sinovga.
+- 6 lokal test: TLS tartibi, implicit TLS, noto'g'ri konfiguratsiya/header, provider xatosi, origin validatsiyasi, mavjud nusxa hisobining HTTP reset havolasi. Transport mock qilingan: real SMTP/delivery/SPF/DKIM/DMARC qabul qilinmagan.
+
+Transport API manbasi: [Python smtplib](https://docs.python.org/3/library/smtplib.html).
+
+## Productiondan oldingi texnik ishlar
+
+1. Hosting/OS va domen tanlang; TLS sertifikati, reverse proxy, private bind/firewall, request limitlari, doimiy servis, health/monitoring va log redaksiyasini stagingda sozlang. Hozirgi `ThreadingHTTPServer` lokal prototip: uni proxy ortiga qo'yishning o'zi production tayyorligini isbotlamaydi. Production server adapteri va yuk/xavfsizlik qabuli muhitga mos alohida ish bo'lib qoladi. [Python http.server cheklovi](https://docs.python.org/3/library/http.server.html).
+2. Hozir sessiya/savat va rate-limit hisoblagichlari jarayon xotirasida. Restartda yo'qolishi va ko'p workerda umumiy bo'lmasligini hisobga olib, production uchun barqaror sessiya/rate-limit saqlashni tanlang va sinang. Bu qism amalga oshirilgan deb belgilanmaydi.
+3. SQLite va media uchun doimiy lokal disk, backup/retention va tiklash mas'ulini belgilang; production DBni OneDrive sinxronizatsiyali papkada ishlatmang. `MIGRATION_RUNBOOK.md` bo'yicha DB + media + konfiguratsiyani birga tiklang.
+4. Mutlaq `HAO_DB_PATH`, `HAO_ENV_FILE`, barqaror maxfiy `HAO_APP_SECRET`, HTTPS `HAO_BASE_URL`, `HAO_COOKIE_SECURE=1`, `HAO_SEED_DEMO=0`, `HAO_CLICK_ENABLED=0`. SMTP faqat tasdiqlangan provayder va yuboruvchi bilan yoqiladi. Noto'g'ri BASE_URL ishga tushirishdan oldin `python -B -c "import server; server.mailer.base_url()"` orqali tekshiriladi (origin konsolga chiqarilmaydi).
+5. Provayder tasdiqlagan SMTP endpoint/port/TLS turi, yuboruvchi domen va credentiallarni xavfsiz topshiring. Stagingdagi mavjud sinov hisobida email tasdiqlash/tiklash, havola origin/muddati, yuborish muvaffaqiyatsizligi va spamga tushmaslikni tekshiring. Hozir real email yuborilmadi.
+6. Production ma'lumotlari bilan qabul, PWA OS install va Click provider sinovini alohida bajaring; deploy va trafikni almashtirish uchun egasining ruxsati kerak.
+
+Bu ishlarni faqat tashqi credential kiritish deb hisoblamang: production serving/session arxitekturasi va Click outbound adapteri ham qolgan texnik ishlardir. Ularning muhit/protokol qarorlari noma'lum; joriy lokal ishlar ularni yopmaydi.

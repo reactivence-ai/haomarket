@@ -18,6 +18,7 @@ Server sxemani mavjud ma'lumotlarni o'chirmasdan tayyorlaydi. Demo mahsulot/foyd
 - HAO_DB_PATH: alohida SQLite baza yo'li; berilmasa loyiha/haomarket.db.
 - HAO_ENV_FILE: alohida konfiguratsiya yo'li; berilmasa loyiha/.env.
 - HAO_MAIL_MODE=disabled va HAO_PAYMENT_MODE=disabled: tashqi xizmatlar ulanmagan holat.
+- Ixtiyoriy TLS SMTP adapteri va production cheklovlari: DEPLOYMENT_READINESS.md. Haqiqiy provayder sinovi bajarilmagan.
 - HAO_COOKIE_SECURE=0: faqat localhost HTTP sinovi uchun; ommaviy HTTPS sozlamalari alohida ko'rib chiqilishi kerak.
 
 ## Testlar
@@ -51,7 +52,7 @@ Asl mahsulot rasmlari va DB image qiymatlari saqlangan. Umumiy demo rasmlar ekra
 
 manifest.webmanifest, 192/512 PNG ikonkalar va sw.js tayyor. Faqat ro'yxatdagi ommaviy statik fayllar offline keshga kiradi. Sahifa navigatsiyasi network-only; internet uzilsa shaxsiy ma'lumotsiz offline.html beriladi. Savat, kabinet, checkout, buyurtma, API, POST va queryli resurslar umumiy keshga yozilmaydi. Lokal localhost secure-context sifatida ishlashi mumkin; haqiqiy HTTPS deploy bu ishga kirmaydi. Keyingi statik o'zgarishlarda sw.js CACHE versiyasini yangilang.
 
-Edge brauzerida loopback tarmoq uzilishi bilan umumiy offline fallback va shaxsiy kesh yo'qligi tekshirildi. PWA o'rnatilishi va eski profil cache upgrade hali qo'lda tekshirilmagan. Joriy kesh hao-public-v6.
+Edge brauzerida loopback tarmoq uzilishi bilan umumiy offline fallback, shaxsiy kesh yo'qligi va v5 → v6 cache upgrade tekshirildi. PWA OS o'rnatilishi hali qo'lda tekshirilmagan. Joriy kesh hao-public-v6; qabul tartibi PWA_ACCEPTANCE.md da.
 
 ## Git
 

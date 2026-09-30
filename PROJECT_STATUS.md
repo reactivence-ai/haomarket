@@ -2,6 +2,8 @@
 
 Joriy yagona holat: [FINAL_STATUS.md](FINAL_STATUS.md).
 
+Kechki yangilanish: 4282d21 / f6766c8 — TLS SMTP adapteri, email origin tuzatishi, 6 test; Edge yetkazishli to'liq oqim va 85 viewport; yangi original nusxada DB/media/env/settings restore hamda 40 read-only Edge o'lchovi PASS. Originalga yozilmadi. Joriy sinov URLlari, tashqi bloklar va ertangi qadamlar FINAL_STATUS.md da; DEPLOYMENT_READINESS.md production cheklovlarini ochiq ko'rsatadi.
+
 2026-09-30, funksional baseline 5c9e84c. Mahsulot/admin/ombor/to‘lov qaydi/hisobot va funksional yetkazish mavjud; sinov dalillari FINAL_STATUS.md da commitlar bo‘yicha ajratilgan. Click o‘chiq, haqiqiy provider qabuli va PWA OS install bajarilmagan.
 
 Asl bazadan yangi nusxada backup, ikki marta migratsiya, committed koddan server, tiklash va qayta migratsiya o‘tdi. Mavjud operator/omborchi bilan HTTP login/sahifalar faqat alohida nusxada vaqtinchalik parol yordamida tekshirildi. Original parollar o‘zgarmadi; asl parol bilan login va manbada mavjud bo‘lmagan superadmin/product_admin qabuli ochiq.

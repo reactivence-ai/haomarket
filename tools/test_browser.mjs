@@ -35,7 +35,7 @@ async function nav(route){await evaluate("document.documentElement.dataset.audit
 async function click(selector){const box=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error();el.closest('details')?.setAttribute('open','');el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...box});await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...box});}
 async function fill(form,fields){await evaluate(`(()=>{const f=document.querySelector(${JSON.stringify(form)});if(!f)throw Error();for(const [key,value] of Object.entries(${JSON.stringify(fields)})){const el=f.elements.namedItem(key);if(!el)throw Error();if(el.type==='checkbox')el.checked=!!value;else el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}})()`);}
 async function submit(form,fields={}){await fill(form,fields);assert(await evaluate(`document.querySelector(${JSON.stringify(form)}).checkValidity()`),'Invalid form at '+stage);await evaluate("document.documentElement.dataset.auditNavigation='old'");await click(form+' button[type="submit"],'+form+' button:not([type])');await sleep(350);await until(()=>evaluate("document.readyState==='complete' && !document.documentElement.dataset.auditNavigation"));assert(!await evaluate("document.title==='Error response'"),'HTTP form failed at '+stage);}
-function credentials(role){const text=fs.readFileSync(path.join(fixture,role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt'),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
+function credentials(role){const file=process.argv.includes('--migration')?'restored-LOGIN.txt':role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt';const text=fs.readFileSync(path.join(fixture,file),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
 const loginTimes=[];
 async function login(role){stage='login '+role;if(loginTimes.length>=10)await sleep(Math.max(0,61000-(Date.now()-loginTimes.at(-10))));loginTimes.push(Date.now());await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
 async function widths(label,route,screenshot=false){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);if(screenshot&&(width===390||width===1280)){await evaluate("scrollTo({top:0,behavior:'instant'})");const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
@@ -47,7 +47,16 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--delivery')){
+  if(process.argv.includes('--migration')){
+    for(const role of ['operator','warehouse']){
+      await login(role);
+      for(const [label,route] of [['catalog','/katalog'],['orders','/admin?view=operator'],['warehouse','/admin?view=warehouse'],['reports','/admin/reports']]){
+        await widths(role+'-'+label,route);assert(!await evaluate("document.title==='Xatolik'"),'Read-only migration page failed');
+      }
+    }
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'migration-read-only',temporary_copy_passwords:true,layout_checks:results.length,results},null,2));
+    console.log(JSON.stringify({passed:true,mode:'migration-read-only',output}));
+  }else if(process.argv.includes('--delivery')){
     const module=await import('./browser_delivery.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,until,sleep,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'delivery',...result},null,2));
     console.log(JSON.stringify({passed:true,mode:'delivery',output}));

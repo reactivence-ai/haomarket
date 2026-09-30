@@ -1,6 +1,27 @@
 # HAO Market — yagona yakuniy holat
 
-2026-09-30. Funksional baseline: **5c9e84c**. Keyingi ish: migratsiya/tiklash repetitsiyasi va hujjatlarni birlashtirish. Ushbu fayl joriy holat uchun asosiy manba; boshqa hisobotlardagi sanali bo'limlar tarixiy dalildir. Loyiha haqiqiy ommaviy ishga tushirishga hali qabul qilinmagan.
+2026-09-30, kechki yakun. Boshlang'ich HEAD **ec2d7b1**, yetkazish baseline **5c9e84c**. Yangi lokal commitlar: **4282d21** (TLS mail va qabul vositalari), **f6766c8** (Windows media ZIP tiklash yo'li). Keyingi hujjat/brauzer-harness commiti `git log -1` da. Ushbu fayl joriy holat uchun asosiy manba; boshqa hisobotlardagi sanali bo'limlar tarixiy dalildir. Loyiha haqiqiy ommaviy ishga tushirishga hali qabul qilinmagan.
+
+## Yagona vazifalar matritsasi
+
+`A` — amalga oshirilgan, `T` — avtomatik tekshirilgan, `B` — brauzerda tekshirilgan. `Bloklangan` texnik ish tugaganini anglatmaydi. Ushbu navbatdagi mustaqil ishlar tugadi; hozir davom etayotgan band yo'q. Tashqi qarordan keyingi ishlar rejalashtirilgan holda saqlandi.
+
+| Kelishilgan band | Joriy holat va dalil | Qolgan chegara |
+|---|---|---|
+| Mavjud admin tugma/forma/vakolatlari | A/T/B; ADMIN_ACTION_AUDIT.md amal matritsasi, oldingi 24 test va 26 brauzer guruhi | Har bir rol/status kombinatsiyasi brauzerda bosilmagan; yangi hisob yaratish taqiqlangan |
+| Universal mahsulot, kategoriya/xususiyat, SKU, import/arxiv | A/T/B; f0e79f5 16 guruh; joriy yaratish → kirim → katalog/savat | Haqiqiy assortiment kutiladi; seller self-registration keyingi bosqich |
+| Media upload/asosiy/tartib/almashtirish va huquq dalili | A/T/B; PHOTO_INVENTORY.md va mahsulot qabul dalili | 38 mahsulotdan tasdiqlangan haqiqiy rasm 0; demo tasdiqlanmagan |
+| Katalog/detail/savat va moslashuvchan ko'rinish | A/T/B; joriy Edge 17 sahifa × 5 kenglik = 85 o'lchov | Haqiqiy telefon/OS qabuli alohida |
+| Operator/ombor/status/rezerv/replay | A/T/B; oldingi SQL/parallel testlar; joriy fulfilment/cancel/return | Haqiqiy operatsion admin qabuli |
+| Cash/refund/hisobot | A/T/B; oldingi DB bilan miqdor/tushum solishtiruvi; joriy cash/return/refund va hisobot sahifasi | Click refund emas; biznes mas'ullari/qoidalari kutiladi |
+| Hudud/usul/tarif/checkout snapshot | A/T/B; 5c9e84c 13+4 test va 5 guruh; joriy to'liq xarid oqimi | Haqiqiy tarif/hudud/muddat kutiladi |
+| Savdo/qaytarish sozlamalari | A/T/B; versiyali admin forma va ochiq sahifalar | Tasdiqlangan matn/rekvizitlar kutiladi |
+| Click callback | A/T; oldingi rasmiy imzo/summa/replay testlari; kod o'zgarmadi, Click o'chiq | Bloklangan: merchant/HTTPS/protokol qarori; outbound adapter va provider qabuli hali tugallanmagan |
+| PWA offline/cache upgrade | A/B; 2dad858 Edge real offline, v5 → v6, private cache 0 | Bloklangan: OS install/qayta ochish va telefon qabuli; yo'riqnoma bor |
+| Backup/migratsiya/tiklash | A/T/B; yangi original nusxa, ikki migratsiya, DB/media/env/settings restore, 40 read-only Edge o'lchovi | Asl credential va production trafik/rollback qabuli |
+| Email va hosting | A/T: TLS SMTP adapteri va configured origin, 6 lokal test | Bloklangan: real SMTP/HTTPS/hosting; production serving/session arxitekturasi va yuk qabuli rejalashtirilgan |
+
+Joriy brauzer dalili: `.audit/action-browser-20260930-175730/browser-1790773341062/result.json`; yangi tiklash dalili: `.audit/migration-20260930-180506-8a79/result.json` va `browser-1790773543600/result.json`. SMTP: `.audit/actions-f76e8a01bc75`, `python -B tools/test_mailer.py` 6/6. Oldingi o'tgan testlar faqat kodga ta'sir bo'lsa qayta bajarildi; tarixiy PASS joriy qayta-run deb ko'rsatilmaydi.
 
 ## Amalga oshirilgan
 
@@ -16,6 +37,7 @@
 | Click | Standartda o'chiq lokal callback adapteri, imzo/summa/prepare/complete/expiry/replay nazorati. Checkout/invoice boshlash, tashqi reversal/reconciliation hali ulanmagan. |
 | PWA | Manifest, service worker statik allowlist/offline fallback, shaxsiy yo'llarni keshlamaslik. |
 | Migratsiya | Qo'shimcha sxema, demo seed opt-in; nusxada zaxira, qayta migratsiya, startup va tiklash uchun `tools/rehearse_migration.py`. |
+| Email | Ixtiyoriy TLS SMTP, configured HTTPS originli tasdiqlash/tiklash havolalari. Disabled standart; provayder sinovi emas. |
 
 ## Test bilan tasdiqlangan
 
@@ -34,10 +56,10 @@
 
 - Asl parollar bilan login: mavjud lokal parol hashga mos kelmadi. Vaqtinchalik nusxa paroli bilan login bu talabni almashtirmaydi.
 - Asl ma'lumot nusxasida superadmin/product_admin login: manbada bu rolli hisob yo'q. Tayinlash migratsiya ichida bajarilmaydi.
-- Asl ma'lumot nusxasida brauzer/inson qabuli va yozuvli operatsion oqim. Ushbu repetitsiyada yangi biznes buyurtma yoki tarif yozilmadi; oldingi funksional testlar sintetik alohida bazalarda.
+- Asl ma'lumot nusxasida inson qabuli va yozuvli operatsion oqim. Endi tiklangan login nusxasida read-only Edge qabuli o'tgan; yangi biznes buyurtma yoki tarif yozilmadi. To'liq yozuvli funksional oqim sintetik alohida bazada o'tdi.
 - PWA OS darajasida o'rnatish/qayta ochish. Offline/upgrade o'tgani install qabulini anglatmaydi.
 - Haqiqiy Click provider/sandbox, outbound checkout/invoice, reversal/reconciliation; real pul o'tkazilmagan.
-- Production HTTPS/reverse proxy, doimiy servis/monitoring, real SMTP yuborish va tiklash bo'yicha operatsion qabul. Hozir server lokal sinov uchun.
+- Production HTTPS/reverse proxy, doimiy servis/monitoring, real SMTP yuborish va operatsion qabul. SMTP adapteri lokal testlangan; production serving va umumiy sessiya/rate-limit saqlash ishlari ham qolgan. DEPLOYMENT_READINESS.md chegaralarni beradi.
 
 ## Tashqi ma'lumot kutilayotgan — yagona ro'yxat
 
@@ -57,4 +79,12 @@
 - ADMIN_ACTION_AUDIT.md, P0_NOTES.md, P1_NOTES.md — tarixiy audit/regressiya tafsilotlari; eski ochiq bandlar yuqorida saqlandi.
 - PRODUCT_ADMIN_GUIDE.md, DELIVERY_GUIDE.md, CLICK_READINESS.md, BUSINESS_REQUIREMENTS.md, PHOTO_INVENTORY.md — soha tafsilotlari.
 
-Tiklashdan keyingi login-sinov serveri: **http://127.0.0.1:52415/kirish?next=/admin**. Faqat nusxa: `.audit/migration-20260930-172810-eb42/restored-login.db`. Vaqtinchalik mavjud rol parollari shu papkadagi `restored-LOGIN.txt` da, Gitdan tashqarida. Nusxadagi bu parollar asl bazada ishlamaydi.
+## Ertangi qabul va ishlayotgan sinov serverlari
+
+1. To'liq sintetik panel/checkout sinovi: **http://127.0.0.1:60236/kirish?next=/admin**, DB `.audit/action-browser-20260930-175730/haomarket.db`. Mavjud hisoblar shu papkadagi ADMIN_LOGIN.txt / LOGIN.txt da. Yangi hisob/rol qo'shilmagan. Qayta ishga tushirish: `python -B tools/restart_manual_review.py .audit/action-browser-20260930-175730`.
+2. Originaldan tiklangan nusxani ko'rish: **http://127.0.0.1:52478/kirish?next=/admin**, DB `.audit/migration-20260930-180506-8a79/restored-login.db`. Mavjud operator/omborchi vaqtinchalik nusxa parollari shu papkadagi restored-LOGIN.txt da. Asl parollar o'zgarmagan. Bu nusxada haqiqiy tarif yo'q, checkoutning yopiq turishi kutiladi.
+3. ADMIN_QUICK_GUIDE.md bo'yicha tegishli rolga kirib mahsulot/surat/kirim, buyurtma holati/cash/qaytarish, yetkazish va hisobot interfeysini qabul qiling. Sintetik tariflarni haqiqiy tarif sifatida ko'chirmang.
+4. Yuqoridagi yagona yetishmayotgan ma'lumotlar ro'yxatini to'ldiring; haqiqiy kontent va asl credential bilan yangi nusxada qabulni tugating. Parollar chat/Gitga kiritilmaydi.
+5. PWA_ACCEPTANCE.md bo'yicha PC va telefon install/qayta ochish, real SMTP va Click sandboxni alohida qabul qiling. So'ng hostingga mos qolgan texnik ishlar, yangi backup/repetitsiya va alohida deploy ruxsati talab qilinadi.
+
+Yakuniy tekshiruvda ikkala jarayonning DB yo'li process environment orqali tasdiqlanadi; Click va mail disabled. Kompyuter o'chsa lokal serverlar to'xtaydi. Asl DBga migratsiya, push, deploy yoki real to'lov bajarilmadi.

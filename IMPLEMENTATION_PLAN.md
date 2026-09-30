@@ -1,5 +1,16 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## ec2d7b1 dan keyingi yakun — 2026-09-30
+
+Yagona vazifalar matritsasi va tashqi bog'liqliklar **FINAL_STATUS.md** da. Mahsulotlarni mavjud adminlar boshqaradi; seller onboarding keyingi bosqich. Bajarilgan panellar qayta yaratilmagan, yangi hisob yoki rol qo'shilmagan.
+
+- **Amalga oshirilgan:** `mailer.py` TLS SMTP va public originli email havolalari; media/env/to'ldirilgan settings backup-restore tekshiruvi; rate-limitga mos brauzer harness va original nusxa uchun read-only qabul. Lokal commitlar 4282d21, f6766c8.
+- **Avtomatik:** 6 mail testi PASS. f6766c8 arxividan yangi original nusxada migratsiya/tiklash PASS, 14 eski jadval va user/parol/tarix saqlandi; 25 media, konfiguratsiya va alohida sintetik settings tiklandi. Windows ZIP yo'l xatosi nusxa sinovida topilib tuzatildi.
+- **Brauzer:** yetkazishli to'liq product/stock/cart/checkout/fulfilment/cash/return/refund/cancel oqimi, 85 viewport o'lchovi PASS. Originaldan tiklangan login nusxasida operator/omborchi read-only sahifalar, 40 o'lchov PASS. UI install yoki asl parol login deb belgilanmaydi.
+- **Bloklangan/rejalashtirilgan:** haqiqiy kontent/huquqli surat, savdo/qaytarish/hudud/tarif, asli login va mavjud hisob vakolati qarori, Click outbound/provider, PWA OS install, production serving/session/HTTPS/SMTP qabul. DEPLOYMENT_READINESS.md texnik cheklovlarni ochiq qoldiradi; bular credential kiritishning o'zi bilan tugamaydi.
+
+Keyingi ish: FINAL_STATUS.md dagi ertangi qabul ro'yxati. Asl bazaga hozir migratsiya qo'llanmaydi.
+
 ## 5c9e84c dan keyin: release repetitsiyasi va yakuniy holat
 
 Joriy yagona tasnif: **FINAL_STATUS.md** — amalga oshirilgan / test bilan tasdiqlangan / tekshirilmagan / tashqi ma'lumot kutilayotgan. Oldingi ochiq mahsulot/surat, savdo/qaytarish, haqiqiy yetkazish, Click provider va PWA install bandlari saqlandi. PROJECT_STATUS.md shu manbaga yo'naltiradi; tarixiy hisobotlar o'chirilmagan.
