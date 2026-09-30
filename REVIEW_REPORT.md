@@ -102,3 +102,93 @@ Qo'lda qisqa tekshiruv:
 2. Qidiruvga `UITEST` yozib `Qidirish`ni bosing: 2 mahsulot. `Erkaklar` kategoriyasini bosing: faqat `UITEST Basic`. `Avval qimmatlari`ni tanlang: qidiruv matni va kategoriya saqlansin. `Barchasi`ni bosing: `UITEST Plus` oldinda, `UITEST Basic` keyin. `Avval arzonlari`: tartib teskari.
 3. `UITEST Basic`ni oching: headerda bitta qidiruv bo'lsin. Katalogga qayting: yana bitta katalog qidiruvi. Navigatsiya va qidiruv tugmalarini barcha kengliklarda bosing.
 4. DevTools Application orqali service worker yangilanishini kuting va eski tablarni yoping. Aktiv kesh `hao-public-v3` bo'lsin; eski `hao-public-v2` o'chsin. Offline rejimda shaxsiy kabinet, savat, checkout va buyurtma tafsilotlari chiqmasin. Bu tekshiruv hali bajarilmagan.
+
+## 2026-09-30: savat, sinov serveri va suratlar auditi
+
+### Foydalanuvchi bildirgan qo'lda tekshiruvlar
+
+Quyidagi natijalar foydalanuvchining qo'lda bajargan tekshiruvi sifatida qayd etildi; agentning yangi brauzer testi emas:
+
+- UITEST Plus savatga qo'shilgan; savat belgisi 1 bo'lgan.
+- Miqdor 2 qilinganda belgi 2, jami 300 000 so'm bo'lgan.
+- Checkout tugmasi `/kirish?next=/rasmiylashtirish` sahifasiga olib o'tgan.
+- Login, checkout formasi va buyurtmani tasdiqlash hali qo'lda tekshirilmagan.
+
+### Sinov serveri
+
+- Mavjud `tools/start_manual_review.py` yangi alohida nusxa yaratib serverni ishga tushirdi: **http://127.0.0.1:53457**.
+- Baza: `.audit/manual-20260930-140730-5255/haomarket.db`; yangi kod bilan qayta yuklangandan keyingi PID **21768**. Qayta yuklashda ham jarayonning `HAO_DB_PATH` qiymati tekshirildi.
+- Ishlayotgan jarayon muhiti Windows ReadProcessMemory orqali o'qildi: `HAO_DB_PATH` aynan yuqoridagi sinov fayliga teng; `HAO_ENV_FILE` sinov papkasidagi absent.env, demo seed o'chiq. Faqat shu xavfsiz maydonlar chiqarildi. Katalog HTTP 200 va ikkala UITEST mahsuloti tasdiqlandi.
+- Launcher yangi sinov hisobini yaratdi. Shu nusxaning mavjud `LOGIN.txt` fayli lokal/ignored; hisob ma'lumotlari hisobot yoki Gitga ko'chirilmaydi. Eski sinov nusxasi va uning LOGIN.txt fayli saqlangan.
+- Yangi sinov serveri yangi hisob va sessiyalar bilan ishlaydi; savatni qayta to'ldirib, shu nusxaning LOGIN.txt faylidagi hisob bilan kiring.
+- Shu LOGIN.txt faylini VS Code'da ochish buyrug'i muvaffaqiyatli bajarildi; mazmuni chiqarilmadi.
+
+### Savat ko'rinishi
+
+- Faqat `.cart-item` ichida rasm/neytral belgi mobil ekranda 80×80, 640 px dan boshlab 96×96 px. Nom, variant va narx yonida; miqdor va o'chirish amallari keyingi qatorda.
+- Rasm tasdiqlanmagani haqidagi yozuv saqlanadi va to'liq qatorga joylashadi. Mahsulot tafsiloti sahifasidagi katta rasm qoidalari o'zgarmagan.
+- Statik resurslar keshi `hao-public-v4` ga ko'tarildi. Yangi joylashuvning real brauzerdagi vizual tekshiruvi hali bajarilmagan.
+
+### 38 faol mahsulot: mavjud rasm va holat
+
+Asl baza faqat o'qildi. Har bir lokal rasm Pillow verify orqali ochildi. `https://haomarket.uz/storage/` yo'li serverda `/assets/` ga almashtiriladi; tashqi domen tekshiruvi emas. Mavjud rasm fayllari saqlandi.
+
+Umumiy demo: 18; alohida demo/namuna: 19; paypoq fotosurati mavjud, mahsulotga aynan mosligi tasdiqlanmagan: 1. Ochilmaydigan lokal fayl: 0. Hech biri sotiladigan mahsulotning tasdiqlangan haqiqiy surati deb belgilanmadi.
+
+| ID | Nomi | Bazadagi mavjud rasm yo'li | Holati |
+|---|---|---|---|
+| 1 | Klassik oq ko‘ylak | `https://haomarket.uz/storage/products/demo/hao-0001.webp` | Umumiy demo: 1/23 bir xil oq ko'ylak; saytda neytral belgi; fayl ochiladi |
+| 2 | Keng bichimli qora futbolka | `https://haomarket.uz/storage/products/demo/hao-0002.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 3 | To‘q ko‘k jinsi shim | `https://haomarket.uz/storage/products/demo/hao-0003.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 4 | Yengil bomber kurtka | `https://haomarket.uz/storage/products/demo/hao-0004.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 5 | Atlas midi ko‘ylak | `https://haomarket.uz/storage/products/demo/hao-0005.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 6 | Kashmir kardigan | `https://haomarket.uz/storage/products/demo/hao-0006.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 7 | Yuqori belli klassik shim | `https://haomarket.uz/storage/products/demo/hao-0007.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 8 | Oversayz bej pidjak | `https://haomarket.uz/storage/products/demo/hao-0008.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 9 | Bolalar sport kostyumi | `https://haomarket.uz/storage/products/demo/hao-0009.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 10 | Paxtali rangli futbolka | `https://haomarket.uz/storage/products/demo/hao-0010.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 11 | Qizlar uchun yozgi ko‘ylak | `https://haomarket.uz/storage/products/demo/hao-0011.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 12 | Issiq kapyushonli kurtka | `https://haomarket.uz/storage/products/demo/hao-0012.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 13 | Nafas oluvchi sport futbolkasi | `https://haomarket.uz/storage/products/demo/hao-0013.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 14 | Elastik yugurish losini | `https://haomarket.uz/storage/products/demo/hao-0014.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 15 | Uniseks sport kostyumi | `https://haomarket.uz/storage/products/demo/hao-0015.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 16 | Yengil shamolpo‘sh | `https://haomarket.uz/storage/products/demo/hao-0016.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 17 | Minimalistik bel sumkasi | `https://haomarket.uz/storage/products/demo/hao-0017.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 18 | Klassik charm kamar | `https://haomarket.uz/storage/products/demo/hao-0018.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 19 | Paxtali beysbolka | `https://haomarket.uz/storage/products/demo/hao-0019.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 20 | Yumshoq qishki sharf | `https://haomarket.uz/storage/products/demo/hao-0020.webp` | Alohida demo/namuna; mahsulotga mosligi tasdiqlanmagan; fayl ochiladi |
+| 22 | Yumshoq paypoq | `https://haomarket.uz/storage/products/01KZWWRZXX1BRSXQ0B5BE7A57C.png` | Paypoq fotosurati; aynan mahsulotga mosligi/ruxsati tasdiqlanmagan; fayl ochiladi |
+| 23 | Sinov premium hudisi | `/assets/products/demo/hao-0001.webp` | Umumiy demo: 1/23 bir xil oq ko'ylak; saytda neytral belgi; fayl ochiladi |
+| 201 | Yog‘och konstruktor to‘plami | `/assets/market/toys.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 202 | Interaktiv robot do‘st | `/assets/market/toys.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 203 | Rangli rivojlantiruvchi pazl | `/assets/market/toys.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 204 | Yumshoq ayiqcha Premium | `/assets/market/toys.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 205 | Amber Bloom Eau de Parfum | `/assets/market/perfume.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 206 | Rose Mist Eau de Parfum | `/assets/market/perfume.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 207 | Cedar Noir erkaklar atiri | `/assets/market/perfume.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 208 | Fresh Citrus kundalik atir | `/assets/market/perfume.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 209 | Simsiz quloqchin Pro | `/assets/market/electronics.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 210 | Smart soat Active | `/assets/market/electronics.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 211 | Mini Bluetooth karnay | `/assets/market/electronics.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 212 | Powerbank 20 000 mAh | `/assets/market/electronics.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 213 | Aroma diffuzor Air | `/assets/market/home.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 214 | Termo krujka Travel | `/assets/market/home.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 215 | Minimal stol lampasi | `/assets/market/home.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+| 216 | Keramika vaza Nordic | `/assets/market/home.png` | Umumiy kategoriya demo rasmi; saytda neytral belgi; fayl ochiladi |
+
+### Ushbu bosqichdagi tekshiruvlar
+
+- `python -B tools/test_p0.py`: **8/8 PASS**.
+- `python -B tools/test_p1.py`: **10/10 PASS**.
+- `python -B tools/test_release.py`: **5/5 PASS**.
+- `tools/test_sw.mjs`: **PASS**, mavjud VS Code Electron/Node runtime orqali (`ELECTRON_RUN_AS_NODE=1`); bu haqiqiy brauzer offline testi emas.
+- Yangilangan tirik sinov serverida alohida HTTP sessiyasi: UITEST Plus 1 dona → belgi 1; PATCH 2 dona → belgi 2, jami 300 000; checkout → 303 `/kirish?next=/rasmiylashtirish`. Savatdagi yangi markup/neytral belgi va SW v4 tekshirildi. Login yoki buyurtma yaratilmagan.
+- Mahsulot tafsiloti HTMLida savatning maxsus klasslari yo'q; katta rasmga tegishli umumiy qoidalar saqlangan. Rasmning ekrandagi aniq o'lchamlari hali brauzerda o'lchanmagan.
+- Asl bazaning barcha **14 jadvali** launcher oldidagi fingerprint bilan bir xil. Rasm fayllari o'zgartirilmadi.
+
+### Keyingi qo'lda tekshiruv
+
+1. http://127.0.0.1:53457/katalog?q=UITEST ni oching. UITEST Plus variantini tanlab 2 dona qo'shing. Savatda 300 000 so'm, ixcham rasm, o'qiladigan nom/variant, bosiladigan +/- va o'chirish tugmalarini 320/390/675/1280 px da tekshiring. Mahsulot tafsilotidagi katta rasmni ham solishtiring.
+2. Checkout orqali login sahifasiga o'tib, aynan yangi sinov nusxasining LOGIN.txt faylidagi hisob bilan kiring. Checkoutga qaytish, savat/variant/miqdor saqlanishini tekshiring.
+3. Yangi manzilni bo'sh qoldirib tekshiring: xato chiqishi, buyurtma yaratilmasligi kerak. Saqlangan sinov manzili bilan tasdiqlang: buyurtmada UITEST Plus, tanlangan variant, 2 dona, 300 000 so'm va to'g'ri manzil bo'lsin; savat belgisi 0 bo'lsin. Keyin yangi sinov manzili bilan alohida sinov qiling.
+4. PWA o'rnatish, offline va kesh yangilanishini alohida tekshiring. Hozirgi kesh v4; eski origin/profilsiz tekshiruvni haqiqiy eski-versiyadan yangilanish deb belgilamang.

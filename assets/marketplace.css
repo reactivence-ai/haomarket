@@ -12,6 +12,14 @@
 .market-nav nav{flex-wrap:wrap}.market-nav nav a{min-height:44px;display:inline-flex;align-items:center;gap:4px}
 @media(max-width:540px){[data-cart-item]>div:last-of-type{flex-wrap:wrap;row-gap:12px}main select{max-width:100%}.market-nav{grid-template-columns:minmax(0,1fr)}.market-search button{min-height:44px}.btn-primary,.btn-secondary{white-space:normal;text-align:center}}
 
+/* Cart thumbnails stay small; disclosure stays readable below the controls. */
+.cart-item{grid-template-columns:80px minmax(0,1fr);align-items:start;gap:12px}
+.cart-item>.product-media{display:contents}
+.cart-item>img,.cart-item>.product-media>img{grid-column:1;grid-row:1;width:80px;height:80px;max-height:80px;object-fit:contain;border-radius:12px;flex:none}
+.cart-item>.product-media>.image-notice{grid-column:1/-1;grid-row:3;border-radius:8px;padding:6px 8px}
+.cart-item>.cart-item-actions{grid-column:1/-1;grid-row:2;flex-wrap:wrap;gap:12px}
+@media(min-width:640px){.cart-item{grid-template-columns:96px minmax(0,1fr)}.cart-item>img,.cart-item>.product-media>img{width:96px;height:96px;max-height:96px}}
+
 /* The catalogue owns its search; its header has no empty search column. */
 .market-nav--catalog{grid-template-columns:auto minmax(0,1fr)}
 .market-nav--catalog nav{justify-content:flex-end;min-width:0}
