@@ -30,6 +30,7 @@ def migrate(db):
     db.execute('''CREATE TABLE IF NOT EXISTS operation_receipts(key TEXT PRIMARY KEY,actor_id INTEGER NOT NULL,kind TEXT NOT NULL,payload_hash TEXT NOT NULL,result TEXT NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY,order_item_id INTEGER NOT NULL,quantity INTEGER NOT NULL,restock INTEGER NOT NULL,reason TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY,payment_id INTEGER NOT NULL,old_status TEXT,new_status TEXT NOT NULL,amount INTEGER NOT NULL,actor_id INTEGER,reference TEXT NOT NULL,created_at INTEGER NOT NULL)''')
+    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS payment_refund_once ON payment_events(payment_id,reference) WHERE new_status='refunded'")
 
 
 def fields_for(db, category_id, scope):
@@ -176,3 +177,38 @@ def return_goods(db,actor,item_id,quantity,restock,reason,key,audit,sync):
     audit(db,actor,'stock.return','return',rid,None,payload,reason)
     finish_operation(db,key,actor,'return',digest,rid)
     return rid
+
+
+def confirm_cash(db,actor,order_id,reason,key,audit):
+    replay,digest=operation(db,key,actor,'cash',{'order':order_id,'reason':reason})
+    if replay is not None:return
+    order=db.execute('SELECT * FROM orders WHERE id=?',(order_id,)).fetchone()
+    payment=db.execute('SELECT * FROM payments WHERE order_id=? ORDER BY id DESC LIMIT 1',(order_id,)).fetchone()
+    if not order or not payment or payment['provider']!='cash' or payment['status']!='cash_on_delivery' or order['status']!='delivered' or payment['amount']!=order['total'] or not 1<=len(reason)<=500:raise ValueError('Naqd pul faqat yetkazilgan, hali to‘lanmagan buyurtmada tasdiqlanadi')
+    now=int(time.time())
+    db.execute("UPDATE payments SET status='paid',paid_at=?,updated_at=? WHERE id=?",(now,now,payment['id']))
+    db.execute('INSERT INTO payment_events(payment_id,old_status,new_status,amount,actor_id,reference,created_at) VALUES(?,?,?,?,?,?,?)',(payment['id'],payment['status'],'paid',payment['amount'],actor,reason,now))
+    audit(db,actor,'payment.cash','payment',payment['id'],{'status':payment['status']},{'status':'paid','amount':payment['amount']},reason)
+    finish_operation(db,key,actor,'cash',digest,payment['id'])
+
+
+def confirm_refund(db,actor,kind,identifier,reason,key,audit):
+    replay,digest=operation(db,key,actor,'refund',{'kind':kind,'id':identifier,'reason':reason})
+    if replay is not None:return
+    if not 1<=len(reason)<=500:raise ValueError('Qaytarilgan pul dalili / sababi majburiy')
+    if kind=='return':
+        returned=db.execute('SELECT r.*,oi.order_id,oi.unit_price FROM returns r JOIN order_items oi ON oi.id=r.order_item_id WHERE r.id=?',(identifier,)).fetchone()
+        if not returned:raise ValueError('Qaytarish topilmadi')
+        payment=db.execute("SELECT * FROM payments WHERE order_id=? AND provider='cash' AND status='paid' ORDER BY id DESC LIMIT 1",(returned['order_id'],)).fetchone()
+        amount=returned['quantity']*returned['unit_price'];reference='return:'+str(identifier)
+    else:
+        payment=db.execute("SELECT pay.* FROM payments pay JOIN orders o ON o.id=pay.order_id WHERE pay.id=? AND pay.provider='cash' AND pay.status='refund_pending' AND o.status='cancelled'",(identifier,)).fetchone()
+        amount=payment['amount'] if payment else 0;reference='cancel:'+str(identifier)
+    if not payment:raise ValueError('Tasdiqlangan naqd to‘lov topilmadi; provayder refundi alohida bajariladi')
+    refunded=db.execute("SELECT COALESCE(SUM(amount),0) FROM payment_events WHERE payment_id=? AND new_status='refunded'",(payment['id'],)).fetchone()[0]
+    if db.execute("SELECT 1 FROM payment_events WHERE payment_id=? AND new_status='refunded' AND reference=?",(payment['id'],reference)).fetchone() or amount+refunded>payment['amount']:raise ValueError('Qaytarilgan summa takror yoki to‘lovdan ortiq')
+    now=int(time.time());status='refunded' if amount+refunded==payment['amount'] else payment['status']
+    db.execute('INSERT INTO payment_events(payment_id,old_status,new_status,amount,actor_id,reference,created_at) VALUES(?,?,?,?,?,?,?)',(payment['id'],payment['status'],'refunded',amount,actor,reference,now))
+    db.execute('UPDATE payments SET status=?,updated_at=? WHERE id=?',(status,now,payment['id']))
+    audit(db,actor,'payment.refund','payment',payment['id'],{'refunded':refunded},{'refunded':refunded+amount,'status':status},reason)
+    finish_operation(db,key,actor,'refund',digest,payment['id'])

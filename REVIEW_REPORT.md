@@ -1,5 +1,13 @@
 # Local Git / PWA / mobile review
 
+## Davom ettirish D: pul va davrli hisobot
+
+Mavjud operator/superadmin buyurtma sahifasida yetkazilgan cash buyurtma uchun alohida pul qabulini qayd etish va qaytarilgan cash pulni dalil/sabab bilan qayd etish qo'shildi. Bu bank/real pul o'tkazmasi emas, hisob yozuvi. To'lov voqealari, paid_at va idempotent receipt saqlanadi; warehouse/product_admin bunday amalni bajara olmaydi. Yetkazish avtomatik paid qilmaydi.
+
+/admin/reports mavjud rollarga ochiladi; moliyaviy summalar faqat orders.manage vakolatiga ko'rinadi. Davr Toshkent UTC+5, ikkala sana kiradi. Sotuv birliklari paid_at bo'yicha, bekor qilinmagan va paid/refunded tarixli order_items dan EXISTS orqali (payment dublikati birlikni ko'paytirmaydi); pul qaytarish o'z sanasida ayriladi. Kutilayotgan pending/cash_on_delivery alohida. Qaytarilgan dona qaytarish sanasida; stock/reserved/available joriy holat. Sotilmagan — davrda barcha variantlari bo'yicha savdosi bo'lmagan mahsulot. Legacy paid_at NULL yozuvlar soni ogohlantiriladi, sanasi taxmin qilinmaydi.
+
+Commerce **7/7 PASS**: kategoriya → admin mahsulot/variant/rasm → ombor kirimi → katalog/sevimlilar → checkout → operator statuslari → xaridor paid holati → qisman ombor va cash refund → hisobot; bekor/to'lanmagan buyurtma, dublikat payment, davrdan tashqari sotilmagan, moliyaviy vakolat va noto'g'ri davr ham tekshirildi. Brauzer testi emas.
+
 ## Davom ettirish C: variant ombori va qaytarish
 
 Mavjud ombor oynasidagi umumiy mahsulot-qoldiq formasi variant/SKU kirim va tuzatishga almashtirildi. Eski /admin/inventory/id vakolatsizga 403, omborchiga 410 qaytaradi; birinchi variantni yashirin o'zgartirmaydi. Stock/reserved/available alohida, majburiy sabab va mas'ul/vaqt/buyurtma bog'lanishi saqlanadi. Yangi jurnal stock_delta va reserved_delta ni ajratadi; eski yozuvlar tarix sifatida o'z holida qoladi.

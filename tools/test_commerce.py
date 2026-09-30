@@ -113,6 +113,59 @@ class CommerceTests(AdminTests):
             self.assertEqual(db.execute('SELECT quantity FROM order_items WHERE id=?',(item,)).fetchone()[0],2)
         self.login();self.assertTrue('qaytarilgan 2 / 2' in self.request('/buyurtma/'+number)[1])
 
+    def test_commerce_07_complete_catalog_stock_sale_refund_reports(self):
+        from PIL import Image
+        import time
+        import admin_reports
+        cid=self.category();self.login('product_admin')
+        name='End to end '+uuid.uuid4().hex[:8];sku='E2E-'+uuid.uuid4().hex[:8]
+        self.assertEqual(self.post('/admin/products',name=name,category_id=str(cid),brand='Test Brand',unit='dona',price='22500',active='1',reason='Full flow')[0],303)
+        with database(self.app.DB) as db:self.pid=db.execute('SELECT id FROM catalog_products WHERE name=?',(name,)).fetchone()[0]
+        self.assertEqual(self.post(f'/admin/products/{self.pid}/variants',sku=sku,label='Universal variant',price='22500',active='1',reason='Full flow')[0],303)
+        with database(self.app.DB) as db:self.variant=db.execute('SELECT id FROM product_variants WHERE sku=?',(sku,)).fetchone()[0]
+        image=io.BytesIO();Image.new('RGB',(24,24),'blue').save(image,'PNG')
+        self.assertEqual(self.image_upload(image.getvalue())[0],303)
+        with database(self.app.DB) as db:photo=db.execute('SELECT id,path FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
+        self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',reason='Test image approved')[0],303)
+        self.login('warehouse')
+        self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',kind='receipt',quantity='3',expected_stock='0',key=uuid.uuid4().hex,reason='First receipt')[0],303)
+        self.assertTrue(photo[1] in self.request('/katalog?q=End')[1])
+        self.login();self.assertEqual(self.post(f'/sevimlilar/{self.pid}')[0],303)
+        self.assertTrue(photo[1] in self.request('/sevimlilar')[1])
+        oid,number=self.checkout(2);self.login('operator')
+        self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=uuid.uuid4().hex,reason='Too early')[0],409)
+        for state in ('confirmed','warehouse','packing','shipped','delivered'):
+            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+        cashkey=uuid.uuid4().hex
+        for _ in range(2):self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=cashkey,reason='Cash received')[0],303)
+        self.login();self.assertTrue('paid' in self.request('/buyurtma/'+number)[1])
+        with database(self.app.DB) as db:item=db.execute('SELECT id FROM order_items WHERE order_id=?',(oid,)).fetchone()[0]
+        self.login('warehouse');self.assertEqual(self.post(f'/admin/items/{item}/return',quantity='1',restock='1',key=uuid.uuid4().hex,reason='Return one')[0],303)
+        with database(self.app.DB) as db:rid=db.execute('SELECT id FROM returns WHERE order_item_id=?',(item,)).fetchone()[0]
+        self.login('operator');refundkey=uuid.uuid4().hex
+        for _ in range(2):self.assertEqual(self.post(f'/admin/returns/{rid}/refund',key=refundkey,reason='Cash refunded')[0],303)
+        with database(self.app.DB) as db:
+            db.row_factory=sqlite3.Row
+            report=next(r for r in admin_reports.rows(db,0,int(time.time())+10) if r['id']==self.variant)
+            self.assertEqual((report['sold'],report['returned'],report['net'],report['stock'],report['reserved']),(2,1,2250000,2,0))
+            db.execute("INSERT INTO payments(order_id,provider,amount,status,created_at,updated_at,paid_at) SELECT order_id,provider,amount,status,created_at,updated_at,paid_at FROM payments WHERE order_id=?",(oid,))
+            report=next(r for r in admin_reports.rows(db,0,int(time.time())+10) if r['id']==self.variant)
+            self.assertEqual((report['sold'],report['net']),(2,2250000))
+        cancelled,cancel_number=self.checkout(1)
+        self.assertEqual(self.post('/buyurtma/'+cancel_number+'/bekor-qilish')[0],303)
+        self.app.RATE_LIMIT.clear()  # This long synthetic flow is not a login-rate-limit test.
+        unpaid,_=self.checkout(1)
+        with database(self.app.DB) as db:
+            db.row_factory=sqlite3.Row
+            report=next(r for r in admin_reports.rows(db,0,int(time.time())+10) if r['id']==self.variant)
+            self.assertEqual((report['sold'],report['net'],report['pending']),(2,2250000,2250000))
+            old=next(r for r in admin_reports.rows(db,0,1) if r['id']==self.variant)
+            self.assertTrue(old['unsold'])
+        self.login('warehouse');page=self.request('/admin/reports')[1]
+        self.assertTrue('Tasdiqlangan sof tushum:' not in page)
+        self.login('operator');self.assertEqual(self.request('/admin/reports')[0],200)
+        self.assertEqual(self.request('/admin/reports?from=2026-10-01&to=2026-09-01')[0],422)
+
 
 if __name__=='__main__':
     suite=unittest.TestSuite(CommerceTests(n) for n in sorted(dir(CommerceTests)) if n.startswith('test_commerce_'))

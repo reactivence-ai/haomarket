@@ -19,6 +19,7 @@ from admin_workflow import workflow, pagination, query as admin_query
 import commerce
 import admin_catalog
 import storefront
+import admin_reports
 
 ROOT = Path(__file__).resolve().parent
 
@@ -45,10 +46,10 @@ COOKIE_SECURE = os.environ.get("HAO_COOKIE_SECURE", "0") == "1"
 # Internal staff roles. Public registration never accepts a submitted role.
 ROLE_PERMISSIONS = {
     "customer": frozenset(), "seller": frozenset(),
-    "product_admin": frozenset({"products.manage"}),
-    "operator": frozenset({"orders.read", "orders.manage"}),
-    "warehouse": frozenset({"orders.read", "warehouse.manage"}),
-    "superadmin": frozenset({"users.manage", "audit.read", "products.manage", "orders.read", "orders.manage", "warehouse.manage"}),
+    "product_admin": frozenset({"products.manage", "reports.read"}),
+    "operator": frozenset({"orders.read", "orders.manage", "reports.read"}),
+    "warehouse": frozenset({"orders.read", "warehouse.manage", "reports.read"}),
+    "superadmin": frozenset({"users.manage", "audit.read", "products.manage", "orders.read", "orders.manage", "warehouse.manage", "reports.read"}),
 }
 STAFF_ROLES = ("superadmin", "product_admin", "operator", "warehouse")
 ORDER_TRANSITIONS = {"new":{"confirmed","cancelled"}, "confirmed":{"warehouse","cancelled"}, "warehouse":{"packing","cancelled"}, "packing":{"shipped"}, "shipped":{"delivered"}, "delivered":set(), "cancelled":set()}
@@ -804,11 +805,11 @@ class Handler(SimpleHTTPRequestHandler):
             requested_next = parse_qs(parsed.query).get("next", [""])[-1]
             if requested_next.startswith("/") and not requested_next.startswith("//"):
                 session["next"] = requested_next
-        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import"):
+        if parsed.path in ("/admin/products", "/admin/users", "/admin/audit", "/admin/categories", "/admin/import", "/admin/reports"):
             user = self.current_user(session)
             if not user:
                 return self.redirect("/kirish?next=" + parsed.path)
-            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage"}[parsed.path]
+            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read"}[parsed.path]
             if not has_permission(user, permission):
                 return self.send_error(403, "Bu bo'lim uchun vakolat yo'q")
             return self.serve_staff_page(session, user, parsed.path)
@@ -943,6 +944,13 @@ class Handler(SimpleHTTPRequestHandler):
         cancel_button = f'<form action="/buyurtma/{html.escape(order["number"])}/bekor-qilish" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary w-full" onclick="return confirm(\'Buyurtmani bekor qilasizmi?\')">Buyurtmani bekor qilish</button></form>' if user["role"] == "customer" and order["status"] in ("new", "confirmed") else ""
         content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
         controls=f'<p class="admin-card">Joriy holat: {html.escape(STATUS_LABELS.get(order["status"],order["status"]))}</p>'
+        def payment_form(action,label):
+            return f'<form class="admin-card admin-actions" action="{action}" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><label>Pul qabul/qaytarish dalili<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">{label}</button></form>'
+        if has_permission(user,'orders.manage') and payment and payment['provider']=='cash':
+            if payment['status']=='cash_on_delivery' and order['status']=='delivered':
+                controls+=payment_form(f'/admin/orders/{order["id"]}/cash','Naqd pul olinganini tasdiqlash')
+            if payment['status']=='refund_pending' and order['status']=='cancelled':
+                controls+=payment_form(f'/admin/payments/{payment["id"]}/refund','Bekor buyurtma puli qaytarilganini qayd etish')
         with sqlite3.connect(DB) as db:
             db.row_factory=sqlite3.Row
             for item in items:
@@ -950,6 +958,12 @@ class Handler(SimpleHTTPRequestHandler):
                 controls+=f'<p>{html.escape(item["product_name"])}: qaytarilgan {returned} / {item["quantity"]}</p>'
                 if has_permission(user,'warehouse.manage') and order['status'] in ('shipped','delivered') and returned<item['quantity']:
                     controls+=f'<form class="admin-card admin-actions" action="/admin/items/{item["id"]}/return" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><label>Qaytarilgan dona<input type="number" name="quantity" min="1" max="{item["quantity"]-returned}" required class="form-input"></label><label>Sifat qarori<select name="restock" class="form-input"><option value="1">Sotuvga qaytarish</option><option value="0">Sotuvga yaroqsiz / karantin</option></select></label><label>Sabab<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">Qaytarishni qayd etish</button></form>'
+                if has_permission(user,'orders.manage') and payment and payment['provider']=='cash' and payment['status']=='paid':
+                    for r in db.execute("SELECT id,quantity FROM returns WHERE order_item_id=? AND NOT EXISTS(SELECT 1 FROM payment_events pe WHERE pe.payment_id=? AND pe.new_status='refunded' AND pe.reference='return:'||returns.id)",(item['id'],payment['id'])):
+                        controls+=payment_form(f'/admin/returns/{r["id"]}/refund',f'{r["quantity"]} dona uchun naqd pul qaytarilganini qayd etish')
+            controls+='<h2>To‘lov tarixi</h2>'
+            for event in db.execute('SELECT pe.* FROM payment_events pe JOIN payments p ON p.id=pe.payment_id WHERE p.order_id=? ORDER BY pe.id',(order['id'],)):
+                controls+=f'<p>{html.escape(event["new_status"])} · {event["amount"]//100:,} so‘m · {time.strftime("%Y-%m-%d %H:%M",time.localtime(event["created_at"]))}</p>'
         content=content.replace('</main>',controls+'</main>')
         if has_permission(user,'orders.read'):
             content=content.replace('class="container-page py-14"','class="container-page admin-main"')
@@ -974,13 +988,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.staff_page=True
         path=urlparse(self.path).path
         current=admin_query(self).get("view", "")
-        links=[("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
+        links=[("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
         nav=''.join(f'<a href="{url}" {"aria-current=page" if (url==path or url.endswith("="+current) and current) else ""}>{label}</a>' for url,label,permission in links if has_permission(user,permission))
         header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{html.escape(user["role"])}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
         page=self.page_shell(title,content)
         return re.sub(r'<header class="market-header">.*?</header>',lambda _:header,page,flags=re.S)
 
     def serve_staff_page(self, session, user, path):
+        if path=='/admin/reports':
+            return admin_reports.page(self,session,user,DB,has_permission(user,'orders.manage'))
         if path in ("/admin/products","/admin/categories","/admin/import"):
             return admin_catalog.page(self,session,user,path,DB)
         links = [("/admin/products", "Mahsulotlar", "products.manage"), ("/admin/users", "Hisoblar va vakolatlar", "users.manage"),
@@ -1175,6 +1191,15 @@ class Handler(SimpleHTTPRequestHandler):
         if len(attempts) >= 10:
             return self.send_error(429, "Juda ko'p urinish")
         attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
+        cash_match=re.fullmatch(r'/admin/orders/(\d+)/cash',path)
+        refund_match=re.fullmatch(r'/admin/(returns|payments)/(\d+)/refund',path)
+        if cash_match or refund_match:
+            user=self.current_user(session)
+            with sqlite3.connect(DB) as db:
+                db.execute('BEGIN IMMEDIATE');require_permission(db,user,'orders.manage')
+                if cash_match:commerce.confirm_cash(db,user['id'],int(cash_match[1]),form.get('reason','').strip(),form.get('key',''),record_audit)
+                else:commerce.confirm_refund(db,user['id'],'return' if refund_match[1]=='returns' else 'cancel',int(refund_match[2]),form.get('reason','').strip(),form.get('key',''),record_audit)
+            return self.redirect('/admin?view=operator&saved=1')
         stock_match=re.fullmatch(r'/admin/variants/(\d+)/stock',path)
         return_match=re.fullmatch(r'/admin/items/(\d+)/return',path)
         if stock_match or return_match:
