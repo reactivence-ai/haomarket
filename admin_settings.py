@@ -5,7 +5,7 @@ import sqlite3
 import time
 
 FIELDS={'catalog_notice':'Katalog uchun tasdiqlangan xabar',
-        'delivery_notice':'Yetkazish hududi va shartlari (tasdiqlangan matn)',
+        'delivery_notice':'Yetkazish hududi, narxi va muddati (tasdiqlangan matn)',
         'terms':'Oferta', 'privacy':'Maxfiylik qoidalari', 'returns':'Qaytarish qoidalari'}
 
 
@@ -22,6 +22,7 @@ def read(db):
 def page(h,session,user,db_path):
     with sqlite3.connect(db_path) as db:revision,values=read(db)
     body='<main class="container-page admin-main"><h1>Tizim matnlari</h1><p>Faqat tasdiqlangan matnni kiriting. Bo‘sh maydon e’lon qilinmaydi. Bu yerda kalit/parol saqlanmaydi; to‘lov provayderini ushbu forma yoqmaydi.</p>'
+    body+='<p>Yetkazish maydoniga hududlar, tasdiqlangan narx yoki hisoblash qoidasi va muddatni yozing. Bu matn checkoutda ko‘rsatiladi, yetkazish haqini avtomatik hisoblamaydi. Noma’lum qiymatni bepul yoki nol deb kiritmang. Savdo shartlarini Oferta, qaytarish tartibini Qaytarish qoidalari maydonida saqlang.</p>'
     body+=f'<form method="post" action="/admin/settings" class="grid gap-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="revision" value="{revision}">'
     for key,label in FIELDS.items():body+=f'<label>{label}<textarea class="form-input" name="{key}" rows="5" maxlength="10000">{html.escape(values.get(key,""))}</textarea></label>'
     body+='<label>Sabab<input class="form-input" name="reason" required maxlength="500"></label><button class="btn-primary">Tasdiqlangan matnlarni saqlash</button></form></main>'

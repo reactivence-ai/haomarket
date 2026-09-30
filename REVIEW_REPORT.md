@@ -1,5 +1,26 @@
 # Local Git / PWA / mobile review
 
+## Eng yangi holat: 2dad858 dan keyingi mahsulot qabuli (2026-09-30)
+
+Pastdagi bo'limlar avvalgi dalillardir. Ushbu davomda yangi hisob/rol yoki parallel panel yaratilmagan.
+
+| Band | Amalga oshirilgan / tekshiruv / qolgan |
+|---|---|
+| Mahsulot kiritish | Mavjud superadmin → product_admin → warehouse → xaridor oqimi Edge da PASS: kategoriya, majburiy meros xususiyatlari, SKU/narx, media, kirim, katalog/detail/savat. Haqiqiy biznes kontenti yetishmagani uchun sintetik mahsulot ishlatildi. |
+| Rasm boshqaruvi | UI da asosiy/tasdiqlangan/kutilayotgan holat va almashtirish yo'li tushuntirildi. Yuklash, tartib, yangi asosiy rasm, eski tasdiqni olish brauzerda; source/evidence va ikkala fayl saqlanishi SQL/fayl tekshiruvida PASS. Demo avtomatik tasdiqlanmaydi. |
+| Yo'riqnoma/import | PRODUCT_ADMIN_GUIDE.md va examples/product-import.csv tayyor. Placeholder CATEGORY_ID test kategoriyasiga almashtirilib aynan shu namuna brauzer preview/confirmda PASS. Import mahsuloti arxivda, variant nol qoldiqda; variantning active=1 standarti mahsulot arxivini bekor qilmaydi. |
+| Biznes sozlamalari | Hudud/narx/muddatni mavjud yetkazish matniga kiritish ko'rsatildi, checkoutda sintetik belgi bilan PASS; oferta/maxfiylik/qaytarish ochiq sahifalarda PASS. Avtomatik tarif hisoblash tayyor emas; biznes qiymatlari uydirilmagan. |
+| Click | CLICK_READINESS.md aniq sozlamalar jadvali bilan yangilandi. Payment kodi o'zgarmadi; oldingi lokal test dalili saqlandi. Haqiqiy provider qabuli bajarilmagan. |
+| PWA | PWA_ACCEPTANCE.md da mos brauzer uchun qisqa qo'lda install/reopen/offline/upgrade qabuli tayyor. Ushbu davomda OS o'rnatish bajarilmadi. Oldingi offline/upgrade PASS install dalili emas. |
+
+Yangi avtomatik dalil: `tools` papkasidan `python -B -m unittest test_panel_audit.PanelAudit.test_audit_02_gallery_evidence_order_replay_and_revocation test_panel_audit.PanelAudit.test_audit_05_settings_long_text_and_csv_formula` — **2/2 PASS**, `.audit/actions-6649fac6986d`. Keraksiz to'liq regressiya takrorlanmadi.
+
+Yangi brauzer dalili: `tools/test_browser.mjs .audit/action-browser-20260930-165521 --product`, haqiqiy headless Edge/CDP, **16 amal guruhi PASS**, `browser-1790769475004/result.json`. Birinchi urinish kategoriya DOMini topishda to'xtagan; o'sha natija PASS emas. Yakuniy alohida urinish butun oqimdan o'tdi. Sintetik mahsulot ID 222, variant 88; bazasi `.audit/action-browser-20260930-165521/haomarket.db`. Baza va credentiallar Gitga qo'shilmagan.
+
+Asl bazaning 14 jadvali fingerprinti o'zgarmagan, sinov nusxasidagi users yozuvlari manba bilan teng, integrity_check=ok. Asl suratlar saqlangan. Asosiy sinov serveri oxirgi kod bilan qayta ishga tushirildi: **http://127.0.0.1:50631/kirish?next=/admin**, tekshiruv vaqtida PID 16156. Jarayonning HAO_DB_PATH qiymati aynan `.audit/manual-20260930-144940-597a/haomarket.db`, HTTP 200, mavjud hisoblar saqlangan, Click o'chiq.
+
+Faqat tashqi/qabul bandlari qoldi: haqiqiy mahsulot ma'lumotlari va ruxsatli suratlar; biznes egasi tasdiqlagan yetkazish/savdo/qaytarish/maxfiylik shartlari; Click merchant/sandbox/HTTPS va keyingi provider qabuli; PWA OS o'rnatish va insonning yakuniy foydalanish qabuli. Yo'riqnomadagi sinov narxlari biznes qiymati emas.
+
 ## Eng yangi holat: 39efcf3 dan keyingi admin auditi (2026-09-30)
 
 Pastdagi F va boshqa bo'limlar tarixiy dalillardir. Joriy to'liq amal/vakolat matritsasi, sakkizta tuzatish va test chegaralari [ADMIN_ACTION_AUDIT.md](ADMIN_ACTION_AUDIT.md) da.

@@ -1,5 +1,16 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## 2dad858 dan keyingi mahsulot kiritish qabuli
+
+2026-09-30: mahsulot oqimi mavjud rollar bilan yakuniy qayta tekshirildi. Yangi panel/hisob/rol yaratilmagan. Rasm holati va almashtirish yo'li UI da tushuntirildi; mavjud manba/huquq dalili saqlanadi. Biznes sozlamasida hudud/narx/muddat matni va avtomatik tarifdan farqi tushuntirildi.
+
+- Avtomatik: gallery/evidence/replay/revocation va settings chegaralari bo'yicha 2 zarur regressiya PASS; asl 14 jadval fingerprinti, mavjud user yozuvlari, media fayl/dalil saqlanishi va importning arxiv/nol qoldig'i tekshirildi.
+- Brauzer: 16 amal guruhi PASS — kategoriya/xususiyatdan SKU/narx/media/import/kirim/katalog/savatgacha; yetkazish matni checkoutda, savdo/qaytarish matnlari ochiq sahifalarda tekshirildi. Test kontenti sintetik, faqat nusxada; haqiqiy mahsulot kontenti qabul qilindi degani emas.
+- Yo'riqnomalar: PRODUCT_ADMIN_GUIDE.md, examples/product-import.csv, PWA_ACCEPTANCE.md. Namuna mavjud parser va brauzer importida tekshirildi; CATEGORY_ID test kategoriyasi IDsi bilan almashtiriladi.
+- CLICK_READINESS.md da joriy env sozlamalari va kelajak tashqi adapter talablari alohida; lokal PASS provider PASS emas.
+
+Mustaqil ishlar yakunlandi. Tashqi bog'liqliklar: haqiqiy mahsulot tafsilotlari/ruxsatli suratlar, tasdiqlangan biznes shartlari va tarif qoidalari, Click merchant/sandbox va HTTPS ma'lumotlari, PWA OS o'rnatish qabuli. Click tashqi adapterining qolgan ishlari bu ma'lumotlar kelgach bajariladi; integratsiya tugallangan deb belgilanmaydi.
+
 ## 39efcf3 dan keyingi qabul yangilanishi
 
 2026-09-30: mavjud panellar qayta yaratilmagan, yangi hisob/rol qo'shilmagan. Eng yangi dalillar REVIEW_REPORT.md boshida va ADMIN_ACTION_AUDIT.md amal matritsasida. Pastdagi avvalgi qabul chegaralari tarixiydir.

@@ -19,12 +19,14 @@ export async function remaining({login,nav,submit,evaluate,fixture,credentials,m
   await nav('/admin/reports');await submit('form.admin-filters',{from:'2026-09-01',to:'2026-09-30',q:sku,mode:'unsold'});assert(await evaluate(`document.body.innerText.includes(${JSON.stringify(sku)})`));check('period report filter button');
   return {actions:done,product_id:pid};
 }
-export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,mark}){
+export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,mark,productOnly=false}){
   const done=[];const check=s=>{done.push(s);mark(s);};const suffix=String(Date.now());
   await login('superadmin');await nav('/admin/categories');check('category create');
   const createCat='form[action="/admin/categories"]:has(input[name="id"][value=""])';
   await submit(createCat,{name:'Audit parent '+suffix,reason:'Browser category'});
+  mark('category saved; locating new category');
   const cid=await evaluate(`[...document.querySelectorAll('form[action="/admin/categories"]')].find(f=>f.elements.name.value===${JSON.stringify('Audit parent '+suffix)}).elements.id.value`);
+  mark('category located; adding material');
   await submit(`form[action="/admin/categories/${cid}/attributes"]`,{key:'material',label:'Material',kind:'choice',scope:'product',required:true,choices:'Canvas,Paper',reason:'Browser attribute'});check('required product attribute');
   await submit(`form[action="/admin/categories/${cid}/attributes"]`,{key:'capacity',label:'Capacity',kind:'number',scope:'variant',required:true,choices:'',reason:'Browser variant attribute'});check('required variant attribute');
   await submit(createCat,{name:'Audit child '+suffix,parent_id:cid,reason:'Browser child'});
@@ -53,20 +55,28 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
   for(const [i,photo] of photos.entries())await submit(`form[action="${photo}"]`,{position:String(1-i),confirmed:true,primary:i===1,evidence:'Generated owned synthetic canvas; matches this synthetic test product',reason:'Synthetic evidence approval'});
   await submit(`form[action="${photos[1]}"]`,{primary:true,reason:'Replay primary'});check('photo upload evidence order primary replay');
   await submit(`form[action="${photos[0]}"]`,{confirmed:false,reason:'Revoke synthetic approval'});check('photo revoke');
+  const selectedPhoto=await evaluate(`document.querySelector('form[action="${photos[1]}"]').closest('article').querySelector('img').getAttribute('src')`);
+  assert(await evaluate(`document.querySelector('form[action="${photos[1]}"]').closest('article').innerText.includes('Asosiy rasm')`));
+  assert(await evaluate(`document.querySelector('form[action="${photos[0]}"]').elements.evidence.value.includes('owned synthetic')`));
   await nav('/admin/import');const header='name,category_id,sku,price,brand,unit,source,description,attributes,variant_attributes\n';
   await submit('form[action="/admin/import/preview"]',{csv:header+`Import invalid,${child},I-${suffix},-1,Test,dona,Test,Test,{},{}\n`});assert(await evaluate("!!document.querySelector('[role=alert]')"));check('import validation');
   const row=[`Import ${suffix}`,child,`I-${suffix}`,'1000','Test','dona','Test','Test',JSON.stringify({material:'Canvas'}),JSON.stringify({capacity:'512'})].map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',');
-  await submit('form[action="/admin/import/preview"]',{csv:header+row+'\n'});await submit('form[action="/admin/import/confirm"]',{reason:'Browser import confirm'});check('import preview confirm');
+  const sample=productOnly?fs.readFileSync(path.join(import.meta.dirname,'../examples/product-import.csv'),'utf8').replace('CATEGORY_ID',child).replace('SAMPLE-CANVAS-001','SAMPLE-'+suffix):header+row+'\n';
+  await submit('form[action="/admin/import/preview"]',{csv:sample});await submit('form[action="/admin/import/confirm"]',{reason:'Browser import confirm'});check('import preview confirm');
   await nav(edit);await submit(`form[action="/admin/products/${pid}"]`,{active:'0',reason:'Browser archive'});await nav('/katalog?q='+encodeURIComponent(name));assert(await evaluate("document.querySelectorAll('.catalog-card').length===0"));
   await nav(edit);await submit(`form[action="/admin/products/${pid}"]`,{active:'1',reason:'Browser restore'});check('product archive restore');
   await login('warehouse');await nav('/admin?view=warehouse&q='+encodeURIComponent(name));await submit(`form[action="/admin/variants/${vid}/stock"]`,{kind:'receipt',quantity:'5',reason:'Browser receipt'});
   await nav('/admin?view=warehouse&q='+encodeURIComponent(name));await submit(`form[action="/admin/variants/${vid}/stock"]`,{kind:'adjustment',quantity:'-1',reason:'Browser correction'});check('warehouse receipt correction');
   await login('customer');await nav('/katalog?q='+encodeURIComponent(name));assert(await evaluate("document.body.innerText.includes('18,000')"));
+  assert(await evaluate(`[...document.images].some(i=>i.getAttribute('src')===${JSON.stringify(selectedPhoto)})`));
   const productPath=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");await nav(productPath);assert(await evaluate("document.body.innerText.includes('Updated owned canvas')"));
+  assert(await evaluate(`[...document.images].some(i=>i.getAttribute('src')===${JSON.stringify(selectedPhoto)})`));
   await fill('[data-cart-add-form]',{variant_id:vid,quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));await nav('/savat');assert(await evaluate("document.body.innerText.includes('18 000')||document.body.innerText.includes('18,000')"));check('catalog detail cart consistency');
+  assert(await evaluate(`[...document.images].some(i=>i.getAttribute('src')===${JSON.stringify(selectedPhoto)})`));
   await login('superadmin');await nav('/admin/settings');
-  await submit('form[action="/admin/settings"]',{catalog_notice:'Synthetic audit notice',delivery_notice:'Synthetic delivery rules only',terms:'Synthetic approved test terms',privacy:'Synthetic privacy fixture',returns:'Synthetic returns fixture',reason:'Browser settings test'});
+  await submit('form[action="/admin/settings"]',{catalog_notice:'Synthetic audit notice',delivery_notice:'Synthetic test only: region TEST; price TEST; duration TEST',terms:'Synthetic approved test terms',privacy:'Synthetic privacy fixture',returns:'Synthetic returns fixture',reason:'Browser settings test'});
   for(const route of ['/shartlar','/maxfiylik','/qaytarish']){await nav(route);assert(await evaluate("document.body.innerText.includes('Synthetic')"));}check('settings save public policies');
+  if(productOnly){await login('customer');await nav(productPath);await fill('[data-cart-add-form]',{variant_id:vid,quantity:'1'});await click('[data-cart-add-submit]');await sleep(400);await nav('/rasmiylashtirish');assert(await evaluate("document.body.innerText.includes('region TEST; price TEST; duration TEST')"));check('delivery text in checkout');return {actions:done,product_id:pid,variant_id:vid,synthetic_only:true};}
   await nav('/admin/users?q='+encodeURIComponent(credentials('operator').email));
   const uf=await evaluate(`document.querySelector('form[action^="/admin/users/"]')?.getAttribute('action')`);assert(uf);
   await submit(`form[action="${uf}"]`,{status:'blocked',reason:'Browser existing user block'});await nav('/admin/users?q='+encodeURIComponent(credentials('operator').email));await submit(`form[action="${uf}"]`,{status:'active',reason:'Restore existing user'});check('existing user block restore');

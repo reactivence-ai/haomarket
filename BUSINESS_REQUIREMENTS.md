@@ -1,5 +1,7 @@
 # Tasdiqlanishi kerak bo'lgan biznes ma'lumotlari
 
+2dad858 dan keyingi tekshiruv: `/admin/settings` ning yetkazish maydoni hudud, narx va muddatni erkin matnda qabul qiladi; sintetik qiymatning checkoutda chiqishi brauzerda tekshirildi. Oferta va qaytarish matnlari ham saqlanib tegishli sahifalarda chiqdi. Bu alohida hudud/tarif jadvali yoki checkout summasini hisoblaydigan modul emas. Maydon yonida bu chegara tushuntirilgan. PRODUCT_ADMIN_GUIDE.md da foydalanish tartibi bor.
+
 Qiymatlar taxmin qilinmadi. Mavjud superadmin `/admin/settings` orqali katalog e'loni, yetkazish e'loni, oferta, maxfiylik va qaytarish matnlarini versiya nazorati va audit bilan saqlaydi. Bo'sh siyosat e'lon qilinmaydi. Bu avtomatik yetkazish narxini hisoblaydigan modul emas.
 
 Biznes egasidan kerak:

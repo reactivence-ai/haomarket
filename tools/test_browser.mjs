@@ -46,10 +46,10 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--actions')||process.argv.includes('--remaining')){
+  if(process.argv.includes('--actions')||process.argv.includes('--remaining')||process.argv.includes('--product')){
     const module=await import('./browser_actions.mjs');const run=process.argv.includes('--remaining')?module.remaining:module.run;
-    const result=await run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,mark:s=>{stage=s;}});
-    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:process.argv.includes('--remaining')?'remaining':'actions',...result},null,2));
+    const result=await run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,productOnly:process.argv.includes('--product'),mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:process.argv.includes('--product')?'product':process.argv.includes('--remaining')?'remaining':'actions',...result},null,2));
     console.log(JSON.stringify({passed:true,mode:'actions',count:result.actions.length,output}));
   }else if(process.argv.includes('--pwa')){
     stage='legacy worker';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
