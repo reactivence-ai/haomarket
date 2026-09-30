@@ -170,7 +170,7 @@ class AdminTests(P1Tests):
         for role in ('operator','warehouse','superadmin'):
             self.login(role)
             page=self.request('/admin?view=warehouse&q='+number)[1]
-            self.assertIn('admin-header',page)
+            self.assertTrue('admin-header' in page, 'Staff shell must survive page preparation')
             article=next(a for a in re.findall(r'<article.*?</article>',page,re.S) if number in a)
             self.assertIn('value="delivered"',article)
             self.assertNotIn('value="packing"',article)

@@ -830,6 +830,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def prepare_page(self, content, session):
+        if urlparse(self.path).path.startswith("/admin"):
+            return content  # These server-rendered pages already use the staff shell.
         # Retain the functional main content, discard archived headers/footers and marketing.
         main = re.search(r"<main\b[^>]*>.*?</main>", content, re.S)
         title = re.search(r"<title>(.*?)</title>", content, re.S)
