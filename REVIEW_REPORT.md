@@ -1,5 +1,13 @@
 # Local Git / PWA / mobile review
 
+## Davom ettirish B: universal katalog
+
+Mavjud /admin/products kengaytirildi: kategoriya daraxti va meros olinadigan text/number/choice xususiyatlari (product/variant scope), brand/unit/source/description, SKU/narx/faollik, qidiruv/filtr/sahifalash. /admin/categories faqat mavjud superadmin vakolatida. Kiyim, elektronika, atir, o'yinchoq, uy mahsuloti va maishiy kimyo o'z kategoriya maydonlari bilan kiritiladi; rang/o'lcham yangi variantlarga majburlanmaydi. Legacy size/color va barcha IDlar saqlangan.
+
+Bir nechta rasm: 8 MB, 20 MP, JPEG/PNG/WebP; haqiqiy dekodlash va metadata olib tashlangan WebP qayta kodlash (Pillow). Tasodifiy server nomi, preview, tartib/asosiy rasm va alohida moslik/ruxsat tasdig'i. Tasdiqlanmagan mahsulotlarda neytral belgi; original fayllar saqlanadi. /admin/import CSV matnini avval tekshiradi, qator xatosi/preview beradi, keyin tranzaksion nol-qoldiqli arxiv mahsulotlarini yaratadi; qayta tasdiqlash dublikat yaratmaydi.
+
+Variant narxi katalog/sevimlilar/savat/checkoutga ulandi, order_items SKU/label/atribut/narx snapshoti saqlanadi. Soxta OMMABOP/YANGI belgilar olib tashlandi, mavjudlik/real sharhlar va variant tanlashli savat formasi qo'shildi. Commerce 4/4 (atribut/vakolat, narx snapshot/arxiv, xavfsiz rasm/tasdiq, import/replay), release 5/5 HTTP/DB o'tdi. Brauzer dalili hali yo'q.
+
 ## Davom ettirish A: yagona mavjud admin interfeysi
 
 Mavjud /admin va staff sahifalari bir admin header/nav uslubiga keltirildi. Operator/ombor buyurtmalari responsive kartalar; qidiruv/status filtri, 20 yozuvli sahifalash va bo'sh holat qo'shildi. Tugmalar `ORDER_TRANSITIONS` va `allowed_order_actions` dan olinadi: shipped holatida packing endi ko'rinmaydi va server 409 qaytaradi. Admin 10/10 HTTP/DB regressiyasi o'tdi; yangi doimiy hisob yoki rol yaratilmadi. Brauzer o'lchovlari F bosqichida, hali bajarilgan emas. SW statik kesh v5.

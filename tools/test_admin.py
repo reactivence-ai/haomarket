@@ -50,7 +50,7 @@ class AdminTests(P1Tests):
             row = db.execute("SELECT actor_id,action,before_json,after_json FROM admin_audit WHERE entity='product' AND entity_id=? ORDER BY id DESC",(str(self.pid),)).fetchone()
             self.assertEqual(row[:2], (self.accounts['product_admin'][0], 'product.archive'))
             self.assertEqual(json.loads(row[3])['source'], 'Supplier A')
-        page = self.request('/admin/products')[1]
+        page = self.request(f'/admin/products?edit={self.pid}')[1]
         self.assertIn('&lt;script&gt;sample&lt;/script&gt;', page)
         self.assertNotIn('<script>sample</script>', page)
         self.assertEqual(self.post(f'/admin/products/{self.pid}', stock='100', reason='No stock privilege')[0], 422)

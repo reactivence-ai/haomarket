@@ -1,0 +1,140 @@
+"""Universal catalogue and stock domain operations; callers own transactions and permissions."""
+import csv
+import hashlib
+import io
+import json
+import math
+import re
+import secrets
+import sqlite3
+import time
+from pathlib import Path
+
+
+def migrate(db):
+    additions={
+        'catalog_products':{'category_id':'INTEGER','brand':"TEXT NOT NULL DEFAULT ''",'unit':"TEXT NOT NULL DEFAULT 'dona'",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},
+        'product_variants':{'sku':'TEXT','price':'INTEGER','active':'INTEGER NOT NULL DEFAULT 1','label':"TEXT NOT NULL DEFAULT ''",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},
+        'order_items':{'sku':'TEXT','attributes_json':"TEXT NOT NULL DEFAULT '{}'",'variant_label':"TEXT NOT NULL DEFAULT ''"},
+        'payments':{'paid_at':'INTEGER'},
+        'inventory_movements':{'stock_delta':'INTEGER','reserved_delta':'INTEGER','operation_key':'TEXT'},
+    }
+    for table,columns in additions.items():
+        existing={r[1] for r in db.execute('PRAGMA table_info('+table+')')}
+        for name,definition in columns.items():
+            if name not in existing:db.execute(f'ALTER TABLE {table} ADD COLUMN {name} {definition}')
+    db.execute('CREATE UNIQUE INDEX IF NOT EXISTS variant_sku_unique ON product_variants(sku) WHERE sku IS NOT NULL')
+    db.execute('''CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER REFERENCES categories(id),active INTEGER NOT NULL DEFAULT 1)''')
+    db.execute('''CREATE TABLE IF NOT EXISTS category_attributes(id INTEGER PRIMARY KEY,category_id INTEGER NOT NULL REFERENCES categories(id),key TEXT NOT NULL,label TEXT NOT NULL,kind TEXT NOT NULL,scope TEXT NOT NULL,required INTEGER NOT NULL DEFAULT 0,choices TEXT NOT NULL DEFAULT '[]',UNIQUE(category_id,key,scope))''')
+    db.execute('''CREATE TABLE IF NOT EXISTS product_images(id INTEGER PRIMARY KEY,product_id INTEGER NOT NULL,path TEXT NOT NULL,position INTEGER NOT NULL DEFAULT 0,confirmed INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL)''')
+    db.execute('''CREATE TABLE IF NOT EXISTS operation_receipts(key TEXT PRIMARY KEY,actor_id INTEGER NOT NULL,kind TEXT NOT NULL,payload_hash TEXT NOT NULL,result TEXT NOT NULL,created_at INTEGER NOT NULL)''')
+    db.execute('''CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY,order_item_id INTEGER NOT NULL,quantity INTEGER NOT NULL,restock INTEGER NOT NULL,reason TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at INTEGER NOT NULL)''')
+    db.execute('''CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY,payment_id INTEGER NOT NULL,old_status TEXT,new_status TEXT NOT NULL,amount INTEGER NOT NULL,actor_id INTEGER,reference TEXT NOT NULL,created_at INTEGER NOT NULL)''')
+
+
+def fields_for(db, category_id, scope):
+    chain=[];seen=set()
+    while category_id:
+        if category_id in seen:raise ValueError('Kategoriya daraxtida sikl')
+        seen.add(category_id)
+        row=db.execute('SELECT id,parent_id FROM categories WHERE id=?',(category_id,)).fetchone()
+        if not row:raise ValueError('Kategoriya topilmadi')
+        chain.append(row[0]);category_id=row[1]
+    fields={}
+    for cid in reversed(chain):
+        for r in db.execute('SELECT key,label,kind,required,choices FROM category_attributes WHERE category_id=? AND scope=?',(cid,scope)):
+            fields[r[0]]=dict(zip(('key','label','kind','required','choices'),r))
+    return list(fields.values())
+
+
+def attributes(db, category_id, scope, values):
+    if not isinstance(values,dict) or len(values)>40:raise ValueError('Xususiyatlar noto‘g‘ri')
+    schema=fields_for(db,category_id,scope);known={f['key'] for f in schema}
+    if set(values)-known:raise ValueError('Kategoriya uchun noma’lum xususiyat')
+    result={}
+    for field in schema:
+        value=str(values.get(field['key'],'')).strip()
+        if not value:
+            if field['required']:raise ValueError(field['label']+' majburiy')
+            continue
+        if len(value)>300:raise ValueError('Xususiyat juda uzun')
+        if field['kind']=='number':
+            try:number=float(value)
+            except ValueError:raise ValueError(field['label']+' son bo‘lishi kerak')
+            if not math.isfinite(number):raise ValueError('Cheksiz son qabul qilinmaydi')
+        if field['kind']=='choice' and value not in json.loads(field['choices']):raise ValueError(field['label']+' tanlovi noto‘g‘ri')
+        result[field['key']]=value
+    return json.dumps(result,ensure_ascii=False,sort_keys=True)
+
+
+def variant_label(row):
+    row=dict(row)
+    return row.get('label') or ' / '.join(json.loads(row.get('attributes_json') or '{}').values()) or f"{row['size']} / {row['color']}"
+
+
+def price_for(product,variant):
+    return variant['price'] if variant['price'] is not None else product.get('base_price',product['price'])
+
+
+def public_product(db, row):
+    p=dict(row)
+    p['base_price']=p['price']
+    minimum=db.execute('SELECT MIN(COALESCE(price,?)) FROM product_variants WHERE product_id=? AND active=1',(p['price'],p['id'])).fetchone()[0]
+    if minimum is not None:p['price']=minimum
+    p['available']=db.execute('SELECT COALESCE(SUM(stock-reserved),0) FROM product_variants WHERE product_id=? AND active=1',(p['id'],)).fetchone()[0]
+    photo=db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 1',(p['id'],)).fetchone()
+    p['image']=photo[0] if photo else '/assets/photo-pending.svg'
+    return p
+
+
+def operation(db,key,actor,kind,payload):
+    if not re.fullmatch(r'[A-Za-z0-9_-]{16,100}',key):raise ValueError('Amal kaliti noto‘g‘ri; sahifani yangilang')
+    digest=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    old=db.execute('SELECT actor_id,kind,payload_hash,result FROM operation_receipts WHERE key=?',(key,)).fetchone()
+    if old:
+        if old[:3]!=(actor,kind,digest):raise ValueError('Amal kaliti boshqa so‘rov uchun ishlatilgan')
+        return old[3],digest
+    return None,digest
+
+
+def finish_operation(db,key,actor,kind,digest,result):
+    db.execute('INSERT INTO operation_receipts VALUES(?,?,?,?,?,?)',(key,actor,kind,digest,str(result),int(time.time())))
+
+
+def normalize_image(data):
+    from PIL import Image, UnidentifiedImageError
+    import warnings
+    if not data or len(data)>8*1024*1024:raise ValueError('Rasm 8 MB dan oshmasin')
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error',Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data)) as image:
+                if image.format not in ('JPEG','PNG','WEBP') or getattr(image,'n_frames',1)!=1 or image.width*image.height>20_000_000:raise ValueError('Faqat JPEG/PNG/WebP, 20 MP gacha')
+                image.load();image=image.convert('RGB');image.thumbnail((2000,2000))
+                output=io.BytesIO();image.save(output,format='WEBP',quality=88)
+                return output.getvalue()
+    except (UnidentifiedImageError,OSError,Image.DecompressionBombError,Image.DecompressionBombWarning):raise ValueError('Rasm fayli buzilgan yoki ruxsat etilmagan')
+
+
+def preview_import(db,text):
+    if len(text.encode())>100000:raise ValueError('Import 100 KB dan oshmasin')
+    reader=csv.DictReader(io.StringIO(text));required={'name','category_id','sku','price','brand','unit','source','description','attributes','variant_attributes'}
+    if not reader.fieldnames or set(reader.fieldnames)!=required:raise ValueError('CSV ustunlari: '+','.join(sorted(required)))
+    rows=[];errors=[];seen=set()
+    for line,row in enumerate(reader,2):
+        if line>201:raise ValueError('Bir importda 200 qatorgacha')
+        try:
+            if any(v is None for v in row.values()):raise ValueError('Ustunlar yetishmaydi')
+            name=row['name'].strip();cid=int(row['category_id']);price=int(row['price'])*100;sku=row['sku'].strip()
+            if not 3<=len(name)<=200 or not 100<=price<=10**14 or not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',sku):raise ValueError('Nom/SKU/narx noto‘g‘ri')
+            if sku in seen or db.execute('SELECT 1 FROM product_variants WHERE sku=?',(sku,)).fetchone():raise ValueError('SKU takrorlangan')
+            cat=db.execute('SELECT name FROM categories WHERE id=? AND active=1',(cid,)).fetchone()
+            if not cat:raise ValueError('Faol kategoriya topilmadi')
+            if not row['unit'].strip() or any(len(row[k])>n for k,n in [('unit',40),('brand',100),('source',300),('description',5000)]):raise ValueError('Matn chegarasi yoki birlik noto‘g‘ri')
+            props=attributes(db,cid,'product',json.loads(row['attributes'] or '{}'))
+            varprops=attributes(db,cid,'variant',json.loads(row['variant_attributes'] or '{}'))
+            rows.append({**row,'name':name,'category_id':cid,'category':cat[0],'sku':sku,'price':price,'attributes':props,'variant_attributes':varprops})
+            seen.add(sku)
+        except (ValueError,TypeError) as exc:errors.append({'line':line,'error':str(exc)})
+    if not rows and not errors:errors.append({'line':1,'error':'Import bo‘sh'})
+    return rows,errors
