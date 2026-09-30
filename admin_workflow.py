@@ -23,7 +23,7 @@ def pagination(params, count, per_page=20, page_key='page'):
 
 def workflow(handler, session, user, db_path, actions, labels):
     params=query(handler); view=params.get('view','')
-    warehouse=user['role']=='warehouse' or view=='warehouse'
+    warehouse=user['role']=='warehouse' or (user['role']=='superadmin' and view=='warehouse')
     title='Ombor' if warehouse else 'Buyurtmalar'
     q=params.get('q','').strip()[:100];status=params.get('status','')
     token=f'<input type="hidden" name="_token" value="{session["csrf"]}">'

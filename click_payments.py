@@ -85,7 +85,8 @@ def callback(db, form, action, service_id, secret, change_status):
     if transaction and (transaction['payment_id'] != payment['id'] or transaction['amount'] != amount): return reply(form,-6)
     if action == '1' and (not transaction or transaction['id'] != int(form['merchant_prepare_id'])): return reply(form,-6)
     identifier = transaction['id'] if transaction else 0
-    if payment['status'] in ('paid','refunded','refund_pending'): return reply(form,-4,identifier)
+    if db.execute("SELECT 1 FROM payments WHERE order_id=? AND status IN ('paid','refunded','refund_pending')",(order['id'],)).fetchone():
+        return reply(form,-4,identifier)
     if payment['status'] != 'pending' or order['status']=='cancelled': return reply(form,-9,identifier)
     # A deadline must be deliberately assigned when the future checkout adapter creates an order.
     if not order['reserve_expires_at']: return reply(form,-8,identifier)

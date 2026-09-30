@@ -626,7 +626,7 @@ class Handler(SimpleHTTPRequestHandler):
         offset,catalog_pager=pagination({k:v[-1] for k,v in params.items()},catalog_count,per_page=24)
         products=products[offset:offset+24]
         notice=admin_settings.public_text(DB,'catalog_notice')
-        catalog_notice='<p class="catalog-notice">'+notice+'</p>' if notice else ''
+        catalog_notice='<div class="catalog-notice">'+notice+'</div>' if notice else ''
         cards = []
         for product in products:
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")
@@ -705,7 +705,7 @@ class Handler(SimpleHTTPRequestHandler):
         address_text = html.escape(values.get("shipping_address", ""))
         notes = html.escape(values.get("notes", ""))
         delivery_notice=admin_settings.public_text(DB,'delivery_notice')
-        content = f'''<main class="container-page py-12"><p>{delivery_notice}</p><h1 class="text-4xl font-black">Rasmiylashtirish</h1>{alert}
+        content = f'''<main class="container-page py-12"><div class="delivery-notice">{delivery_notice}</div><h1 class="text-4xl font-black">Rasmiylashtirish</h1>{alert}
         <form action="/rasmiylashtirish" method="post" class="mt-8 grid gap-8 lg:grid-cols-2">
         <input type="hidden" name="_token" value="{session['csrf']}">
         <section class="space-y-5 rounded-3xl bg-white p-6">
@@ -1144,6 +1144,7 @@ class Handler(SimpleHTTPRequestHandler):
                 sync_inventory(db,product_id)
             action = "product.create" if not before else ("product.archive" if before["active"] and not values["active"] else "product.update")
             db.execute('UPDATE catalog_products SET category_id=?,brand=?,unit=?,attributes_json=? WHERE id=?',(cid,brand,unit,props,product_id))
+            commerce.validate_live_attributes(db)
             values.update(category_id=cid,brand=brand,unit=unit,attributes=json.loads(props))
             if before:old.update(category_id=before['category_id'],brand=before['brand'],unit=before['unit'],attributes=json.loads(before['attributes_json']))
             record_audit(db,user["id"],action,"product",product_id,old,values,reason)
@@ -1167,7 +1168,8 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             raise ValueError("So‘rov hajmi noto‘g‘ri.")
         upload_route=bool(re.fullmatch(r'/admin/products/\d+/images',urlparse(self.path).path))
-        limit=8*1024*1024+10000 if upload_route else 120000 if urlparse(self.path).path=='/admin/import/preview' else 64000
+        form_path=urlparse(self.path).path
+        limit=8*1024*1024+10000 if upload_route else 310000 if form_path=='/admin/import/preview' else 650000 if form_path=='/admin/settings' else 64000
         if self.headers.get("Transfer-Encoding") or not 0 <= length <= limit:
             raise ValueError("So‘rov hajmi ruxsat etilgan chegaradan oshdi.")
         body = self.rfile.read(length)

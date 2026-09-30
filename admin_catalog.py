@@ -91,7 +91,7 @@ def page(h,session,user,path,db_path):
                         content+=attr_fields(db,p['category_id'],'variant',json.loads(v['attributes_json']) if v else {})+field('reason','Sabab',required=True)+'<button class="btn-primary">Variantni saqlash</button></form></details>'
                     content+='<h2>Suratlar</h2><p>Haqiqiyligi tasdiqlanmaguncha katalog neytral belgini ko‘rsatadi. Avvalgi fayllar o‘chirilmaydi.</p><div class="admin-orders">'
                     for img in db.execute('SELECT * FROM product_images WHERE product_id=? ORDER BY position,id',(p['id'],)):
-                        content+=f'<article class="admin-card"><img src="{e(img["path"])}" alt="Oldindan ko‘rish" width="160" height="160"><form action="/admin/products/{p["id"]}/images/{img["id"]}" method="post">{token}{field("position","Tartib",img["position"],"number")}<label><input type="checkbox" name="confirmed" value="1" {"checked" if img["confirmed"] else ""}>Mahsulotga mos va foydalanishga ruxsatli</label><label><input type="checkbox" name="primary" value="1">Asosiy rasm</label>{field("reason","Sabab",required=True)}<button class="btn-secondary">Saqlash</button></form></article>'
+                        content+=f'<article class="admin-card"><img src="{e(img["path"])}" alt="Oldindan ko‘rish" width="160" height="160"><form action="/admin/products/{p["id"]}/images/{img["id"]}" method="post">{token}{field("position","Tartib",img["position"],"number")}{field("evidence","Moslik va foydalanish huquqi dalili (manba yoki hujjat)",img["evidence"])}<label><input type="checkbox" name="confirmed" value="1" {"checked" if img["confirmed"] else ""}>Mahsulotga mos va foydalanishga ruxsatli</label><label><input type="checkbox" name="primary" value="1">Asosiy rasm</label>{field("reason","Sabab",required=True)}<button class="btn-secondary">Saqlash</button></form></article>'
                     content+=f'</div><form action="/admin/products/{p["id"]}/images" method="post" enctype="multipart/form-data">{token}<label>JPEG / PNG / WebP, 8 MB gacha<input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" required></label>{field("reason","Sabab",required=True)}<button class="btn-primary">Yuklash va oldindan ko‘rish</button></form>'
                 content+='</section>'
         content+='</main>'
@@ -130,6 +130,7 @@ def handle(h,session,user,path,form,db_path,require,audit,sync):
             if cid and not old:raise ValueError('Kategoriya topilmadi')
             if cid:db.execute('UPDATE categories SET name=?,parent_id=?,active=? WHERE id=?',(name,parent,active,cid))
             else:cid=db.execute('INSERT INTO categories(name,parent_id,active) VALUES(?,?,?)',(name,parent,active)).lastrowid
+            commerce.validate_live_attributes(db)
             audit(db,user['id'],'category.save','category',cid,dict(old) if old else None,{'name':name,'parent_id':parent,'active':active},reason)
             return h.redirect('/admin/categories')
         match=re.fullmatch(r'/admin/categories/(\d+)/attributes',path)
@@ -137,6 +138,7 @@ def handle(h,session,user,path,form,db_path,require,audit,sync):
             cid=int(match[1]);key=form.get('key','');kind=form.get('kind','');scope=form.get('scope','');label=form.get('label','').strip();choices=[s.strip() for s in form.get('choices','').split(',') if s.strip()]
             if not db.execute('SELECT 1 FROM categories WHERE id=?',(cid,)).fetchone() or not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',key) or kind not in ('text','number','choice') or scope not in ('product','variant') or not 1<=len(label)<=100 or len(choices)>50 or (kind=='choice' and not choices):raise ValueError('Xususiyat noto‘g‘ri')
             aid=db.execute('INSERT INTO category_attributes(category_id,key,label,kind,scope,required,choices) VALUES(?,?,?,?,?,?,?)',(cid,key,label,kind,scope,int(form.get('required')=='1'),json.dumps(choices,ensure_ascii=False))).lastrowid
+            commerce.validate_live_attributes(db)
             audit(db,user['id'],'attribute.create','attribute',aid,None,{'key':key,'kind':kind,'scope':scope},reason)
             return h.redirect('/admin/categories')
         if path=='/admin/import/confirm':
@@ -174,10 +176,20 @@ def handle(h,session,user,path,form,db_path,require,audit,sync):
             if not old:raise ValueError('Rasm topilmadi')
             position=int(form.get('position','0'));confirmed=int(form.get('confirmed')=='1')
             if not 0<=position<=1000:raise ValueError('Rasm tartibi noto‘g‘ri')
+            evidence=form.get('evidence',old['evidence']).strip()
+            if len(evidence)>500 or (confirmed and len(evidence)<3):raise ValueError('Tasdiq uchun mahsulotga moslik va foydalanish huquqi dalili majburiy')
+            image_file=(Path(h.root_path)/old['path'].lstrip('/')).resolve()
+            if confirmed and (not image_file.is_relative_to((Path(h.root_path)/'assets').resolve()) or not image_file.is_file()):raise ValueError('Tasdiqlanadigan rasm fayli topilmadi')
+            order_before=[list(r) for r in db.execute('SELECT id,position FROM product_images WHERE product_id=? ORDER BY id',(pid,))]
             if form.get('primary')=='1':
-                db.execute('UPDATE product_images SET position=position+1 WHERE product_id=?',(pid,));position=0
-            db.execute('UPDATE product_images SET position=?,confirmed=? WHERE id=?',(position,confirmed,iid))
-            audit(db,user['id'],'image.confirm','image',iid,dict(old),{'position':position,'confirmed':confirmed},reason)
+                others=db.execute('SELECT id FROM product_images WHERE product_id=? AND id!=? ORDER BY position,id',(pid,iid)).fetchall()
+                for index,item in enumerate(others,1):db.execute('UPDATE product_images SET position=? WHERE id=?',(index,item['id']))
+                position=0
+            when=old['confirmed_at'] if confirmed and old['confirmed'] and evidence==old['evidence'] else int(time.time()) if confirmed else None
+            actor=old['confirmed_by'] if when==old['confirmed_at'] else user['id'] if confirmed else None
+            db.execute('UPDATE product_images SET position=?,confirmed=?,evidence=?,confirmed_at=?,confirmed_by=? WHERE id=?',(position,confirmed,evidence,when,actor,iid))
+            order_after=[list(r) for r in db.execute('SELECT id,position FROM product_images WHERE product_id=? ORDER BY id',(pid,))]
+            audit(db,user['id'],'image.confirm','image',iid,{**dict(old),'gallery_order':order_before},{'position':position,'confirmed':confirmed,'evidence':evidence,'confirmed_by':actor,'confirmed_at':when,'gallery_order':order_after},reason)
         else:
             if db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(pid,)).fetchone()[0]>=20:raise ValueError('Mahsulotga 20 tagacha rasm')
             directory=Path(h.root_path)/'assets/products/uploads';directory.mkdir(parents=True,exist_ok=True)

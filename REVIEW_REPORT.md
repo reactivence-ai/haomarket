@@ -1,5 +1,27 @@
 # Local Git / PWA / mobile review
 
+## Eng yangi holat: 39efcf3 dan keyingi admin auditi (2026-09-30)
+
+Pastdagi F va boshqa bo'limlar tarixiy dalillardir. Joriy to'liq amal/vakolat matritsasi, sakkizta tuzatish va test chegaralari [ADMIN_ACTION_AUDIT.md](ADMIN_ACTION_AUDIT.md) da.
+
+| Band | Holat va dalil |
+|---|---|
+| 1. Admin amallari | Avtomatik 24/24 PASS (11 audit, 9 commerce, 4 Click); haqiqiy Edge da 20+6 amal guruhi PASS. Yangi hisob yaratish bajarilmadi, yangi rol/hisob qo'shilmadi. Barcha mumkin bo'lgan pagination/status kombinatsiyasi brauzerda alohida bosilmadi; matritsada chegaralar berilgan. |
+| 2. Mahsulot/kategoriya/SKU/media/import/arxiv | Amalga oshirilgan, avtomatik va brauzerda tekshirilgan. Kategoriya nomi, faol SKU atributlarini buzish, gallery replay, Unicode import xatolari tuzatildi; katalog/detail/savat mosligi tekshirildi. |
+| 3. Vakolat/status/ombor/to'lov/hisobot | Server rol matritsasi, status/replay, parallel kirim va Click complete, SQL bilan dona/qoldiq/rezerv/qaytish/tushum solishtirish PASS. Brauzerda kirim/tuzatish va mavjud hisob blok/rol/tiklash PASS; fulfilment/refund uchun 39efcf3 dagi brauzer dalili saqlanadi. |
+| 4. Suratlar | PHOTO_INVENTORY.md: 38 ID/nom/yo'l/holat; 18 umumiy demo, 19 alohida demo/namuna, 1 mosligi/huquqi noma'lum, 0 yo'q/buzilgan, haqiqiy tasdiqlangan 0. Upload/dalil/actor/vaqt/tartib avtomatik va brauzerda sintetik suratlar bilan PASS. Haqiqiy suratlar tashqi ma'lumotga bloklangan. |
+| 5. PWA | Haqiqiy brauzerda v5 dan v6 ga upgrade, ulanish uzilishi, shaxsiy cache 0 PASS. Manifest olindi. OS o'rnatish bloklangan: Edge CDP PWA.install metodini qo'llamaydi; install bajarilgan deb belgilanmaydi. |
+| 6. Click | O'chiq; rasmiy SDK protokoli bo'yicha 4 mavjud + 2 yangi audit guruhi lokal PASS. Eski paid/keyingi pending orqali ikkinchi prepare xatosi tuzatildi. Merchant/sandbox va tashqi checkout/refund/reconciliation bloklangan; CLICK_READINESS.md. Real pul yuborilmadi. |
+| 7. Yetkazish/savdo | Mavjud /admin/settings avtomatik va brauzerda PASS; tasdiqlangan matnni legacy filtr o'chirishi tuzatildi. Noma'lum qiymatlar BUSINESS_REQUIREMENTS.md da; uydirilmagan. Bu avtomatik yetkazish tarifi moduli emas. |
+
+Dalillar: `.audit/actions-b1d3190d1e9a`; `.audit/action-browser-20260930-162035/browser-1790767662979/result.json` (20), `browser-1790767955308/result.json` (6), `browser-1790767302610/result.json` (PWA). Dalillar ignored; credential/HTML/bazalar Gitga kiritilmaydi. Test vositalari repoda.
+
+Asl bazaning 14 jadvali oldingi fingerprint bilan teng. Migratsiya faqat nusxalarda; takror migratsiya yozuvlarni saqladi, integrity_check=ok. Mavjud hisob/rollar testdan keyin tiklangan, yangi hisob yaratilmagan; asl rasmlar saqlangan.
+
+Oxirgi kod bilan qayta ishga tushirilgan server: **http://127.0.0.1:50631**; kirish **http://127.0.0.1:50631/kirish?next=/admin**. PID 14192 ning HAO_DB_PATH qiymati aynan `.audit/manual-20260930-144940-597a/haomarket.db` ekanligi process environment orqali tekshirildi; katalog HTTP 200, hisoblar o'zgarmagan, Click o'chiq. Qo'shimcha action nusxa http://127.0.0.1:63953 (PID 7732), `.audit/action-browser-20260930-162035/haomarket.db` ham tekshirildi. PID tekshiruv vaqtiga tegishli.
+
+Keyingi qo'lda qabul: mavjud ADMIN_LOGIN.txt hisobida haqiqiy mahsulot surati/huquq dalilini kiritish; imkoniyati bor brauzerda PWA ni OS darajasida o'rnatish; tasdiqlangan biznes matnlarini sozlash. Merchant qabuligacha Click o'chiq qoladi. Pastdagi eski yangi hisob yaratish tavsiyasi bu davom ettirishda qo'llanmaydi.
+
 ## Yakuniy F bosqichi: 2026-09-30
 
 **Amaldagi holat shu bo'lim va IMPLEMENTATION_PLAN.md jadvalida. Pastdagi A-E va oldingi sanali yozuvlar o'sha vaqtdagi tarixiy dalillar; masalan, eski "admin brauzerda tekshirilmagan" yoki "SKU hali yo'q" jumlalari joriy holat emas.**

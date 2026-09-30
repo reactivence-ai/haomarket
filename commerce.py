@@ -27,6 +27,9 @@ def migrate(db):
     db.execute('''CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER REFERENCES categories(id),active INTEGER NOT NULL DEFAULT 1)''')
     db.execute('''CREATE TABLE IF NOT EXISTS category_attributes(id INTEGER PRIMARY KEY,category_id INTEGER NOT NULL REFERENCES categories(id),key TEXT NOT NULL,label TEXT NOT NULL,kind TEXT NOT NULL,scope TEXT NOT NULL,required INTEGER NOT NULL DEFAULT 0,choices TEXT NOT NULL DEFAULT '[]',UNIQUE(category_id,key,scope))''')
     db.execute('''CREATE TABLE IF NOT EXISTS product_images(id INTEGER PRIMARY KEY,product_id INTEGER NOT NULL,path TEXT NOT NULL,position INTEGER NOT NULL DEFAULT 0,confirmed INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL)''')
+    image_columns={r[1] for r in db.execute('PRAGMA table_info(product_images)')}
+    for key,definition in {'evidence':"TEXT NOT NULL DEFAULT ''",'confirmed_by':'INTEGER','confirmed_at':'INTEGER'}.items():
+        if key not in image_columns:db.execute(f'ALTER TABLE product_images ADD COLUMN {key} {definition}')
     db.execute('''CREATE TABLE IF NOT EXISTS operation_receipts(key TEXT PRIMARY KEY,actor_id INTEGER NOT NULL,kind TEXT NOT NULL,payload_hash TEXT NOT NULL,result TEXT NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY,order_item_id INTEGER NOT NULL,quantity INTEGER NOT NULL,restock INTEGER NOT NULL,reason TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY,payment_id INTEGER NOT NULL,old_status TEXT,new_status TEXT NOT NULL,amount INTEGER NOT NULL,actor_id INTEGER,reference TEXT NOT NULL,created_at INTEGER NOT NULL)''')
@@ -73,12 +76,23 @@ def variant_label(row):
     return row.get('label') or ' / '.join(json.loads(row.get('attributes_json') or '{}').values()) or f"{row['size']} / {row['color']}"
 
 
+def validate_live_attributes(db):
+    """Schema changes must not silently invalidate products that remain on sale."""
+    for product in db.execute('SELECT id,category_id,attributes_json FROM catalog_products WHERE active=1 AND category_id IS NOT NULL').fetchall():
+        attributes(db,product['category_id'],'product',json.loads(product['attributes_json']))
+        for variant in db.execute('SELECT attributes_json FROM product_variants WHERE product_id=? AND active=1',(product['id'],)):
+            attributes(db,product['category_id'],'variant',json.loads(variant['attributes_json']))
+
+
 def price_for(product,variant):
     return variant['price'] if variant['price'] is not None else product.get('base_price',product['price'])
 
 
 def public_product(db, row):
     p=dict(row)
+    if p['category_id']:
+        category=db.execute('SELECT name FROM categories WHERE id=?',(p['category_id'],)).fetchone()
+        if category:p['category']=category[0]
     p['base_price']=p['price']
     minimum=db.execute('SELECT MIN(COALESCE(price,?)) FROM product_variants WHERE product_id=? AND active=1',(p['price'],p['id'])).fetchone()[0]
     if minimum is not None:p['price']=minimum

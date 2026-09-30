@@ -1,5 +1,17 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## 39efcf3 dan keyingi qabul yangilanishi
+
+2026-09-30: mavjud panellar qayta yaratilmagan, yangi hisob/rol qo'shilmagan. Eng yangi dalillar REVIEW_REPORT.md boshida va ADMIN_ACTION_AUDIT.md amal matritsasida. Pastdagi avvalgi qabul chegaralari tarixiydir.
+
+- A–F: mavjud funksiyalarning amallar auditi va topilgan sakkiz xato tuzatildi. Zarur regressiya: 24/24 HTTP/DB, Edge 26 amal guruhi PASS. Har bir xato/rol kombinatsiyasi brauzerda bosilgan deb belgilanmaydi.
+- B/media: moslik va foydalanish huquqi dalili, tasdiqlagan shaxs/vaqt, barqaror tartib va audit tayyor; sintetik suratlar bilan avtomatik/brauzer qabulidan o'tdi. Asl 38 mahsulot inventari PHOTO_INVENTORY.md; haqiqiy surat bilan to'ldirish bloklangan.
+- G/Click: o'chiq callback adapteri lokal tekshirildi, duplicate/parallel to'lov tuzatildi. Merchant/sandbox, HTTPS callback, hosted checkout/invoice, reversal/reconciliation va TTL qarori hali bloklangan (CLICK_READINESS.md).
+- H/biznes: mavjud admin matn sozlamalari tekshirildi, noma'lum shartlar BUSINESS_REQUIREMENTS.md da. Avtomatik tarif hisoblash uchun biznes qoidalari kerak; qiymatlar taxmin qilinmaydi.
+- I/PWA: haqiqiy Edge da eski v5 keshdan v6 ga o'tish, real offline va shaxsiy sahifalarni keshlamaslik tekshirildi. OS install mavjud CDP metodini qo'llamasligi sabab bloklangan. HTTPS/deploy va tashqi muhit qabuli bajarilmadi.
+
+Keyingi ustuvor ishlar: (1) ruxsatli haqiqiy suratlar va tasdiqlangan biznes matnlarini admin orqali kiritish; (2) merchant/sandbox ma'lumotlari asosida Clickning qolgan tashqi adapteri va qabulini tugatish; (3) install imkoniyati bor brauzer/OS va tasdiqlangan deploy muhitida PWA yakuniy qabuli. Mustaqil bajariladigan ushbu audit ishlari tugallangan; tashqi ma'lumot talab qiladigan qismlar tugallangan deb belgilanmaydi.
+
 Yangilangan: 2026-09-30. Mahsulotlarni mavjud ichki adminlar boshqaradi. Mustaqil sotuvchi kabineti keyingi bosqichda. Asl baza o'zgartirilmaydi; migratsiya va yozuvli tekshiruvlar nusxalarda. Yangi doimiy hisob, rol yoki parallel panel yaratilmagan.
 
 ## Yagona vazifalar ro'yxati

@@ -62,7 +62,7 @@ class CommerceTests(AdminTests):
         with database(self.app.DB) as db:photo=db.execute('SELECT id,path,confirmed FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
         self.assertEqual(photo[2],0);self.assertTrue(photo[1].startswith('/assets/products/uploads/'));self.assertTrue(photo[1].endswith('.webp'))
         page=self.request(f'/mahsulot/test-{self.pid}')[1];self.assertTrue(photo[1] not in page)
-        self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',primary='1',reason='Permission and identity confirmed')[0],303)
+        self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',primary='1',evidence='Synthetic image created by test; matches test fixture',reason='Permission and identity confirmed')[0],303)
         self.assertTrue(photo[1] in self.request(f'/mahsulot/test-{self.pid}')[1])
         self.assertTrue(photo[1] in self.request('/katalog?q=P1')[1])
 
@@ -126,7 +126,7 @@ class CommerceTests(AdminTests):
         image=io.BytesIO();Image.new('RGB',(24,24),'blue').save(image,'PNG')
         self.assertEqual(self.image_upload(image.getvalue())[0],303)
         with database(self.app.DB) as db:photo=db.execute('SELECT id,path FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
-        self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',reason='Test image approved')[0],303)
+        self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',evidence='Synthetic image created by test; matches test fixture',reason='Test image approved')[0],303)
         self.login('warehouse')
         self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',kind='receipt',quantity='3',expected_stock='0',key=uuid.uuid4().hex,reason='First receipt')[0],303)
         self.assertTrue(photo[1] in self.request('/katalog?q=End')[1])

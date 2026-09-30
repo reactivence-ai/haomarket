@@ -2,18 +2,20 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 const root=path.resolve(import.meta.dirname,'..');
 const fixture=path.resolve(process.argv[2]||'');
 assert(fixture.startsWith(path.join(root,'.audit')+path.sep));
 const meta=JSON.parse(fs.readFileSync(path.join(fixture,'run.json'),'utf8'));
-let base=meta.base;let gateway,gatewayOnline=true;
-if(process.argv.includes('--smoke')){
+let base=meta.base;let gateway,gatewayOnline=true;let legacyWorker=process.argv.includes('--pwa');
+const oldWorker=legacyWorker?execFileSync('git',['show','39efcf3^:sw.js'],{cwd:root,encoding:'utf8'}):'';
+if(process.argv.includes('--smoke')||process.argv.includes('--pwa')){
   // A loopback proxy lets us disconnect service-worker fetches too. CDP page-only
   // offline emulation does not reliably affect Chromium's separate worker target.
   gateway=http.createServer((req,res)=>{
     if(!gatewayOnline){req.socket.destroy();return;}
+    if(legacyWorker&&req.url==='/sw.js'){res.writeHead(200,{'Content-Type':'application/javascript','Cache-Control':'no-store'});res.end(oldWorker);return;}
     const upstream=http.request(new URL(req.url,meta.base),{method:req.method,headers:req.headers},reply=>{res.writeHead(reply.statusCode,reply.headers);reply.pipe(res);});
     upstream.on('error',()=>res.destroy());req.pipe(upstream);
   });
@@ -29,10 +31,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<100;i++){if(await fn())return;await sleep(100);}throw Error('Condition timeout: '+stage);}
 function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{if(pending.delete(id))reject(Error('CDP timeout '+method));},15000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
 async function evaluate(expression){const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('DOM evaluation failed at '+stage);return r.result.value;}
-async function nav(route){await cdp('Page.navigate',{url:base+route});await until(()=>evaluate(`location.href.startsWith(${JSON.stringify(base+route.split('?')[0])}) && document.readyState==='complete'`));await sleep(150);}
+async function nav(route){await evaluate("document.documentElement.dataset.auditNavigation='old'");await cdp('Page.navigate',{url:base+route});await until(()=>evaluate(`location.href.startsWith(${JSON.stringify(base+route.split('?')[0])}) && document.readyState==='complete' && !document.documentElement.dataset.auditNavigation`));await sleep(150);}
 async function click(selector){const box=await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error();el.closest('details')?.setAttribute('open','');el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...box});await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...box});}
 async function fill(form,fields){await evaluate(`(()=>{const f=document.querySelector(${JSON.stringify(form)});if(!f)throw Error();for(const [key,value] of Object.entries(${JSON.stringify(fields)})){const el=f.elements.namedItem(key);if(!el)throw Error();if(el.type==='checkbox')el.checked=!!value;else el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}})()`);}
-async function submit(form,fields={}){await fill(form,fields);assert(await evaluate(`document.querySelector(${JSON.stringify(form)}).checkValidity()`),'Invalid form at '+stage);await click(form+' button[type="submit"],'+form+' button:not([type])');await sleep(350);await until(()=>evaluate("document.readyState==='complete'"));assert(!await evaluate("document.title==='Error response'"),'HTTP form failed at '+stage);}
+async function submit(form,fields={}){await fill(form,fields);assert(await evaluate(`document.querySelector(${JSON.stringify(form)}).checkValidity()`),'Invalid form at '+stage);await evaluate("document.documentElement.dataset.auditNavigation='old'");await click(form+' button[type="submit"],'+form+' button:not([type])');await sleep(350);await until(()=>evaluate("document.readyState==='complete' && !document.documentElement.dataset.auditNavigation"));assert(!await evaluate("document.title==='Error response'"),'HTTP form failed at '+stage);}
 function credentials(role){const text=fs.readFileSync(path.join(fixture,role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt'),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
 async function login(role){stage='login '+role;await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
 async function widths(label,route,screenshot=false){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);if(screenshot&&(width===390||width===1280)){await evaluate("scrollTo({top:0,behavior:'instant'})");const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
@@ -41,10 +43,42 @@ try{
   const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
   const tabs=await (await fetch('http://127.0.0.1:'+port+'/json')).json();
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
-  ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP operation failed')):p.resolve(r.result);};
+  ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--smoke')){
+  if(process.argv.includes('--actions')||process.argv.includes('--remaining')){
+    const module=await import('./browser_actions.mjs');const run=process.argv.includes('--remaining')?module.remaining:module.run;
+    const result=await run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,credentials,fixture,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:process.argv.includes('--remaining')?'remaining':'actions',...result},null,2));
+    console.log(JSON.stringify({passed:true,mode:'actions',count:result.actions.length,output}));
+  }else if(process.argv.includes('--pwa')){
+    stage='legacy worker';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
+    await until(()=>evaluate('!!navigator.serviceWorker.controller'));
+    assert(await evaluate("caches.has('hao-public-v5')"));
+    await evaluate("caches.open('unrelated-audit').then(c=>c.put('/preserve',new Response('marker')))");
+    await login('superadmin');await nav('/admin/audit?q=no-such-event');await nav('/profil');
+    legacyWorker=false;stage='service worker upgrade';await evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)');
+    await until(()=>evaluate('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)'));
+    await cdp('Page.navigate',{url:'about:blank'});await sleep(500);await nav('/katalog');
+    await until(()=>evaluate("caches.has('hao-public-v5').then(v=>!v)"));
+    assert(await evaluate("caches.has('hao-public-v6')"));assert(await evaluate("caches.has('unrelated-audit')"));
+    const paths=await evaluate("caches.open('hao-public-v6').then(async c=>(await c.keys()).map(r=>new URL(r.url).pathname))");
+    assert(paths.every(p=>p==='/offline.html'||p.startsWith('/assets/')));
+    stage='upgraded offline';gatewayOnline=false;await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    for(const route of ['/admin','/profil','/buyurtma/nonexistent']){
+      await cdp('Page.navigate',{url:base+route});await until(()=>evaluate("document.title==='HAO Market - Offline'"));
+    }
+    gatewayOnline=true;await cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});await nav('/katalog');
+    stage='PWA install';let install={status:'blocked'};
+    try{
+      const manifest=await cdp('Page.getAppManifest');assert(manifest.url);assert(!manifest.errors.length);
+      const manifestId=base+'/';await cdp('PWA.install',{manifestId,installUrlOrBundleUrl:base+'/katalog'});
+      const state=await cdp('PWA.getOsAppState',{manifestId});install={status:'installed',state};
+      await cdp('PWA.uninstall',{manifestId});install.cleanup='uninstalled from isolated test profile';
+    }catch(e){install={status:'blocked',reason:e.message};}
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'pwa',legacy:'hao-public-v5',current:'hao-public-v6',unrelated_cache_preserved:true,private_cache_entries:0,offline_routes:3,install},null,2));
+    console.log(JSON.stringify({passed:true,mode:'pwa',output,install}));
+  }else if(process.argv.includes('--smoke')){
     await login('superadmin');await widths('audit-export','/admin/audit?q=browser-no-match');await widths('settings-final','/admin/settings');
     stage='real browser offline';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
     stage='service worker control';await until(()=>evaluate('!!navigator.serviceWorker.controller'));

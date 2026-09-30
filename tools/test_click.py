@@ -66,7 +66,7 @@ class ClickTests(AdminTests):
         self.assertEqual(self.callback(self.form(oid,amount,'1',tid))['error'],-4)
         self.assertEqual(self.callback(self.form(oid,amount,'1',tid,error='-1'))['error'],-4)
         with database(self.app.DB) as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM payment_events WHERE new_status='paid'").fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM payment_events WHERE new_status='paid' AND payment_id IN (SELECT id FROM payments WHERE order_id=?)",(oid,)).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT stock,reserved FROM product_variants WHERE id=?',(self.variant,)).fetchone(),(10,2))
 
     def test_click_03_cancel_and_expiry(self):
