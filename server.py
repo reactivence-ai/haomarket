@@ -763,7 +763,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"marketplace.css", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"marketplace.css", "admin-catalog.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -1144,7 +1144,7 @@ class Handler(SimpleHTTPRequestHandler):
             fields = ("name","category","description","source","price","active")
             old = {k:before[k] for k in fields} if before else None
             values = {k:form.get(k, before[k] if before else "").strip() for k in fields[:4]}
-            reason = form.get("reason", "").strip()
+            reason = form.get("reason", "").strip() or 'Mahsulot kartochkasini saqlash'
             cid=int(form['category_id']) if form.get('category_id','').isdigit() else (before['category_id'] if before else None)
             if not before and not cid:raise ValueError('Admin tayyorlagan faol kategoriyani tanlang')
             cat=db.execute('SELECT * FROM categories WHERE id=? AND active=1',(cid,)).fetchone() if cid else None
@@ -1155,6 +1155,13 @@ class Handler(SimpleHTTPRequestHandler):
             if len(brand)>100 or not 1<=len(unit)<=40:raise ValueError('Brend yoki birlik noto‘g‘ri')
             submitted={k[5:]:v for k,v in form.items() if k.startswith('attr:')}
             props=commerce.attributes(db,cid,'product',submitted if submitted or 'category_id' in form else json.loads(before['attributes_json']) if before else {})
+            properties=json.loads(props)
+            if 'brend' in properties or 'brand' in properties:brand=properties.get('brend',properties.get('brand',''))
+            if form.get('publish')=='1':
+                from catalog_wizard import readiness
+                if not before:raise ValueError('Avval qoralamani saqlang')
+                problems=readiness(db,before)
+                if problems:raise ValueError(' '.join(problems))
             try:
                 values["price"] = int(form.get("price", str(before["price"]//100) if before else "0"))*100
                 values["active"] = int(form.get("active", str(before["active"]) if before else "1"))
@@ -1178,6 +1185,8 @@ class Handler(SimpleHTTPRequestHandler):
             if before:old.update(category_id=before['category_id'],brand=before['brand'],unit=before['unit'],attributes=json.loads(before['attributes_json']))
             record_audit(db,user["id"],action,"product",product_id,old,values,reason)
         sync_catalog_products()
+        if form.get('wizard')=='1':return self.redirect('/admin/products?edit='+str(product_id)+'&step=3')
+        if form.get('publish')=='1':return self.redirect('/admin/products?edit='+str(product_id)+'&step=5')
         return self.redirect("/admin/products")
 
     def serve_seller(self, session, user):
@@ -1405,6 +1414,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_error(404, "Buyurtma topilmadi")
                 if status not in allowed_order_actions(user["role"],order["status"]):
                     return self.send_error(409, "Bu bosqichda ushbu amal mavjud emas")
+                if status=='cancelled' and not form.get('note','').strip():return self.send_error(422,'Buyurtmani bekor qilish sababini kiriting')
                 change_order_status(db, order, status, user["id"], form.get("note", "")[:500])
             return self.redirect("/admin")
         inventory_match = re.fullmatch(r"/admin/inventory/(\d+)", path)

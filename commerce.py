@@ -76,7 +76,9 @@ def attributes(db, category_id, scope, values):
 
 def variant_label(row):
     row=dict(row)
-    return row.get('label') or ' / '.join(json.loads(row.get('attributes_json') or '{}').values()) or f"{row['size']} / {row['color']}"
+    values=list(json.loads(row.get('attributes_json') or '{}').values());label=row.get('label') or ''
+    detail=' / '.join(v for v in values if v not in label)
+    return ' · '.join(v for v in (label,detail) if v) or f"{row['size']} / {row['color']}"
 
 
 def validate_live_attributes(db):

@@ -4,13 +4,13 @@ Joriy sinov kirish: http://127.0.0.1:59305/kirish?next=/admin. `.audit/action-br
 
 ## Bir mahsulotni kiritish
 
-1. **Kategoriya admini (`product_admin`) yoki superadmin — /admin/categories:** kategoriya/ichki kategoriya yarating yoki tahrirlang. Xususiyatning kaliti, nomi, turi (matn/son/tanlov), product yoki variant doirasi, majburiyligini belgilang. Xususiyat ostidagi tahrirlash formasidan foydalaning. Arxivlash bog'langan mahsulotlarni o'chirmaydi. Operator bu sxemani o'zgartirmaydi.
-2. **Operator — /admin/products:** yangi mahsulotni ochib faol kategoriyani tanlang; maydonlar avtomatik yuklanadi. Nom, tavsif, brend, birlik, manba/yetkazib beruvchi, narx va kategoriya xususiyatlarini kiriting. Yangi mahsulotda erkin kategoriya matni qabul qilinmaydi; eski yozuvlar saqlanadi. Tayyor bo'lmaguncha arxivda saqlang.
-3. **Variantlar / SKU:** takrorlanmaydigan SKU, tushunarli variant nomi va majburiy xususiyatlarni to'ldiring. Narx butun so'mda; bo'sh variant narxi asosiy narxni oladi. Boshlang'ich variantni ham tekshiring: majburiy atributlari to'ldirilmaguncha arxivda qolishi mumkin. Sotilmaydigan variantni arxivlang.
-4. **Suratlar:** JPEG/PNG/WebP (8 MB gacha) yuklang. Yuklash avtomatik tasdiqlamaydi. Moslik va foydalanish huquqi daliliga manba yoki hujjat havolasi/raqamini kiriting. Surat aynan mahsulotga mos va foydalanishga ruxsatli bo'lgandagina katakni belgilang. Sababni yozib saqlang.
-5. **Asosiy/tartib/almashtirish:** kerakli tasdiqlangan suratda “Asosiy rasm qilib tanlash”ni belgilang va saqlang. Kartada “Asosiy rasm” holati chiqadi. Kichik tartib raqami oldin, teng raqamda oldin yuklangan surat keladi. Almashtirish uchun yangi suratni yuklab tasdiqlang va asosiy qiling, eski surat kerak bo'lmasa uning tasdig'ini oling. Eski fayl va manba qaydi saqlanadi. Dalil yangilanishi auditga yoziladi; tasdiq olinishi oldingi auditni o'chirmaydi.
-6. **Omborchi — /admin?view=warehouse:** nom/SKU bilan variantni toping. Kirim miqdori va sababini yozing. Fizik qoldiq va rezervni solishtiring. Operator kirim vakolatiga ega emas.
-7. **Operator:** tayyor mahsulot va sotiladigan variantni faol qiling. **Xaridor ko'rinishi:** katalog, mahsulot sahifasi va savatda nom, variant, narx, asosiy rasm va mavjud miqdor mosligini tekshiring. Surat tasdiqlanmasa neytral belgi chiqishi to'g'ri holat.
+1. **Kategoriya admini — /admin/categories:** bo‘lim va “Qaysi bo‘lim ichida?”ni tanlang. Tayyor Brend/O‘lcham/Rang/Material/Hajm/Og‘irlikdan foydalaning yoki xususiyat nomini yozing. Ichki kalit avtomatik. Umumiy yoki har bir variant uchun ma’lumotni va majburiylikni belgilang. Admin Nike/42/qora qiymatlarini yozmaydi. Oddiy saqlashda izoh ixtiyoriy, audit avtomatik.
+2. **Operator — /admin/products → Yangi mahsulot → Kategoriya:** admin tayyorlagan faol bo‘limni tanlang; maydonlar avtomatik ochiladi.
+3. **Asosiy ma’lumotlar:** nom, tavsif, birlik, manba va Brend kabi umumiy qiymatlarni kiriting. “Saqlash va suratlarga o‘tish” qoralamani saqlaydi.
+4. **Suratlar:** JPEG/PNG/WebP (8 MB gacha) yuklang. Manba/foydalanish huquqi dalilini kiriting; faqat mos va ruxsatli suratni tasdiqlang. Asosiy suratni tanlang va tartibni saqlang. Almashtirishda yangi suratni yuklang, tasdiqlab asosiy qiling; eskisining tasdig‘ini oling. Fayllar va tarix qoladi.
+5. **Variantlar va narx:** boshlang‘ich variantni ham to‘ldiring. Noyob SKU, har bir variant uchun rang/o‘lcham va aniq narxni butun so‘mda kiriting. Variant nomi ixtiyoriy; qiymatlardan hosil bo‘ladi. Sotilmaydigan variantni arxivlang. Eski bazadagi asosiy narxga tayanadigan variantni tahrirlashda narxni aniq kiriting.
+6. **Ko‘rib chiqish va saytga joylash:** tavsif, surat, SKU, qiymat va narxni tekshiring. Yetishmayotgan bandlar ko‘rsatiladi. Tayyor bo‘lsa “Saytga joylash”ni bosing.
+7. **Omborchi — /admin?view=warehouse:** aniq SKUga kirim va sababni kiriting. Operator qoldiqni o‘zgartirmaydi. Katalog, variant tanlovi va savatda qiymat/narx/suratni tekshiring. Sotib olish uchun mavjud qoldiq kerak.
 
 Demo yoki huquqi noma'lum suratni tasdiqlamang. Sinovdagi sintetik suratlar haqiqiy mahsulot kontenti emas.
 

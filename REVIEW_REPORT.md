@@ -1,5 +1,10 @@
 # Local Git / PWA / mobile review
 
+## 2026-10-02: kategoriya va mahsulot interfeysi
+
+Joriy foydalanish besh bosqichga moslashtirildi; kategoriya admini maydonlarni, operator mahsulot qiymatlarini kiritadi. Texnik kalit avtomatik, oddiy katalog izohi ixtiyoriy, audit saqlanadi. Eski qiymat/rol/hisoblar saqlangan. Amalga oshirilgan, avtomatik va Edge dalillari hamda qolgan chegaralar: **CATALOG_UX_REPORT.md**. 3+3 yangi/yangilangan, 9 rol va 24 panel testi; brauzerda kategoriya orqali mahsulotdan qadoqlashgacha oqim. Production server/sessiya va tashqi qabul bandlari ochiq qoladi. Quyidagi sanali dalillar tarixiy; yangi qayta-run hisoblanmaydi.
+
+
 ## 2026-10-02 — xususiyat qo'shish 409 xatosi
 
 PROJECT_STATUS.md boshida to'liq dalil. Baseline real Edge click: to'g'ri brend payload saqlandi; katta harfli kalit umumiy 409ni qayta hosil qildi. Oldingi foydalanuvchi payloadi saqlanmagan; uning aynan shu xatoni kiritgani taxmin qilinmaydi. Baza cheklovi UNIQUE(category_id,key,scope), kategoriya ID 4 mavjud va boshlang'ich atributlar bo'sh edi.

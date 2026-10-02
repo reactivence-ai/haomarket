@@ -1,5 +1,10 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## 2026-10-02: kategoriya va mahsulot interfeysi
+
+Joriy foydalanish besh bosqichga moslashtirildi; kategoriya admini maydonlarni, operator mahsulot qiymatlarini kiritadi. Texnik kalit avtomatik, oddiy katalog izohi ixtiyoriy, audit saqlanadi. Eski qiymat/rol/hisoblar saqlangan. Amalga oshirilgan, avtomatik va Edge dalillari hamda qolgan chegaralar: **CATALOG_UX_REPORT.md**. 3+3 yangi/yangilangan, 9 rol va 24 panel testi; brauzerda kategoriya orqali mahsulotdan qadoqlashgacha oqim. Production server/sessiya va tashqi qabul bandlari ochiq qoladi. Quyidagi sanali dalillar tarixiy; yangi qayta-run hisoblanmaydi.
+
+
 ## 2026-10-02 — ustuvor rol va buyurtma oqimi
 
 Joriy taqsimot: mavjud **product_admin = kategoriya administratori**, **operator = mahsulotlar + yangi buyurtmalar**, **warehouse = kirim/yig'ish/qadoqlash/jo'natish/yetkazish/qaytarish**, **superadmin = nazorat va huquqlar**. Quyidagi sanali eski taqsimotlar tarixiy bo'lib, joriy vakolat ko'rsatmasi emas. Yangi hisob/rol/panel yaratilmaydi.

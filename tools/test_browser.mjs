@@ -47,7 +47,18 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--attributes')){
+  if(process.argv.includes('--wizard-layout')){
+    await login('product_admin');await widths('categories-simple','/admin/categories',true);
+    await login('operator');await nav('/admin/products?q=Wizard');
+    const edit=await evaluate("[...document.querySelectorAll('a[href]')].map(e=>e.getAttribute('href')).find(h=>/^\\/admin\\/products\\?edit=\\d+$/.test(h))");
+    assert(edit,'Wizard fixture product missing');
+    for(let step=1;step<=5;step++)await widths('wizard-step-'+step,edit+'&step='+step,true);
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'wizard-layout',layout_checks:results.length,results},null,2));
+  }else if(process.argv.includes('--wizard')){
+    const module=await import('./browser_wizard.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,cdp,until,fixture,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({mode:'wizard',...result},null,2));
+    console.log(JSON.stringify({passed:true,mode:'wizard',output}));
+  }else if(process.argv.includes('--attributes')){
     const module=await import('./browser_attributes.mjs');
     const result=await module.run({login,nav,submit,fill,click,evaluate,until,mark:s=>{stage=s;},baseline:process.argv.includes('--baseline')});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'attributes',...result},null,2));
