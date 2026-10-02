@@ -2,6 +2,22 @@
 
 Joriy yagona holat: [FINAL_STATUS.md](FINAL_STATUS.md).
 
+## 2026-10-02 — kategoriya xususiyati formasi tuzatildi
+
+**Dalil:** Sport oyoq kiyimlari (ID 4) manba nusxasida xususiyatsiz va bog'langan mahsulotsiz edi. Eski kodda brauzerning haqiqiy tugmasi orqali `brend / Brend / text / product / required=1 / choices=''` muvaffaqiyatli saqlandi. `Brend` katta harfli kalit bilan aynan 409 “Xususiyat noto‘g‘ri” qayta hosil qilindi. Oldingi foydalanuvchi POST qiymatlari logda yo'q; foydalanuvchi aynan katta harf yuborgan deb xulosa qilinmaydi. Backend barcha maydon tekshiruvini bitta ValueErrorga yig'gan, umumiy POST handler esa uni forma qiymatlarisiz 409 sahifasiga aylantirgan. Baza UNIQUE(category_id,key,scope) cheklovi to'g'ri; brend uchun to'siq bo'lmagan.
+
+**Tuzatish:** xususiyat yaratish/tahririda maydonma-maydon o'zbekcha xabarlar, takroriy kalit nazorati, bo'sh/format/tur/doira/tanlov/sabab izohlari; oldi-ketidagi kalit bo'sh joylari olinadi. Xato HTTP 422 bilan admin panelining ochiq formasida ko'rsatiladi, qiymatlar va Majburiy belgisi saqlanadi; tranzaksiya rollback bo'ladi. “Kalit: brend”, “Ko'rinadigan nom: Brend” misollari va Nike qiymati operator kartasida kiritilishi tushuntirilgan. Vakolat va faol mahsulot sxemasini himoyalash saqlangan.
+
+**Avtomatik PASS:** `tools/test_attribute_form.py` 3 guruh — brend/variant maydonlar, saqlanish, invalid/duplicate/missing qiymatlar, tahrir rollback, HTML escape, operatorga kategoriya POST rad. `.audit/actions-622918da2176`. Ikki tegishli regressiya PASS: mavjud faol variantni buzadigan schema o'zgarishi rollback va kategoriya/operator vakolati (`.audit/actions-3ad6d7b4d257`, `.audit/actions-2eb6b2e99fd6`). Butun eski suite qayta bajarilmadi.
+
+**Brauzer PASS:** baseline `.audit/action-browser-20261002-151738/browser-1790936313044/result.json`; tuzatish `.audit/action-browser-20261002-152109/browser-1790936586118/result.json`. Haqiqiy Edge tugmalari bilan noto'g'ri kalit endi 422 inline, duplicate qiymat saqlanadi; brend, olcham va rang refreshdan keyin bazada/ro'yxatda bor. Operator yangi mahsulot formasida brend, saqlangach variant formasida olcham/rang ko'rindi; Nike sinov qiymati arxivdagi yangi sinov mahsulotida saqlandi. Test yozuvlari faqat qo'shimcha nusxalarda.
+
+**Joriy server yangilandi:** http://127.0.0.1:59305; DB `.audit/action-browser-20261002-140542/haomarket.db`, launcher jarayon DB yo'lini tasdiqladi. Restartdan avval backup olindi; joriy test DBdagi 26 jadvalning barcha yozuvlari restartdan so'ng teng. Asl DBning 14 jadvali avvalgi fingerprint bilan teng. Sport kategoriyasi, butsa, barcha mahsulot/hisob/parollar saqlangan. Sinov xususiyatlari joriy bazaga avtomatik ko'chirilmagan.
+
+**O'zgargan fayllar:** admin_catalog.py; tools/browser_attributes.mjs; tools/test_attribute_form.py; tools/test_browser.mjs; tools/test_panel_audit.py (schema xatosi uchun yangi inline 422 kutilmasi); PROJECT_STATUS.md, FINAL_STATUS.md, REVIEW_REPORT.md.
+
+**Qolgan:** 59305 sahifasini yangilab, kerak bo'lsa mavjud hisob bilan qayta kiring va haqiqiy kategoriya maydonlarini kiriting. Aynan oldingi foydalanuvchi POST tarkibi noma'lumligi ochiq qayd etildi. Production server/sessiya, haqiqiy kontent/rasm/biznes/tarif, Click provider va PWA install bandlari o'zgarmagan.
+
 2026-10-02: rol/oqim moslashtirildi. product_admin — kategoriya, operator — mahsulot/yangi buyurtma, warehouse — yig'ishdan yetkazishgacha. Joriy server http://127.0.0.1:59305; nusxa `.audit/action-browser-20261002-140542/haomarket.db`. Dalil: ROLE_WORKFLOW_REPORT.md. Quyidagi eski URL/rollar tarixiydir.
 
 Kechki yangilanish: 4282d21 / f6766c8 — TLS SMTP adapteri, email origin tuzatishi, 6 test; Edge yetkazishli to'liq oqim va 85 viewport; yangi original nusxada DB/media/env/settings restore hamda 40 read-only Edge o'lchovi PASS. Originalga yozilmadi. Joriy sinov URLlari, tashqi bloklar va ertangi qadamlar FINAL_STATUS.md da; DEPLOYMENT_READINESS.md production cheklovlarini ochiq ko'rsatadi.

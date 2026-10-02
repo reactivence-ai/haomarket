@@ -164,7 +164,7 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
         cid=self.category();self.login('operator')
         self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(cid),reason='Initial category')[0],303)
         self.login('superadmin')
-        self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='required_later',label='Required later',kind='number',scope='variant',required='1',reason='Would invalidate active variant')[0],409)
+        self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='required_later',label='Required later',kind='number',scope='variant',required='1',reason='Would invalidate active variant')[0],422)
         with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM category_attributes WHERE category_id=?',(cid,)).fetchone()[0],0)
         other=self.category()
         self.assertEqual(self.post(f'/admin/categories/{other}/attributes',key='capacity',label='Capacity',kind='number',scope='variant',required='1',reason='Required in new category')[0],303)

@@ -27,27 +27,44 @@ def attr_fields(db,cid,scope,values):
     return content
 
 
-def attribute_editor(cid,item,token):
-    options=lambda values,current: ''.join(f'<option value="{v}" {"selected" if v==current else ""}>{v}</option>' for v in values)
-    return f'<details><summary>{e(item["label"])} — tahrirlash</summary><form action="/admin/categories/{cid}/attributes" method="post" class="grid gap-3">{token}<input type="hidden" name="id" value="{item["id"]}">{field("key","Kalit",item["key"],required=True)}{field("label","Nomi",item["label"],required=True)}<label>Tur<select name="kind">{options(["text","number","choice"],item["kind"])}</select></label><label>Doira<select name="scope">{options(["product","variant"],item["scope"])}</select></label><label><input type="checkbox" name="required" value="1" {"checked" if item["required"] else ""}>Majburiy</label>{field("choices","Tanlovlar",",".join(json.loads(item["choices"])))}{field("reason","Sabab",required=True)}<button class="btn-secondary">Xususiyatni saqlash</button></form></details>'
+def attribute_editor(cid,item,token,failed=None):
+    values=dict(item) if item else dict(key='',label='',kind='text',scope='product',required=0,choices='[]')
+    values['choices']=','.join(json.loads(values['choices']))
+    errors={}
+    if failed and str(failed['cid'])==str(cid) and failed['values'].get('id','')==str(values.get('id','')):
+        values.update(failed['values']);values['required']=failed['values'].get('required')=='1';errors=failed['errors']
+    def hint(key):return f'<small role="alert" class="text-red-700">{e(errors[key])}</small>' if key in errors else ''
+    def select(key,label,options):
+        current=values[key];extra=f'<option selected value="{e(current)}">{e(current) or "Tanlang"}</option>' if current not in dict(options) else ''
+        return f'<label>{label}<select class="form-input" name="{key}">{extra}'+''.join(f'<option value="{value}" {"selected" if value==current else ""}>{name}</option>' for value,name in options)+'</select></label>'+hint(key)
+    content=f'<form action="/admin/categories/{cid}/attributes" method="post" class="grid gap-3">{token}'
+    if item:content+=f'<input type="hidden" name="id" value="{e(values["id"])}">'
+    content+=hint('_form')+field('key','Kalit',values['key'],required=True)+'<small>Misol: Kalit: brend. Kichik lotin harflari, raqam va _; harf bilan boshlanadi.</small>'+hint('key')
+    content+=field('label','Ko‘rinadigan nom',values['label'],required=True)+'<small>Misol: Ko‘rinadigan nom: Brend. Nike kabi haqiqiy qiymatni operator mahsulot kartasida kiritadi.</small>'+hint('label')
+    content+=select('kind','Tur',[('text','Matn'),('number','Son'),('choice','Tanlov')])+select('scope','Qayerda',[('product','Mahsulot'),('variant','Variant')])
+    content+=f'<label><input type="checkbox" name="required" value="1" {"checked" if values["required"] else ""}>Majburiy</label>'
+    content+=field('choices','Tanlovlar (vergul bilan)',values['choices'])+'<small>Faqat Tanlov turida: masalan, qizil, qora. Matn yoki Son turida bo‘sh qoldiring.</small>'+hint('choices')
+    content+=field('reason','Sabab',values.get('reason',''),required=True)+hint('reason')+f'<button class="btn-secondary">{"Xususiyatni saqlash" if item else "Xususiyat qo‘shish"}</button></form>'
+    return f'<details {"open" if errors else ""}><summary>{e(values["label"])} — tahrirlash</summary>{content}</details>' if item else content
 
 
-def page(h,session,user,path,db_path):
+def page(h,session,user,path,db_path,attribute_error=None):
     params=query(h);token=f'<input type="hidden" name="_token" value="{session["csrf"]}">'
     content='<main class="container-page admin-main">'
     with sqlite3.connect(db_path) as db:
         db.row_factory=sqlite3.Row
         cats=db.execute('SELECT * FROM categories ORDER BY name').fetchall()
         if path=='/admin/categories':
+            if attribute_error:content+='<p role="alert">Xususiyat saqlanmadi. Quyidagi maydonlarni tekshiring; kiritilgan qiymatlar saqlandi.</p>'
             content+='<h1>Kategoriyalar va xususiyatlar</h1><p>Mahsulot va variant xususiyatlari alohida. Ichki kategoriya ota kategoriya maydonlarini meros oladi.</p>'
             for cat in [None]+cats:
                 cid=cat['id'] if cat else '';name=cat['name'] if cat else ''
                 options='<option value="">Asosiy kategoriya</option>'+''.join(f'<option value="{c["id"]}" {"selected" if cat and cat["parent_id"]==c["id"] else ""}>{e(c["name"])}</option>' for c in cats if c['id']!=cid)
-                content+=f'<details class="mt-6"><summary>{e(name or "Yangi kategoriya")}</summary><form action="/admin/categories" method="post" class="grid gap-3">{token}<input type="hidden" name="id" value="{cid}">{field("name","Nomi",name,required=True)}<label>Ota kategoriya<select class="form-input" name="parent_id">{options}</select></label><label>Holat<select name="active" class="form-input"><option value="1">Faol</option><option value="0" {"selected" if cat and not cat["active"] else ""}>Arxiv</option></select></label>{field("reason","Sabab",required=True)}<button class="btn-primary">Saqlash</button></form>'
+                content+=f'<details class="mt-6" {"open" if attribute_error and attribute_error["cid"]==cid else ""}><summary>{e(name or "Yangi kategoriya")}</summary><form action="/admin/categories" method="post" class="grid gap-3">{token}<input type="hidden" name="id" value="{cid}">{field("name","Nomi",name,required=True)}<label>Ota kategoriya<select class="form-input" name="parent_id">{options}</select></label><label>Holat<select name="active" class="form-input"><option value="1">Faol</option><option value="0" {"selected" if cat and not cat["active"] else ""}>Arxiv</option></select></label>{field("reason","Sabab",required=True)}<button class="btn-primary">Saqlash</button></form>'
                 if cat:
-                    content+=''.join(attribute_editor(cid,item,token) for item in db.execute('SELECT * FROM category_attributes WHERE category_id=?',(cid,)))
+                    content+=''.join(attribute_editor(cid,item,token,attribute_error) for item in db.execute('SELECT * FROM category_attributes WHERE category_id=?',(cid,)))
                     content+='<h3>Xususiyatlar</h3><ul>'+''.join(f'<li>{e(f["label"])} ({e(f["key"])}): {e(f["kind"])} / {e(f["scope"])} / {"majburiy" if f["required"] else "ixtiyoriy"}</li>' for f in db.execute('SELECT * FROM category_attributes WHERE category_id=?',(cid,)))+'</ul>'
-                    content+=f'<form action="/admin/categories/{cid}/attributes" method="post" class="grid gap-3">{token}{field("key","Kalit (lotin, raqam, _)",required=True)}{field("label","Ko‘rinadigan nom",required=True)}<label>Tur<select name="kind" class="form-input"><option value="text">Matn</option><option value="number">Son</option><option value="choice">Tanlov</option></select></label><label>Qayerda<select class="form-input" name="scope"><option value="product">Mahsulot</option><option value="variant">Variant</option></select></label><label><input type="checkbox" name="required" value="1">Majburiy</label>{field("choices","Tanlovlar (vergul bilan)")}{field("reason","Sabab",required=True)}<button class="btn-primary">Xususiyat qo‘shish</button></form>'
+                    content+=attribute_editor(cid,None,token,attribute_error)
                 content+='</details>'
         elif path=='/admin/import':
             content+='<h1>Mahsulot importi</h1><p>200 qatorgacha, nol qoldiq va arxiv holatida. Avval tekshiring, keyin tasdiqlang. SKU takrorlanmaydi.</p><p>CSV ustunlari:</p><pre>name,category_id,sku,price,brand,unit,source,description,attributes,variant_attributes</pre>'
@@ -102,10 +119,24 @@ def page(h,session,user,path,db_path):
                     content+=f'</div><form action="/admin/products/{p["id"]}/images" method="post" enctype="multipart/form-data">{token}<label>JPEG / PNG / WebP, 8 MB gacha<input type="file" name="image_file" accept="image/jpeg,image/png,image/webp" required></label>{field("reason","Sabab",required=True)}<button class="btn-primary">Yuklash va oldindan ko‘rish</button></form>'
                 content+='</section>'
         content+='</main>'
-    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session)
+    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session,status=422 if attribute_error else 200)
 
 
 def handle(h,session,user,path,form,db_path,require,audit,sync):
+    match=re.fullmatch(r'/admin/categories/(\d+)/attributes',path)
+    try:return handle_write(h,session,user,path,form,db_path,require,audit,sync)
+    except (ValueError,sqlite3.IntegrityError) as exc:
+        if not match:raise
+        errors=getattr(exc,'errors',{'_form':str(exc)})
+        if isinstance(exc,sqlite3.IntegrityError):errors={'key':'Bu kategoriya va doirada bunday kalit mavjud. Boshqa kalit tanlang yoki mavjud xususiyatni tahrirlang.'}
+        return page(h,session,user,'/admin/categories',db_path,{'cid':int(match[1]),'values':form,'errors':errors})
+
+
+class AttributeErrors(ValueError):
+    def __init__(self,errors):self.errors=errors;super().__init__('Xususiyat maydonlarini tekshiring')
+
+
+def handle_write(h,session,user,path,form,db_path,require,audit,sync):
     reason=form.get('reason','').strip()
     permission='categories.manage' if path.startswith('/admin/categories') else 'products.manage'
     upload=None
@@ -120,7 +151,9 @@ def handle(h,session,user,path,form,db_path,require,audit,sync):
             text=form.get('csv','');rows,errors=commerce.preview_import(db,text)
             session['import_preview']={'rows':rows,'errors':errors,'text':text,'key':secrets.token_urlsafe(24),'expires':time.time()+900}
             return h.redirect('/admin/import')
-        if not 1<=len(reason)<=500:raise ValueError('Sabab majburiy (500 belgigacha)')
+        if not 1<=len(reason)<=500:
+            if re.fullmatch(r'/admin/categories/\d+/attributes',path):raise AttributeErrors({'reason':'Sababni kiriting (1–500 belgi).'})
+            raise ValueError('Sabab majburiy (500 belgigacha)')
         if path=='/admin/categories':
             cid=int(form['id']) if form.get('id','').isdigit() else None
             parent=int(form['parent_id']) if form.get('parent_id','').isdigit() else None
@@ -142,8 +175,16 @@ def handle(h,session,user,path,form,db_path,require,audit,sync):
             return h.redirect('/admin/categories')
         match=re.fullmatch(r'/admin/categories/(\d+)/attributes',path)
         if match:
-            cid=int(match[1]);key=form.get('key','');kind=form.get('kind','');scope=form.get('scope','');label=form.get('label','').strip();choices=[s.strip() for s in form.get('choices','').split(',') if s.strip()]
-            if not db.execute('SELECT 1 FROM categories WHERE id=?',(cid,)).fetchone() or not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',key) or kind not in ('text','number','choice') or scope not in ('product','variant') or not 1<=len(label)<=100 or len(choices)>50 or (kind=='choice' and not choices):raise ValueError('Xususiyat noto‘g‘ri')
+            cid=int(match[1]);key=form.get('key','').strip();kind=form.get('kind','');scope=form.get('scope','');label=form.get('label','').strip();choices=[s.strip() for s in form.get('choices','').split(',') if s.strip()]
+            errors={}
+            if not db.execute('SELECT 1 FROM categories WHERE id=?',(cid,)).fetchone():errors['_form']='Kategoriya topilmadi. Kategoriyalar ro‘yxatini yangilang.'
+            if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',key):errors['key']='Kalitni kichik lotin harfi bilan boshlang; faqat a–z, 0–9 va _ (1–40 belgi). Misol: brend.'
+            if not 1<=len(label)<=100:errors['label']='Ko‘rinadigan nomni kiriting (1–100 belgi). Misol: Brend.'
+            if kind not in ('text','number','choice'):errors['kind']='Turdan Matn, Son yoki Tanlovni tanlang.'
+            if scope not in ('product','variant'):errors['scope']='Qayerda maydonidan Mahsulot yoki Variantni tanlang.'
+            if len(choices)>50 or (kind=='choice' and not choices):errors['choices']='Tanlov uchun 1–50 ta qiymatni vergul bilan ajratib kiriting.'
+            if db.execute('SELECT 1 FROM category_attributes WHERE category_id=? AND key=? AND scope=? AND id!=?',(cid,key,scope,int(form['id']) if form.get('id','').isdigit() else -1)).fetchone():errors['key']='Bu kategoriya va doirada bunday kalit mavjud. Mavjud xususiyatni tahrirlang yoki boshqa kalit kiriting.'
+            if errors:raise AttributeErrors(errors)
             aid=int(form['id']) if form.get('id','').isdigit() else None
             old=db.execute('SELECT * FROM category_attributes WHERE id=? AND category_id=?',(aid,cid)).fetchone() if aid else None
             if aid and not old:raise ValueError('Xususiyat topilmadi')

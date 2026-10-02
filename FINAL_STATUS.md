@@ -1,5 +1,7 @@
 # HAO Market — yagona yakuniy holat
 
+**Eng yangi tuzatish (2026-10-02):** kategoriya xususiyati validatsiyasi endi qiymatlarni saqlaydigan admin formasi ichida aniq o'zbekcha xabar beradi; yalang'och 409 o'rniga inline 422. Brend / variant o'lcham-rang, refresh va operator maydonlari Edge'da tekshirildi; 3 yangi + 2 tegishli avtomatik test PASS. Dalil, sababning aniqlangan chegarasi va o'zgargan fayllar PROJECT_STATUS.md boshida. 59305 joriy server yangilandi; uning 26 jadvali va asl bazaning 14 jadvali saqlangan. Hisob/rol/parol o'zgarmadi.
+
 ## Joriy yangilanish — 2026-10-02
 
 Oldingi rol taqsimoti almashtirildi: mavjud **product_admin kategoriya admini**, **operator mahsulotlar + yangi buyurtmalar**, **omborchi yig'ish/qadoqlash/jo'natish/yetkazish**, **superadmin nazorat/huquqlar**. Yangi hisob/rol/panel yo'q. Joriy dalil va vakolat matritsasi: **ROLE_WORKFLOW_REPORT.md**; pastdagi sanali 2026-09-30 hisobotlari tarixiy.

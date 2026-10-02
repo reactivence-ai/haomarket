@@ -47,7 +47,12 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--migration')){
+  if(process.argv.includes('--attributes')){
+    const module=await import('./browser_attributes.mjs');
+    const result=await module.run({login,nav,submit,fill,click,evaluate,until,mark:s=>{stage=s;},baseline:process.argv.includes('--baseline')});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'attributes',...result},null,2));
+    console.log(JSON.stringify({passed:true,mode:'attributes',output}));
+  }else if(process.argv.includes('--migration')){
     for(const role of ['operator','warehouse']){
       await login(role);
       for(const [label,route] of [['catalog','/katalog'],['orders','/admin?view=operator'],['warehouse','/admin?view=warehouse'],['reports','/admin/reports']]){

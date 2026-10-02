@@ -1,5 +1,11 @@
 # Local Git / PWA / mobile review
 
+## 2026-10-02 — xususiyat qo'shish 409 xatosi
+
+PROJECT_STATUS.md boshida to'liq dalil. Baseline real Edge click: to'g'ri brend payload saqlandi; katta harfli kalit umumiy 409ni qayta hosil qildi. Oldingi foydalanuvchi payloadi saqlanmagan; uning aynan shu xatoni kiritgani taxmin qilinmaydi. Baza cheklovi UNIQUE(category_id,key,scope), kategoriya ID 4 mavjud va boshlang'ich atributlar bo'sh edi.
+
+Yangi inline maydon xabarlari va qiymatlarni saqlash: 3 avtomatik guruh + 2 tegishli regressiya PASS. Edge `tools/test_browser.mjs <fixture> --attributes` buyrug'i orqali haqiqiy submit/refresh: `.audit/action-browser-20261002-152109/browser-1790936586118/result.json`, PASS. brend, olcham/rang, duplicate, operator formasi va Nike qiymati saqlanishi tekshirildi. Asosiy test nusxa serveri 59305 restart qilindi, barcha 26 jadval yozuvi teng; asl 14 jadval fingerprinti teng. Production/sessiya ochiq bandlari saqlanadi.
+
 ## 2026-10-02 — yangi rol va buyurtma oqimi
 
 Amalga oshirilgan va dalillar **ROLE_WORKFLOW_REPORT.md** da: mavjud product_admin kategoriyalar, operator mahsulot/buyurtma, omborchi yig'ishdan yetkazishgacha; yangi hisob/rol yo'q. Yagona status nomlari, tranzaksiyali topshiriq/claim va qadoqlash ro'yxati. Yangi 9 test, moslashtirilgan 24 va 13 regressiya PASS; Edge to'liq oqim/audit/eski sessiya revocation, 85 o'lchov PASS. Nusxadagi butsa va barcha avvalgi mahsulot/user/variantlar teng; asl 14 jadval o'zgarmagan. Joriy URL 59305; tafsilot FINAL_STATUS.md da. Eski sanali rol ko'rsatmalari joriy taqsimot emas. Production/sessiya ochiq bandlari saqlangan.
