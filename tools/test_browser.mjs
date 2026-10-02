@@ -108,10 +108,20 @@ try{
   const deliveryBrowser=await import('./browser_delivery.mjs');
   const shipping=await deliveryBrowser.configure({login,nav,submit,evaluate});
   await login('product_admin');
+  stage='category creation';const categoryName='Acceptance category '+Date.now();
+  await nav('/admin/categories');await submit('form[action="/admin/categories"]',{name:categoryName,reason:'Role acceptance'});
+  stage='category lookup';const categoryId=await evaluate(`document.querySelector('input[name="name"][value="${categoryName}"]').closest('form').querySelector('input[name="id"]').value`);
+  await submit(`form[action="/admin/categories/${categoryId}/attributes"]`,{key:'material',label:'Material',kind:'text',scope:'product',required:true,reason:'Role acceptance'});
+  await nav('/admin/categories');await submit(`form[action="/admin/categories/${categoryId}/attributes"]:not(:has(input[name="id"]))`,{key:'size',label:'Size',kind:'text',scope:'variant',required:true,reason:'Role acceptance'});
+  await login('operator');
+  const operatorCookies=(await cdp('Network.getAllCookies')).cookies;
+  const operatorCsrf=await evaluate("fetch('/sessiya-tokeni').then(r=>r.json()).then(r=>r.csrf)");
   await widths('products','/admin/products?q=UITEST',true);
   stage='create product';await nav('/admin/products?edit=new');
+  await evaluate(`(()=>{const s=document.querySelector('select[name="form_category"]');s.value=${JSON.stringify(categoryId)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await until(()=>evaluate("!!document.querySelector('input[name=\"attr:material\"]')"));
   const label='UITEST Browser '+Date.now();
-  await submit('form[action="/admin/products"]',{name:label,category:'Universal',brand:'Browser Test',unit:'dona',source:'Synthetic supplier',description:'Synthetic browser acceptance item',price:'22500',active:'1',reason:'Browser acceptance'});
+  await submit('form[action="/admin/products"]',{name:label,'attr:material':'Synthetic paper',brand:'Browser Test',unit:'dona',source:'Synthetic supplier',description:'Synthetic browser acceptance item',price:'22500',active:'1',reason:'Browser acceptance'});
   await nav('/admin/products?q='+encodeURIComponent(label));
 
   // Locate only the matching product's edit link; the new-product link has a different query.
@@ -120,7 +130,7 @@ try{
   stage='variant';const forms=await evaluate(`([...document.querySelectorAll('form[action="/admin/products/${pid}/variants"]')].map(f=>f.elements.namedItem('id').value))`);const vid=Number(forms.find(Boolean));
   await evaluate(`document.querySelector('form[action="/admin/products/${pid}/variants"] input[name="id"][value="${vid}"]').closest('details').open=true`);
   const vf=`details:has(input[name="id"][value="${vid}"]) form`;
-  await submit(vf,{sku:'BROWSER-'+pid,label:'Universal pack',price:'22500',active:'1',reason:'Browser variant'});
+  await submit(vf,{sku:'BROWSER-'+pid,label:'Universal pack','attr:size':'Test size',price:'22500',active:'1',reason:'Browser variant'});
   stage='photo preview';await nav(editPath);
   const doc=await cdp('DOM.getDocument');const input=await cdp('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type="file"]'});
   await cdp('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[path.join(root,'assets','products','demo','hao-0001.webp')]});
@@ -142,17 +152,29 @@ try{
   await login('operator');stage='confirm order';await nav('/admin?view=operator&q='+number);
   const action=await evaluate("document.querySelector('.admin-actions').getAttribute('action')");
   await widths('operator','/admin?view=operator&q='+number,true);
-  for(const status of ['confirmed','warehouse']){stage='operator '+status;await nav('/admin?view=operator&q='+number);await submit(`form[action="${action}"]`,{status,note:'Browser acceptance'});}
-  await login('warehouse');for(const status of ['packing','shipped','delivered']){stage='warehouse '+status;await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${action}"]`,{status,note:'Browser acceptance'});}
+  stage='operator handoff';await submit(`form[action="${action}"]`,{status:'warehouse',note:'Browser acceptance'});
+  await login('customer');await nav('/profil');assert(await evaluate("document.body.innerText.includes('Yig‘ilyapti')"));
+  await login('warehouse');await nav('/admin?view=warehouse&q='+number);assert(await evaluate(`document.body.innerText.includes('BROWSER-${pid}')`));
+  await submit('form[action$="/claim"]');
+  for(const [status,statusLabel] of [['packing','Qadoqlandi'],['shipped','Jo‘natildi'],['delivered','Yetkazildi']]){await login('warehouse');stage='warehouse '+status;await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${action}"]`,{status,note:'Browser acceptance'});await login('customer');await nav('/profil');assert(await evaluate(`document.body.innerText.includes(${JSON.stringify(statusLabel)})`));}
   await login('operator');stage='cash collection';await nav(orderPath);await submit('form[action$="/cash"]',{reason:'Synthetic browser cash confirmation'});
   await widths('reports','/admin/reports?q='+encodeURIComponent(label),true);
   await login('warehouse');stage='return';await nav(orderPath);await submit('form[action$="/return"]',{quantity:'1',restock:'1',reason:'Synthetic browser return'});
   await login('operator');stage='cash refund';await nav(orderPath);await submit('form[action$="/refund"]',{reason:'Synthetic browser refund'});
-  await login('customer');stage='customer delivered status';await nav(orderPath);assert(await evaluate("document.body.innerText.includes('delivered')"));
+  await login('customer');stage='customer delivered status';await nav(orderPath);assert(await evaluate("document.body.innerText.includes('Yetkazildi')"));
   stage='cancel second order';await nav(productPath);await fill('[data-cart-add-form]',{variant_id:String(vid),quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));await nav('/rasmiylashtirish');await deliveryBrowser.confirm({submit,click,evaluate,until},shipping,'Browser cancellation test');
   ws.addEventListener('message',e=>{const data=JSON.parse(e.data);if(data.method==='Page.javascriptDialogOpening')cdp('Page.handleJavaScriptDialog',{accept:true});});
-  await submit('form[action$="/bekor-qilish"]');assert(await evaluate("document.body.innerText.includes('cancelled')"));
+  await submit('form[action$="/bekor-qilish"]');assert(await evaluate("document.body.innerText.includes('Bekor qilingan')"));
   await login('superadmin');await widths('settings','/admin/settings');await widths('delivery','/admin/delivery',true);await widths('categories','/admin/categories');await widths('import','/admin/import');await widths('audit','/admin/audit?q=browser-no-match');await widths('users','/admin/users?q=no-such-synthetic-account');
+  stage='audit evidence';await nav('/admin/audit?q='+pid);assert(await evaluate("document.body.innerText.includes('product.create')"));
+  await nav('/admin/audit?q='+action.match(/\d+/)[0]);assert(await evaluate("document.body.innerText.includes('warehouse.handoff')"));
+  stage='revoke existing operator session';await nav('/admin/users');
+  const accountForm=await evaluate(`[...document.querySelectorAll('form[action^="/admin/users/"]')].find(f=>f.elements.role.value==='operator'&&f.closest('section').querySelector('p').textContent.trim()===${JSON.stringify(credentials('operator').email)}).getAttribute('action')`);
+  await submit(`form[action="${accountForm}"]`,{role:'operator',status:'blocked',reason:'Temporary isolated acceptance revocation'});
+  const adminCookies=(await cdp('Network.getAllCookies')).cookies;
+  try{await cdp('Network.clearBrowserCookies');await cdp('Network.setCookies',{cookies:operatorCookies});
+    const denied=await evaluate(`fetch('/admin/products',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({_token:${JSON.stringify(operatorCsrf)},reason:'Revoked session'})}).then(r=>r.status)`);assert.equal(denied,403);
+  }finally{await cdp('Network.clearBrowserCookies');await cdp('Network.setCookies',{cookies:adminCookies});await nav('/admin/users');await submit(`form[action="${accountForm}"]`,{role:'operator',status:'active',reason:'Restore existing account after acceptance'});}
   stage='complete';fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,engine:'Headless Microsoft Edge / CDP',results,product_id:pid,variant_id:vid,order_path:orderPath},null,2));
   console.log(JSON.stringify({passed:true,layout_checks:results.length,output,flow:'product variant receipt catalog cart checkout fulfill cash return refund report',product_id:pid}));
   }

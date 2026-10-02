@@ -1,5 +1,13 @@
 # HAO Market: yagona amalga oshirish rejasi
 
+## 2026-10-02 — ustuvor rol va buyurtma oqimi
+
+Joriy taqsimot: mavjud **product_admin = kategoriya administratori**, **operator = mahsulotlar + yangi buyurtmalar**, **warehouse = kirim/yig'ish/qadoqlash/jo'natish/yetkazish/qaytarish**, **superadmin = nazorat va huquqlar**. Quyidagi sanali eski taqsimotlar tarixiy bo'lib, joriy vakolat ko'rsatmasi emas. Yangi hisob/rol/panel yaratilmaydi.
+
+Amalga oshirilgan: `categories.manage`, operator `products.manage`, kategoriya xususiyati tahriri va avtomatik forma; yangi mahsulotda category_id majburiy; yagona status nomlari; tranzaksiyali warehouse_tasks, mas'ulga olish, yig'ish ro'yxati va audit. Eski confirmed = Yangi, warehouse = Yig‘ilyapti, packing = Qadoqlandi; tarixiy statuslar o'chirilmaydi. Oqim new → warehouse → packing → shipped → delivered. Bekor/qaytarish/to'lov qoidalari alohida saqlanadi.
+
+Avtomatik va brauzer dalillari **ROLE_WORKFLOW_REPORT.md** da. Yagona yakuniy holat **FINAL_STATUS.md**; joriy foydalanish **ADMIN_QUICK_GUIDE.md** va **PRODUCT_ADMIN_GUIDE.md** da. Production server/sessiya, haqiqiy mahsulot/rasm/biznes/tarif, Click provider va PWA OS install bandlari ochiq qoladi.
+
 ## ec2d7b1 dan keyingi yakun — 2026-09-30
 
 Yagona vazifalar matritsasi va tashqi bog'liqliklar **FINAL_STATUS.md** da. Mahsulotlarni mavjud adminlar boshqaradi; seller onboarding keyingi bosqich. Bajarilgan panellar qayta yaratilmagan, yangi hisob yoki rol qo'shilmagan.
@@ -77,8 +85,8 @@ Holatlar: rejalashtirilgan / bajarilmoqda / amalga oshirilgan / tekshirilgan / b
 | Rol | Mavjud panel | Server yozuv vakolati |
 |---|---|---|
 | superadmin | /admin/users, /admin/audit, /admin/categories, /admin/settings va barcha ichki bo'limlar | users.manage, audit.read va boshqa mavjud vakolatlar; oxirgi faol superadmin himoyalangan |
-| product_admin | /admin/products, /admin/import, /admin/reports | products.manage; /admin/products[/id], /variants, /images[/id], /admin/import/preview va /confirm |
-| operator | /admin?view=operator, /buyurtma/number, /admin/reports | orders.manage; /admin/orders/id/status, /cash, /admin/returns/id/refund va /admin/payments/id/refund |
+| product_admin | /admin/categories, /admin/reports | categories.manage; kategoriya/ichki kategoriya/xususiyat tahriri va arxiv |
+| operator | /admin/products, /admin/import, /admin?view=operator, /buyurtma/number, /admin/reports | products.manage + orders.manage; mahsulot/media/SKU/import, omborga yuborish, ruxsatli bekor, cash/refund qaydi; ombor statuslari va stok yo'q |
 | warehouse | /admin?view=warehouse, /buyurtma/number, /admin/reports | warehouse.manage; /admin/variants/id/stock, /admin/items/id/return, statusning faqat tegishli keyingi bosqichlari |
 | customer | katalog, mahsulot, sevimlilar, savat, checkout, profil/o'z buyurtmasi | login, egalik va CSRF; admin yozuvlariga 403 |
 | seller | eski tarixni faqat o'qish | /seller/products* yozuvlari 403; yangi kabinet rivojlantirilmaydi |

@@ -4,6 +4,7 @@ import sqlite3
 import secrets
 import time
 import commerce
+import delivery
 from urllib.parse import parse_qs, urlparse, urlencode
 
 
@@ -30,6 +31,8 @@ def workflow(handler, session, user, db_path, actions, labels):
     with sqlite3.connect(db_path) as db:
         db.row_factory=sqlite3.Row
         where=' WHERE (number LIKE ? OR customer_name LIKE ?)';args=['%'+q+'%']*2
+        if user['role']=='warehouse':
+            where+=' AND EXISTS(SELECT 1 FROM warehouse_tasks t WHERE t.order_id=orders.id AND (t.assigned_to IS NULL OR t.assigned_to=?))';args.append(user['id'])
         if status in labels:where+=' AND status=?';args.append(status)
         elif warehouse:where+=" AND status IN ('warehouse','packing','shipped')"
         count=db.execute('SELECT COUNT(*) FROM orders'+where,args).fetchone()[0]
@@ -40,11 +43,15 @@ def workflow(handler, session, user, db_path, actions, labels):
         for order in orders:
             payment=db.execute('SELECT status FROM payments WHERE order_id=? ORDER BY id DESC LIMIT 1',(order['id'],)).fetchone()
             permitted=actions(user['role'],order['status'])
+            task=db.execute('SELECT assigned_to FROM warehouse_tasks WHERE order_id=?',(order['id'],)).fetchone()
             form='<p class="admin-muted">Bu bosqichda amal yo‘q</p>'
             if permitted:
-                choices=''.join(f'<option value="{value}">{labels[value]}</option>' for value in permitted)
+                choices=''.join(f'<option value="{value}">{"Omborga yuborish" if value=="warehouse" else labels[value]}</option>' for value in permitted)
                 form=f'<form class="admin-actions" action="/admin/orders/{order["id"]}/status" method="post">{token}<label>Keyingi holat<select class="form-input" name="status">{choices}</select></label><label>Izoh<input class="form-input" name="note" maxlength="500"></label><button class="btn-primary">Yangilash</button></form>'
             content+=f'<article class="admin-card"><h2><a href="/buyurtma/{html.escape(order["number"],quote=True)}">#{html.escape(order["number"])}</a></h2><p>{html.escape(order["customer_name"])}</p><dl><dt>Summa</dt><dd>{order["total"]//100:,} so‘m</dd><dt>Yetkazish</dt><dd>{labels.get(order["status"],html.escape(order["status"]))}</dd><dt>To‘lov</dt><dd>{html.escape(payment[0] if payment else "pending")}</dd></dl>{form}</article>'
+            content+=packing_list(db,order)+delivery.order_summary(order)
+            if warehouse and order['status']=='warehouse' and task and task[0] is None:
+                content+=f'<form class="admin-card" method="post" action="/admin/orders/{order["id"]}/claim">{token}<button class="btn-primary">Yig‘ishni boshlash / o‘zimga olish</button></form>'
         if not orders:content+='<p class="admin-empty">Tanlangan filtrda buyurtma yo‘q.</p>'
         content+='</div>'+pager
         if warehouse:
@@ -68,3 +75,17 @@ def workflow(handler, session, user, db_path, actions, labels):
             content+='</div>'
         content+='</main>'
     return handler.send_html(handler.admin_shell(title,content,user,session),session)
+
+
+def packing_list(db,order):
+    """Snapshot SKU/quantity with currently approved image, never a demo claim."""
+    task=db.execute('SELECT t.*,u.name FROM warehouse_tasks t LEFT JOIN users u ON u.id=t.assigned_to WHERE t.order_id=?',(order['id'],)).fetchone()
+    owner=html.escape(task['name']) if task and task['name'] else 'Ombor navbati: hali biriktirilmagan'
+    content=f'<section class="admin-card"><h3>Yig‘ish va qadoqlash ro‘yxati</h3><p>{owner}</p>'
+    for item in db.execute('SELECT * FROM order_items WHERE order_id=? ORDER BY id',(order['id'],)):
+        photo=db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 1',(item['product_id'],)).fetchone()
+        image=html.escape(photo[0] if photo else '/assets/photo-pending.svg',quote=True)
+        sku=html.escape(item['sku'] or 'LEGACY-'+str(item['variant_id']))
+        variant=html.escape(item['variant_label'] or (str(item['size'])+' / '+str(item['color'])))
+        content+=f'<p><img src="{image}" alt="Mahsulot rasmi" width="64" height="64" style="width:64px;height:64px;object-fit:contain"> <b>{html.escape(item["product_name"])}</b> · SKU: {sku} · {variant} · <strong>{item["quantity"]} dona</strong></p>'
+    return content+'</section>'

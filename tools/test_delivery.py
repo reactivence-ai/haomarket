@@ -42,7 +42,7 @@ class DeliveryTests(ExistingFixture,ClickTests):
         self.assertEqual(self.post('/admin/delivery/method',id=str(self.method),revision='1',region_id=str(self.area),name='Changed method',fee='25000',eta='TEST 5 days',reason='Synthetic tariff change')[0],303)
         self.login('operator');page=self.request('/buyurtma/'+number)[1]
         self.assertIn('TEST Courier',page);self.assertIn('15,000',page);self.assertNotIn('Changed method',page)
-        self.assertEqual(self.post(f'/admin/orders/{oid}/status',status='confirmed')[0],303)
+        self.assertEqual(self.post(f'/admin/orders/{oid}/status',status='warehouse')[0],303)
         with database(self.app.DB) as db:self.assertEqual(row,db.execute('SELECT total,items_total,delivery_fee,address_text,delivery_snapshot FROM orders WHERE id=?',(oid,)).fetchone())
 
     def test_shipping_02_changed_tariff_and_cart_requote(self):

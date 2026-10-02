@@ -1,5 +1,7 @@
 # Admin amallari auditi — 2026-09-30, baseline 39efcf3
 
+**2026-10-02 joriy vakolat/test dalili: ROLE_WORKFLOW_REPORT.md.** product_admin endi kategoriya admini, mahsulotlar operatorga o'tdi. Yangi status oqimi va 9 + 24 + 13 avtomatik test, Edge 85 o'lchov PASS. Quyidagi eski rollar matritsasi tarixiy; joriy ruxsat uchun ishlatmang.
+
 > Tarixiy dalil. Joriy yagona holat FINAL_STATUS.md da; eski ishga tushirish yoki ochiq-band ko‘rsatmalari o‘rniga MIGRATION_RUNBOOK.md va IMPLEMENTATION_PLAN.md dan foydalaning.
 
 ec2d7b1 dan keyin D oqimi yetkazish bilan qayta o'tdi: `.audit/action-browser-20260930-175730/browser-1790773341062/result.json`, 85 viewport o'lchovi. Product/variant/receipt/catalog/cart/checkout/operator/warehouse/cash/return/refund/cancel va mavjud admin sahifalari PASS. Asl nusxada mavjud operator/warehouse read-only login/sahifalar 40 o'lchov PASS (`.audit/migration-20260930-180506-8a79/browser-1790773543600/result.json`); vaqtinchalik parol faqat login nusxasida. Pastdagi A/B/C/P dalillari o'zgarmagan testlarning tarixiy natijasidir.

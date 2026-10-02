@@ -1,16 +1,16 @@
-# Mahsulot kiritish va import: qisqa yo'riqnoma
+# Operator: mahsulot kiritish va import
 
-Sinov kirish: http://127.0.0.1:50631/kirish?next=/admin. Mavjud ADMIN_LOGIN.txt dagi tegishli hisobdan foydalaning. Namuna va mashqlar faqat test bazasi uchun. Haqiqiy mahsulot ma'lumotlari va surat huquqini mahsulot egasi tasdiqlaydi.
+Joriy sinov kirish: http://127.0.0.1:59305/kirish?next=/admin. `.audit/action-browser-20261002-140542/ADMIN_LOGIN.txt` dagi mavjud tegishli hisobdan foydalaning. `product_admin` — kategoriya admini; mahsulotlarni `operator` kiritadi. Namuna va mashqlar faqat test bazasi uchun. Haqiqiy mahsulot ma'lumotlari va surat huquqini mahsulot egasi tasdiqlaydi.
 
 ## Bir mahsulotni kiritish
 
-1. **Superadmin — /admin/categories:** faol kategoriya va kerak bo'lsa ota kategoriyani yarating. Xususiyatning kaliti, nomi, turi (matn/son/tanlov), product yoki variant doirasi, majburiyligini belgilang. Variantga xos o'lcham kabi qiymatlarni variant doirasida saqlang. Mahsulot administratori kategoriya sxemasini o'zgartirmaydi.
-2. **Mahsulot administratori — /admin/products:** yangi mahsulotni ochib kategoriyani tanlang. Nom, tavsif, brend, birlik, manba/yetkazib beruvchi, narx va kategoriya xususiyatlarini kiriting. Tayyor bo'lmaguncha arxivda saqlang.
+1. **Kategoriya admini (`product_admin`) yoki superadmin — /admin/categories:** kategoriya/ichki kategoriya yarating yoki tahrirlang. Xususiyatning kaliti, nomi, turi (matn/son/tanlov), product yoki variant doirasi, majburiyligini belgilang. Xususiyat ostidagi tahrirlash formasidan foydalaning. Arxivlash bog'langan mahsulotlarni o'chirmaydi. Operator bu sxemani o'zgartirmaydi.
+2. **Operator — /admin/products:** yangi mahsulotni ochib faol kategoriyani tanlang; maydonlar avtomatik yuklanadi. Nom, tavsif, brend, birlik, manba/yetkazib beruvchi, narx va kategoriya xususiyatlarini kiriting. Yangi mahsulotda erkin kategoriya matni qabul qilinmaydi; eski yozuvlar saqlanadi. Tayyor bo'lmaguncha arxivda saqlang.
 3. **Variantlar / SKU:** takrorlanmaydigan SKU, tushunarli variant nomi va majburiy xususiyatlarni to'ldiring. Narx butun so'mda; bo'sh variant narxi asosiy narxni oladi. Boshlang'ich variantni ham tekshiring: majburiy atributlari to'ldirilmaguncha arxivda qolishi mumkin. Sotilmaydigan variantni arxivlang.
 4. **Suratlar:** JPEG/PNG/WebP (8 MB gacha) yuklang. Yuklash avtomatik tasdiqlamaydi. Moslik va foydalanish huquqi daliliga manba yoki hujjat havolasi/raqamini kiriting. Surat aynan mahsulotga mos va foydalanishga ruxsatli bo'lgandagina katakni belgilang. Sababni yozib saqlang.
 5. **Asosiy/tartib/almashtirish:** kerakli tasdiqlangan suratda “Asosiy rasm qilib tanlash”ni belgilang va saqlang. Kartada “Asosiy rasm” holati chiqadi. Kichik tartib raqami oldin, teng raqamda oldin yuklangan surat keladi. Almashtirish uchun yangi suratni yuklab tasdiqlang va asosiy qiling, eski surat kerak bo'lmasa uning tasdig'ini oling. Eski fayl va manba qaydi saqlanadi. Dalil yangilanishi auditga yoziladi; tasdiq olinishi oldingi auditni o'chirmaydi.
-6. **Ombor administratori — /admin?view=warehouse:** nom/SKU bilan variantni toping. Kirim miqdori va sababini yozing. Fizik qoldiq va rezervni solishtiring. Mahsulot administratori kirim vakolatiga ega emas.
-7. **Mahsulot administratori:** tayyor mahsulot va sotiladigan variantni faol qiling. **Xaridor ko'rinishi:** katalog, mahsulot sahifasi va savatda nom, variant, narx, asosiy rasm va mavjud miqdor mosligini tekshiring. Surat tasdiqlanmasa neytral belgi chiqishi to'g'ri holat.
+6. **Omborchi — /admin?view=warehouse:** nom/SKU bilan variantni toping. Kirim miqdori va sababini yozing. Fizik qoldiq va rezervni solishtiring. Operator kirim vakolatiga ega emas.
+7. **Operator:** tayyor mahsulot va sotiladigan variantni faol qiling. **Xaridor ko'rinishi:** katalog, mahsulot sahifasi va savatda nom, variant, narx, asosiy rasm va mavjud miqdor mosligini tekshiring. Surat tasdiqlanmasa neytral belgi chiqishi to'g'ri holat.
 
 Demo yoki huquqi noma'lum suratni tasdiqlamang. Sinovdagi sintetik suratlar haqiqiy mahsulot kontenti emas.
 

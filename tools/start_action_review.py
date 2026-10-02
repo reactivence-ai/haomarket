@@ -1,5 +1,6 @@
 """Clone the existing review DB/accounts for action testing, without creating users."""
 import contextlib
+import argparse
 import json
 import os
 from pathlib import Path
@@ -17,14 +18,17 @@ SOURCE=ROOT/'.audit/manual-20260930-144940-597a'
 
 
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--source',default=str(SOURCE));args=parser.parse_args()
+    source=Path(args.source).resolve()
+    if not source.is_relative_to(ROOT/'.audit'):raise ValueError('Only an existing isolated fixture is allowed')
     fixture=ROOT/'.audit'/('action-browser-'+time.strftime('%Y%m%d-%H%M%S'));fixture.mkdir()
-    with contextlib.closing(sqlite3.connect((SOURCE/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as src,contextlib.closing(sqlite3.connect(fixture/'haomarket.db')) as dst:src.backup(dst)
+    with contextlib.closing(sqlite3.connect((source/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as src,contextlib.closing(sqlite3.connect(fixture/'haomarket.db')) as dst:src.backup(dst)
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     base='http://127.0.0.1:'+str(port)
-    old=json.loads((SOURCE/'run.json').read_text())
+    old=json.loads((source/'run.json').read_text())
     for name in ('LOGIN.txt','ADMIN_LOGIN.txt'):
-        (fixture/name).write_text((SOURCE/name).read_text(encoding='utf-8').replace(old['base'],base),encoding='utf-8')
-    shutil.copy2(SOURCE/'original-fingerprint.json',fixture/'original-fingerprint.json')
+        (fixture/name).write_text((source/name).read_text(encoding='utf-8').replace(old['base'],base),encoding='utf-8')
+    shutil.copy2(source/'original-fingerprint.json',fixture/'original-fingerprint.json')
     env=os.environ.copy();env.update(HAO_DB_PATH=str(fixture/'haomarket.db'),HAO_ENV_FILE=str(fixture/'absent.env'),HAO_PORT=str(port),HAO_BASE_URL=base,HAO_APP_SECRET=secrets.token_hex(32),HAO_SEED_DEMO='0',HAO_MAIL_MODE='disabled',HAO_PAYMENT_MODE='disabled',HAO_CLICK_ENABLED='0',HAO_COOKIE_SECURE='0')
     with (fixture/'server.log').open('wb') as log:process=subprocess.Popen([sys.executable,'-B',str(ROOT/'server.py')],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
     meta={**old,'base':base,'pid':process.pid,'fixture':str(fixture)};(fixture/'run.json').write_text(json.dumps(meta))

@@ -50,18 +50,19 @@ COOKIE_SECURE = os.environ.get("HAO_COOKIE_SECURE", "0") == "1"
 # Internal staff roles. Public registration never accepts a submitted role.
 ROLE_PERMISSIONS = {
     "customer": frozenset(), "seller": frozenset(),
-    "product_admin": frozenset({"products.manage", "reports.read"}),
-    "operator": frozenset({"orders.read", "orders.manage", "reports.read"}),
+    "product_admin": frozenset({"categories.manage", "reports.read"}),
+    "operator": frozenset({"products.manage", "orders.read", "orders.manage", "reports.read"}),
     "warehouse": frozenset({"orders.read", "warehouse.manage", "reports.read"}),
-    "superadmin": frozenset({"users.manage", "audit.read", "products.manage", "orders.read", "orders.manage", "warehouse.manage", "reports.read"}),
+    "superadmin": frozenset({"categories.manage", "users.manage", "audit.read", "products.manage", "orders.read", "orders.manage", "warehouse.manage", "reports.read"}),
 }
 STAFF_ROLES = ("superadmin", "product_admin", "operator", "warehouse")
-ORDER_TRANSITIONS = {"new":{"confirmed","cancelled"}, "confirmed":{"warehouse","cancelled"}, "warehouse":{"packing","cancelled"}, "packing":{"shipped"}, "shipped":{"delivered"}, "delivered":set(), "cancelled":set()}
-STATUS_LABELS = {"new":"Yangi", "confirmed":"Tasdiqlangan", "warehouse":"Omborda", "packing":"Qadoqlanmoqda", "shipped":"Jo‘natilgan", "delivered":"Yetkazilgan", "cancelled":"Bekor qilingan"}
+ORDER_TRANSITIONS = {"new":{"warehouse","cancelled"}, "confirmed":{"warehouse","cancelled"}, "warehouse":{"packing","cancelled"}, "packing":{"shipped"}, "shipped":{"delivered"}, "delivered":set(), "cancelled":set()}
+# Legacy confirmed remains readable as new; existing history is never rewritten.
+STATUS_LABELS = {"new":"Yangi", "confirmed":"Yangi", "warehouse":"Yig‘ilyapti", "packing":"Qadoqlandi", "shipped":"Jo‘natildi", "delivered":"Yetkazildi", "cancelled":"Bekor qilingan"}
 
 
 def allowed_order_actions(role, status):
-    permitted = {"packing", "shipped", "delivered"} if role == "warehouse" else set(STATUS_LABELS) if role in ("operator","superadmin") else set()
+    permitted = {"packing", "shipped", "delivered"} if role == "warehouse" else {"warehouse","cancelled"} if role == "operator" else set(STATUS_LABELS) if role == "superadmin" else set()
     return sorted(ORDER_TRANSITIONS.get(status, set()) & permitted, key=lambda item: list(STATUS_LABELS).index(item))
 
 
@@ -204,6 +205,17 @@ def change_order_status(db, order, status, actor_id, note=""):
         raise ValueError("Statuslar ketma-ketligi noto‘g‘ri")
     items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
     now = int(time.time())
+    if status == 'warehouse':
+        db.execute('INSERT INTO warehouse_tasks(order_id,assigned_by,created_at,updated_at) VALUES(?,?,?,?)',(order['id'],actor_id,now,now))
+        record_audit(db,actor_id,'warehouse.handoff','order',order['id'],None,{'queue':'warehouse','assigned_to':None},note or 'Omborga yuborish')
+    if status in ('packing','shipped','delivered'):
+        task=db.execute('SELECT assigned_to FROM warehouse_tasks WHERE order_id=?',(order['id'],)).fetchone()
+        if not task:raise ValueError('Ombor topshirig‘i topilmadi')
+        actor=db.execute('SELECT role FROM users WHERE id=?',(actor_id,)).fetchone()
+        if task[0] is not None and task[0]!=actor_id and (not actor or actor[0]!='superadmin'):
+            raise PermissionError('Buyurtma boshqa omborchiga biriktirilgan')
+        db.execute('UPDATE warehouse_tasks SET assigned_to=COALESCE(assigned_to,?),updated_at=? WHERE order_id=?',(actor_id,now,order['id']))
+        if task[0] is None:record_audit(db,actor_id,'warehouse.claim','order',order['id'],{'assigned_to':None},{'assigned_to':actor_id},note or 'Yig‘ish va qadoqlash')
     for item in items:
         quantity = item["quantity"]
         if status in ("cancelled", "shipped"):
@@ -647,7 +659,7 @@ class Handler(SimpleHTTPRequestHandler):
             db.row_factory = sqlite3.Row
             orders = db.execute("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC LIMIT 20", (user["id"],)).fetchall()
             addresses = db.execute("SELECT * FROM addresses WHERE user_id=? ORDER BY is_default DESC,id DESC", (user["id"],)).fetchall()
-        labels = {"new":"Yangi", "confirmed":"Tasdiqlandi", "warehouse":"Omborga yuborildi", "packing":"Qadoqlanmoqda", "shipped":"Jo‘natildi", "delivered":"Yetkazildi", "cancelled":"Bekor qilindi"}
+        labels = STATUS_LABELS
         order_rows = "".join(f'<a href="/buyurtma/{html.escape(o["number"])}" class="flex flex-col justify-between gap-3 border-t border-stone-100 py-5 sm:flex-row"><span><b>#{html.escape(o["number"])}</b><small class="ml-3 text-stone-400">{time.strftime("%d.%m.%Y",time.localtime(o["created_at"]))}</small></span><span class="flex gap-4"><span class="rounded-full bg-lime-100 px-3 py-1 text-xs font-bold">{labels.get(o["status"],o["status"])}</span><b>{o["total"]//100:,} so‘m</b></span></a>' for o in orders) or '<div class="py-10 text-center text-stone-500">Hali buyurtma bermagansiz.</div>'
         orders_html = f'<section id="buyurtmalar" class="scroll-mt-28 rounded-[2rem] border border-stone-200 bg-white p-7 sm:p-8"><p class="eyebrow">Xaridlar tarixi</p><h2 class="text-2xl font-black">Buyurtmalarim</h2><div class="mt-5">{order_rows}</div></section>'
         address_parts = []
@@ -831,7 +843,7 @@ class Handler(SimpleHTTPRequestHandler):
             user = self.current_user(session)
             if not user:
                 return self.redirect("/kirish?next=" + parsed.path)
-            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"users.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read", "/admin/settings":"users.manage", "/admin/delivery":"users.manage"}[parsed.path]
+            permission = {"/admin/products":"products.manage", "/admin/users":"users.manage", "/admin/audit":"audit.read", "/admin/categories":"categories.manage", "/admin/import":"products.manage", "/admin/reports":"reports.read", "/admin/settings":"users.manage", "/admin/delivery":"users.manage"}[parsed.path]
             if not has_permission(user, permission):
                 return self.send_error(403, "Bu bo'lim uchun vakolat yo'q")
             return self.serve_staff_page(session, user, parsed.path)
@@ -961,11 +973,13 @@ class Handler(SimpleHTTPRequestHandler):
             order = db.execute("SELECT * FROM orders WHERE number=?", (order_id,)).fetchone()
             if not order or (not has_permission(user, "orders.read") and order["user_id"] != user["id"]):
                 return self.send_error(404, "Buyurtma topilmadi")
+            if user['role']=='warehouse' and not db.execute('SELECT 1 FROM warehouse_tasks WHERE order_id=? AND (assigned_to IS NULL OR assigned_to=?)',(order['id'],user['id'])).fetchone():
+                return self.send_error(404, "Buyurtma topilmadi")
             items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
             history = db.execute("SELECT * FROM order_status_history WHERE order_id=? ORDER BY created_at DESC", (order["id"],)).fetchall()
             payment = db.execute("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC LIMIT 1", (order["id"],)).fetchone()
         item_html = "".join(f'<div class="flex justify-between border-t border-stone-100 py-4"><span><b>{html.escape(i["product_name"])}</b><small class="block text-stone-500">{html.escape(i['variant_label'] or ((i['size'] or '')+' / '+(i['color'] or '')))} · {i["quantity"]} dona</small></span><b>{i["unit_price"]*i["quantity"]//100:,} so‘m</b></div>' for i in items)
-        history_html = "".join(f'<div class="border-l-2 border-lime-400 py-2 pl-5"><b>{html.escape(h["new_status"])}</b><p class="text-xs text-stone-500">{time.strftime("%d.%m.%Y %H:%M",time.localtime(h["created_at"]))}</p></div>' for h in history)
+        history_html = "".join(f'<div class="border-l-2 border-lime-400 py-2 pl-5"><b>{html.escape(STATUS_LABELS.get(h["new_status"],h["new_status"]))}</b><p class="text-xs text-stone-500">{time.strftime("%d.%m.%Y %H:%M",time.localtime(h["created_at"]))}</p></div>' for h in history)
         payment_test = ""
         if payment and payment["status"] == "pending" and os.environ.get("HAO_PAYMENT_MODE") == "test":
             payment_test = f'<form action="/tolov/{html.escape(order["number"])}/tasdiqlash" method="post" class="mt-4"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary w-full">Test to‘lovni tasdiqlash</button></form>'
@@ -992,6 +1006,9 @@ class Handler(SimpleHTTPRequestHandler):
             controls+='<h2>To‘lov tarixi</h2>'
             for event in db.execute('SELECT pe.* FROM payment_events pe JOIN payments p ON p.id=pe.payment_id WHERE p.order_id=? ORDER BY pe.id',(order['id'],)):
                 controls+=f'<p>{html.escape(event["new_status"])} · {event["amount"]//100:,} so‘m · {time.strftime("%Y-%m-%d %H:%M",time.localtime(event["created_at"]))}</p>'
+        if has_permission(user,'orders.read'):
+                from admin_workflow import packing_list
+                controls=packing_list(db,order)+controls
         content=content.replace('</main>',delivery.order_summary(order)+controls+'</main>')
         if has_permission(user,'orders.read'):
             content=content.replace('class="container-page py-14"','class="container-page admin-main"')
@@ -1005,7 +1022,7 @@ class Handler(SimpleHTTPRequestHandler):
         if user["role"] == "seller":
             return self.serve_seller(session, user)
         if user["role"] == "product_admin":
-            return self.redirect("/admin/products")
+            return self.redirect("/admin/categories")
         view = parse_qs(urlparse(self.path).query).get("view", [""])[-1]
         if user["role"] == "superadmin" and view not in ("operator", "warehouse"):
             return self.serve_staff_page(session, user, "/admin")
@@ -1016,7 +1033,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.staff_page=True
         path=urlparse(self.path).path
         current=admin_query(self).get("view", "")
-        links=[("/admin/delivery","Yetkazish","users.manage"),("/admin/settings","Tizim matnlari","users.manage"),("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","users.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
+        links=[("/admin/delivery","Yetkazish","users.manage"),("/admin/settings","Tizim matnlari","users.manage"),("/admin/reports","Hisobotlar","reports.read"),("/admin/categories","Kategoriyalar","categories.manage"),("/admin/products","Mahsulotlar","products.manage"),("/admin/users","Hisoblar","users.manage"),("/admin/audit","Amallar tarixi","audit.read"),("/admin?view=operator","Buyurtmalar","orders.manage"),("/admin?view=warehouse","Ombor","warehouse.manage")]
         nav=''.join(f'<a href="{url}" {"aria-current=page" if (url==path or url.endswith("="+current) and current) else ""}>{label}</a>' for url,label,permission in links if has_permission(user,permission))
         header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{html.escape(user["role"])}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
         page=self.page_shell(title,content)
@@ -1129,6 +1146,7 @@ class Handler(SimpleHTTPRequestHandler):
             values = {k:form.get(k, before[k] if before else "").strip() for k in fields[:4]}
             reason = form.get("reason", "").strip()
             cid=int(form['category_id']) if form.get('category_id','').isdigit() else (before['category_id'] if before else None)
+            if not before and not cid:raise ValueError('Admin tayyorlagan faol kategoriyani tanlang')
             cat=db.execute('SELECT * FROM categories WHERE id=? AND active=1',(cid,)).fetchone() if cid else None
             if cid and not cat:raise ValueError('Faol kategoriya topilmadi')
             if cat:values['category']=cat['name']
@@ -1357,12 +1375,23 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/seller/products"):
             return self.send_error(403, "Mahsulotlarni administrator boshqaradi")
         order_status_match = re.fullmatch(r"/admin/orders/(\d+)/status", path)
+        claim_match = re.fullmatch(r"/admin/orders/(\d+)/claim",path)
+        if claim_match:
+            user=self.current_user(session)
+            if not has_permission(user,'warehouse.manage'):return self.send_error(403,'Ruxsat yo‘q')
+            with sqlite3.connect(DB) as db:
+                db.row_factory=sqlite3.Row;db.execute('BEGIN IMMEDIATE');require_permission(db,user,'warehouse.manage')
+                task=db.execute("SELECT t.* FROM warehouse_tasks t JOIN orders o ON o.id=t.order_id WHERE t.order_id=? AND o.status='warehouse'",(int(claim_match[1]),)).fetchone()
+                if not task or task['assigned_to'] is not None:return self.send_error(409,'Topshiriq band yoki bosqich o‘zgargan')
+                db.execute('UPDATE warehouse_tasks SET assigned_to=?,updated_at=? WHERE order_id=?',(user['id'],int(time.time()),task['order_id']))
+                record_audit(db,user['id'],'warehouse.claim','order',task['order_id'],{'assigned_to':None},{'assigned_to':user['id']},'Yig‘ishni boshlash')
+            return self.redirect('/admin?view=warehouse')
         if order_status_match:
             user = self.current_user(session)
             if not (has_permission(user, "orders.manage") or has_permission(user, "warehouse.manage")):
                 return self.send_error(403, "Ruxsat yo‘q")
-            allowed = {"operator": {"confirmed", "warehouse", "packing", "shipped", "delivered", "cancelled"}, "warehouse": {"packing", "shipped", "delivered"}}
-            allowed["superadmin"] = allowed["operator"]
+            allowed = {"operator": {"warehouse", "cancelled"}, "warehouse": {"packing", "shipped", "delivered"}}
+            allowed["superadmin"] = allowed["operator"] | allowed['warehouse']
             status = form.get("status", "")
             if status not in allowed[user["role"]]:
                 return self.send_error(422, "Bu holatni tanlashga ruxsat yo‘q")
@@ -1370,7 +1399,7 @@ class Handler(SimpleHTTPRequestHandler):
             with sqlite3.connect(DB) as db:
                 db.row_factory = sqlite3.Row
                 db.execute("BEGIN IMMEDIATE")
-                require_permission(db, user, "warehouse.manage" if user["role"] == "warehouse" else "orders.manage")
+                require_permission(db, user, "warehouse.manage" if status in ('packing','shipped','delivered') else "orders.manage")
                 order = db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
                 if not order:
                     return self.send_error(404, "Buyurtma topilmadi")

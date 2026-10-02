@@ -15,12 +15,12 @@ from test_p0 import database
 
 class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
     def test_audit_01_all_write_permissions_and_navigation(self):
-        endpoints=[('/admin/categories',{'superadmin'}),('/admin/categories/99999/attributes',{'superadmin'}),('/admin/settings',{'superadmin'}),
+        endpoints=[('/admin/categories',{'superadmin','product_admin'}),('/admin/categories/99999/attributes',{'superadmin','product_admin'}),('/admin/settings',{'superadmin'}),
           ('/admin/users',{'superadmin'}),(f'/admin/users/{self.accounts["operator"][0]}',{'superadmin'}),
-          ('/admin/import/confirm',{'superadmin','product_admin'}),
-          ('/admin/products',{'superadmin','product_admin'}),('/admin/import/preview',{'superadmin','product_admin'}),
-          (f'/admin/products/{self.pid}/variants',{'superadmin','product_admin'}),
-          (f'/admin/products/{self.pid}/images/999999',{'superadmin','product_admin'}),
+          ('/admin/import/confirm',{'superadmin','operator'}),
+          ('/admin/products',{'superadmin','operator'}),('/admin/import/preview',{'superadmin','operator'}),
+          (f'/admin/products/{self.pid}/variants',{'superadmin','operator'}),
+          (f'/admin/products/{self.pid}/images/999999',{'superadmin','operator'}),
           (f'/admin/variants/{self.variant}/stock',{'superadmin','warehouse'}),
           ('/admin/items/999999/return',{'superadmin','warehouse'}),
           ('/admin/orders/999999/cash',{'superadmin','operator'}),
@@ -34,10 +34,10 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
                 page=self.request('/admin?view=warehouse')[1]
                 self.assertFalse('/stock"' in page)
                 self.assertTrue('Buyurtmalar' in page)
-        self.login('product_admin');self.assertEqual(self.post(f'/admin/products/{self.pid}',_token='bad',reason='CSRF')[0],403)
+        self.login('operator');self.assertEqual(self.post(f'/admin/products/{self.pid}',_token='bad',reason='CSRF')[0],403)
 
     def test_audit_02_gallery_evidence_order_replay_and_revocation(self):
-        self.login('product_admin');out=io.BytesIO();Image.new('RGB',(20,20),'blue').save(out,'PNG')
+        self.login('operator');out=io.BytesIO();Image.new('RGB',(20,20),'blue').save(out,'PNG')
         for _ in range(2):self.assertEqual(self.image_upload(out.getvalue())[0],303)
         with database(self.app.DB) as db:photos=db.execute('SELECT id,path FROM product_images WHERE product_id=? ORDER BY id',(self.pid,)).fetchall()
         route=f'/admin/products/{self.pid}/images/{photos[1][0]}'
@@ -50,26 +50,25 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
         self.login();self.add()
         for page in ('/katalog?q=P1',f'/mahsulot/test-{self.pid}','/savat'):
             self.assertTrue(photos[1][1] in self.request(page)[1])
-        self.login('product_admin');self.assertEqual(self.post(route,position='0',confirmed='0',reason='Revoke')[0],303)
+        self.login('operator');self.assertEqual(self.post(route,position='0',confirmed='0',reason='Revoke')[0],303)
         self.assertFalse(photos[1][1] in self.request(f'/mahsulot/test-{self.pid}')[1])
         self.assertEqual(self.post(route,position='-1',reason='Invalid')[0],409)
 
     def test_audit_03_category_rename_inheritance_and_archive(self):
-        cid=self.category();self.login('product_admin')
+        cid=self.category();self.login('operator')
         self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(cid),reason='Assign category')[0],303)
         self.login('superadmin');name='Renamed '+uuid.uuid4().hex[:8]
         self.assertEqual(self.post('/admin/categories',id=str(cid),name=name,reason='Rename')[0],303)
         self.assertTrue(name in self.request(f'/mahsulot/test-{self.pid}')[1])
-        self.login('product_admin');self.assertEqual(self.post(f'/admin/products/{self.pid}',active='0',reason='Archive')[0],303)
+        self.login('operator');self.assertEqual(self.post(f'/admin/products/{self.pid}',active='0',reason='Archive')[0],303)
         self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],404)
         self.assertEqual(self.post(f'/admin/products/{self.pid}',active='1',reason='Restore')[0],303)
         self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],200)
 
     def test_audit_04_status_retry_cash_return_and_report_sql(self):
         oid,number=self.checkout(3);self.login('operator')
-        for state in ('confirmed','warehouse','packing','shipped','delivered'):
-            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
-            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],409)
+        self.fulfill(oid, retry=True)
+        self.login('operator')
         self.app.RATE_LIMIT.clear();key=uuid.uuid4().hex
         for _ in range(2):self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=key,reason='Test cash receipt')[0],303)
         self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=uuid.uuid4().hex,reason='Duplicate with new key')[0],409)
@@ -149,7 +148,7 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
 
     def test_audit_10_unicode_import_and_migration_preserves_rows(self):
         import csv
-        cid=self.category();self.login('product_admin')
+        cid=self.category();self.login('operator')
         text=io.StringIO();writer=csv.writer(text)
         writer.writerow(['name','category_id','sku','price','brand','unit','source','description','attributes','variant_attributes'])
         for i in range(8):writer.writerow(['Unicode item',cid,'UNICODE-'+str(i),'1000','Test','dona','','\u0414'*4000,'{}','{}'])
@@ -162,14 +161,14 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
             for table,rows in before.items():self.assertTrue(rows==db.execute('SELECT * FROM "'+table+'" ORDER BY rowid').fetchall(),'Migration changed existing table '+table)
 
     def test_audit_11_schema_change_cannot_break_live_variants(self):
-        cid=self.category();self.login('product_admin')
+        cid=self.category();self.login('operator')
         self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(cid),reason='Initial category')[0],303)
         self.login('superadmin')
         self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='required_later',label='Required later',kind='number',scope='variant',required='1',reason='Would invalidate active variant')[0],409)
         with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM category_attributes WHERE category_id=?',(cid,)).fetchone()[0],0)
         other=self.category()
         self.assertEqual(self.post(f'/admin/categories/{other}/attributes',key='capacity',label='Capacity',kind='number',scope='variant',required='1',reason='Required in new category')[0],303)
-        self.login('product_admin')
+        self.login('operator')
         self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(other),reason='Would invalidate category switch')[0],409)
         with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT category_id FROM catalog_products WHERE id=?',(self.pid,)).fetchone()[0],cid)
 

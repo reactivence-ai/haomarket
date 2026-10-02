@@ -11,6 +11,14 @@ from test_p0 import database
 
 
 class CommerceTests(AdminTests):
+    def fulfill(self,oid,retry=False):
+        self.login('operator')
+        for state in ('warehouse','packing','shipped','delivered'):
+            self.app.RATE_LIMIT.clear()
+            if state=='packing':self.login('warehouse')
+            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+            if retry:self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],409)
+
     def category(self):
         self.login('superadmin')
         name='Category '+uuid.uuid4().hex[:8]
@@ -21,7 +29,7 @@ class CommerceTests(AdminTests):
         cid=self.category()
         self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='capacity',label='Capacity',kind='number',scope='product',required='1',reason='Required attribute')[0],303)
         self.assertEqual(self.post('/admin/categories',id=str(cid),parent_id=str(cid),name='Cycle',reason='Cycle')[0],409)
-        self.login('product_admin')
+        self.login('operator')
         self.assertEqual(self.request('/admin/categories')[0],403)
         self.assertEqual(self.post('/admin/categories',name='Forbidden',reason='Denied')[0],403)
         data=dict(name='Universal electronic device',category_id=str(cid),brand='Example',unit='dona',price='12000',reason='Product test')
@@ -34,7 +42,7 @@ class CommerceTests(AdminTests):
         self.assertTrue('256' in self.request(f'/mahsulot/test-{p[0]}')[1])
 
     def test_commerce_02_variant_price_snapshot_and_archive(self):
-        self.login('product_admin');sku='SKU-'+uuid.uuid4().hex[:10]
+        self.login('operator');sku='SKU-'+uuid.uuid4().hex[:10]
         data=dict(id=str(self.variant),sku=sku,label='256 GB / Wi-Fi',price='180000',active='1',reason='Variant price')
         self.assertEqual(self.post(f'/admin/products/{self.pid}/variants',**data)[0],303)
         oid,number=self.checkout(2)
@@ -42,7 +50,7 @@ class CommerceTests(AdminTests):
             self.assertEqual(db.execute('SELECT total FROM orders WHERE id=?',(oid,)).fetchone()[0],36000000)
             snapshot=db.execute('SELECT sku,variant_label,unit_price FROM order_items WHERE order_id=?',(oid,)).fetchone()
             self.assertEqual(snapshot,(sku,'256 GB / Wi-Fi',18000000))
-        self.login('product_admin');data.update(price='200000',label='Renamed',active='0')
+        self.login('operator');data.update(price='200000',label='Renamed',active='0')
         self.assertEqual(self.post(f'/admin/products/{self.pid}/variants',**data)[0],303)
         with database(self.app.DB) as db:self.assertEqual(snapshot,db.execute('SELECT sku,variant_label,unit_price FROM order_items WHERE order_id=?',(oid,)).fetchone())
         self.login()
@@ -57,7 +65,7 @@ class CommerceTests(AdminTests):
         from PIL import Image
         out=io.BytesIO();Image.new('RGB',(32,32),'green').save(out,format='PNG')
         self.login('customer');self.assertEqual(self.image_upload(out.getvalue())[0],403)
-        self.login('product_admin');self.assertEqual(self.image_upload(b'not an image')[0],409)
+        self.login('operator');self.assertEqual(self.image_upload(b'not an image')[0],409)
         self.assertEqual(self.image_upload(out.getvalue(),'../../escape.php')[0],303)
         with database(self.app.DB) as db:photo=db.execute('SELECT id,path,confirmed FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
         self.assertEqual(photo[2],0);self.assertTrue(photo[1].startswith('/assets/products/uploads/'));self.assertTrue(photo[1].endswith('.webp'))
@@ -67,7 +75,7 @@ class CommerceTests(AdminTests):
         self.assertTrue(photo[1] in self.request('/katalog?q=P1')[1])
 
     def test_commerce_04_import_preview_atomic_and_replay(self):
-        cid=self.category();self.login('product_admin')
+        cid=self.category();self.login('operator')
         columns=['name','category_id','sku','price','brand','unit','source','description','attributes','variant_attributes']
         sku='IMPORT-'+uuid.uuid4().hex[:8]
         text=io.StringIO();writer=csv.writer(text);writer.writerow(columns);writer.writerow(['Imported product',cid,sku,'45000','Brand','dona','Supplier','Description','{}','{}'])
@@ -98,8 +106,8 @@ class CommerceTests(AdminTests):
     def test_commerce_06_return_replay_quantity_and_history(self):
         oid,number=self.checkout(2)
         self.login('operator')
-        for state in ('confirmed','warehouse','packing','shipped','delivered'):
-            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+        self.fulfill(oid)
+        self.login('operator')
         with database(self.app.DB) as db:item=db.execute('SELECT id FROM order_items WHERE order_id=?',(oid,)).fetchone()[0]
         data=dict(quantity='1',restock='1',reason='Customer return',key=uuid.uuid4().hex)
         self.assertEqual(self.post(f'/admin/items/{item}/return',**data)[0],403)
@@ -117,7 +125,7 @@ class CommerceTests(AdminTests):
         from PIL import Image
         import time
         import admin_reports
-        cid=self.category();self.login('product_admin')
+        cid=self.category();self.login('operator')
         name='End to end '+uuid.uuid4().hex[:8];sku='E2E-'+uuid.uuid4().hex[:8]
         self.assertEqual(self.post('/admin/products',name=name,category_id=str(cid),brand='Test Brand',unit='dona',price='22500',active='1',reason='Full flow')[0],303)
         with database(self.app.DB) as db:self.pid=db.execute('SELECT id FROM catalog_products WHERE name=?',(name,)).fetchone()[0]
@@ -134,8 +142,8 @@ class CommerceTests(AdminTests):
         self.assertTrue(photo[1] in self.request('/sevimlilar')[1])
         oid,number=self.checkout(2);self.login('operator')
         self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=uuid.uuid4().hex,reason='Too early')[0],409)
-        for state in ('confirmed','warehouse','packing','shipped','delivered'):
-            self.assertEqual(self.post(f'/admin/orders/{oid}/status',status=state)[0],303)
+        self.fulfill(oid)
+        self.login('operator')
         cashkey=uuid.uuid4().hex
         for _ in range(2):self.assertEqual(self.post(f'/admin/orders/{oid}/cash',key=cashkey,reason='Cash received')[0],303)
         self.login();self.assertTrue('paid' in self.request('/buyurtma/'+number)[1])
@@ -170,7 +178,7 @@ class CommerceTests(AdminTests):
     def test_commerce_08_category_filters_and_editorial_settings(self):
         cid=self.category()
         self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='type',label='Type',kind='choice',scope='product',choices='Tablet,Phone',reason='Filter test')[0],303)
-        self.login('product_admin')
+        self.login('operator')
         self.assertEqual(self.post(f'/admin/products/{self.pid}',category_id=str(cid),**{'attr:type':'Tablet'},reason='Category assignment')[0],303)
         self.assertTrue('P1 Test Product' in self.request(f'/katalog?category_id={cid}&attr:type=Tablet')[1])
         self.assertTrue('P1 Test Product' not in self.request(f'/katalog?category_id={cid}&attr:type=Phone')[1])
@@ -196,7 +204,7 @@ class CommerceTests(AdminTests):
     def test_commerce_09_required_variant_stays_unavailable_until_valid(self):
         cid=self.category()
         self.assertEqual(self.post(f'/admin/categories/{cid}/attributes',key='capacity',label='Capacity',kind='number',scope='variant',required='1',reason='Required variant')[0],303)
-        self.login('product_admin')
+        self.login('operator')
         name='Required variant '+uuid.uuid4().hex[:8]
         self.assertEqual(self.post('/admin/products',name=name,category_id=str(cid),price='1000',active='1',reason='Required variant product')[0],303)
         with database(self.app.DB) as db:

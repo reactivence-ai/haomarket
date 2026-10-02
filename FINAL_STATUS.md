@@ -1,5 +1,19 @@
 # HAO Market — yagona yakuniy holat
 
+## Joriy yangilanish — 2026-10-02
+
+Oldingi rol taqsimoti almashtirildi: mavjud **product_admin kategoriya admini**, **operator mahsulotlar + yangi buyurtmalar**, **omborchi yig'ish/qadoqlash/jo'natish/yetkazish**, **superadmin nazorat/huquqlar**. Yangi hisob/rol/panel yo'q. Joriy dalil va vakolat matritsasi: **ROLE_WORKFLOW_REPORT.md**; pastdagi sanali 2026-09-30 hisobotlari tarixiy.
+
+**Amalga oshirilgan:** yangi category_id talabi va avtomatik xususiyat formasi, xususiyat tahriri, operator mahsulot/media/import vakolati, yagona **Yangi → Yig‘ilyapti → Qadoqlandi → Jo‘natildi → Yetkazildi** oqimi, tranzaksiyali ombor topshirig'i/mas'uli va yig'ish ro'yxati. Eski confirmed/warehouse/packing yozuvlari saqlanib yangi nomlarga moslangan; to'lov holati alohida.
+
+**Avtomatik:** yangi 9/9 rol/oqim testi, moslashtirilgan 24/24 admin/commerce/Click va 13/13 delivery/Click PASS. **Brauzer:** to'liq yangi rol oqimi, xaridor statuslari, audit va eski operator sessiyasi 403; 85 viewport o'lchovi PASS. Aniq dalil/chegaralar ROLE_WORKFLOW_REPORT.md da. Har bir mumkin bo'lgan kombinatsiya brauzerda bosildi deb belgilanmaydi.
+
+**Saqlangan:** butsa va manbadagi barcha 47 mahsulot/91 variant/11 hisob, parollar va rollar yakunda teng. Asl bazaning 14 jadvali o'zgarmagan. Yozuvli testlar yangi nusxada.
+
+**Joriy qabul URL:** http://127.0.0.1:59305/kirish?next=/admin — `.audit/action-browser-20261002-140542/haomarket.db`; lokal login shu papkada. Eski URLlar tarixiy sinov muhitlari. Qabul: kategoriya admini `/admin/categories` → operator `/admin/products` → omborchi kirim → xaridor checkout → operator Omborga yuborish → omborchi yig'ish/qadoqlash/jo'natish/yetkazish → xaridor profil → superadmin audit.
+
+**Ochiq bandlar saqlandi:** production server/sessiya, haqiqiy kontent/rasm/biznes/tarif, Click provider va PWA install. Quyidagi tashqi ma'lumot ro'yxati amal qiladi; ushbu bosqich production qabulini anglatmaydi.
+
 2026-09-30, kechki yakun. Boshlang'ich HEAD **ec2d7b1**, yetkazish baseline **5c9e84c**. Yangi lokal commitlar: **4282d21** (TLS mail va qabul vositalari), **f6766c8** (Windows media ZIP tiklash yo'li). Keyingi hujjat/brauzer-harness commiti `git log -1` da. Ushbu fayl joriy holat uchun asosiy manba; boshqa hisobotlardagi sanali bo'limlar tarixiy dalildir. Loyiha haqiqiy ommaviy ishga tushirishga hali qabul qilinmagan.
 
 ## Yagona vazifalar matritsasi

@@ -12,6 +12,9 @@ from pathlib import Path
 
 
 def migrate(db):
+    db.execute('CREATE TABLE IF NOT EXISTS warehouse_tasks(order_id INTEGER PRIMARY KEY REFERENCES orders(id),assigned_by INTEGER REFERENCES users(id),assigned_to INTEGER REFERENCES users(id),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)')
+    # Historical handoffs gain one queue record, with no invented employee or time.
+    db.execute("INSERT OR IGNORE INTO warehouse_tasks(order_id,created_at,updated_at) SELECT id,updated_at,updated_at FROM orders WHERE status IN ('warehouse','packing','shipped','delivered')")
     additions={
         'catalog_products':{'category_id':'INTEGER','brand':"TEXT NOT NULL DEFAULT ''",'unit':"TEXT NOT NULL DEFAULT 'dona'",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},
         'product_variants':{'sku':'TEXT','price':'INTEGER','active':'INTEGER NOT NULL DEFAULT 1','label':"TEXT NOT NULL DEFAULT ''",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},

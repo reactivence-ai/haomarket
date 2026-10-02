@@ -24,21 +24,19 @@ Server sxemani mavjud ma'lumotlarni o'chirmasdan tayyorlaydi. Demo mahsulot/foyd
 ## Testlar
 
 ```powershell
-python -B tools/test_p0.py
-python -B tools/test_p1.py
-python -B tools/test_release.py
-python -B tools/test_admin.py
-python -B tools/test_commerce.py
-python -B tools/test_click.py
+python -B tools/test_role_workflow.py
+python -B tools/test_panel_audit.py
+python -B tools/test_delivery.py
+python -B tools/test_mailer.py
 ```
 
-P0 sun'iy bazani, P1/release asl bazaning .audit ichidagi vaqtinchalik nusxasini ishlatadi. Shaxsiy yozuvlar konsolga chiqarilmaydi; test foydalanuvchilar faqat nusxada yaratiladi. Node mavjud bo'lsa service-worker testini `node tools/test_sw.mjs` bilan ham bajarish mumkin.
+Yuqoridagi joriy qabul to'plamlari mavjud fixture hisoblarini nusxalaydi; yangi hisob yaratmaydi. Eski P0/P1/release/admin to'plamlari oldingi shartnomalar uchun tarixiy harness bo'lib, ushbu yangi rol qabuli sifatida ishlatilmaydi. Node mavjud bo'lsa service-worker testini `node tools/test_sw.mjs` bilan ham bajarish mumkin.
 
 ## Ichki admin panelini sinash
 
 Mavjud fixture va hisoblarni qayta ishlating; yuqoridagi restart launcher yangi hisob yaratmaydi. `/kirish?next=/admin` dan rolingiz bilan kiring. Mavjud `start_manual_review.py --staff` faqat alohida yangi test muhitini ataylab yaratish uchun; kundalik qayta ishga tushirishda ishlatilmaydi.
 
-`/admin/users` — superadmin hisob/rol/status boshqaruvi; `/admin/products` — mahsulot administratori; `/admin/audit` — superadmin amallar tarixi. Superadmin bosh sahifasidan buyurtma va omborning mavjud panellari ochiladi. Mahsulot qoldig'i alohida ombor vakolatidir; mahsulot arxivlanadi, tarixi o'chirilmaydi. Seller yozish amallari yopilgan, mustaqil sotuvchi rivojlantirish keyinga qoldirilgan.
+`/admin/categories` — mavjud product_admin kategoriya administratori; `/admin/products` va yangi buyurtmalar — operator; omborchi qoldiq va topshirilgan buyurtmani yig'ish/qadoqlash/jo'natish/yetkazishni boshqaradi. `/admin/users` va `/admin/audit` — superadmin nazorati. Yangi taqsimot va sinov URLi ROLE_WORKFLOW_REPORT.md da; eski sanali hisobotlar tarixiy. Mahsulot arxivlanadi, tarixi o'chirilmaydi. Seller onboarding keyinga qoldirilgan.
 
 Reja: `IMPLEMENTATION_PLAN.md`. Hozirgi migratsiya va admin sinovlari faqat nusxalarda o'tkazilgan. Oddiy `python server.py` esa HAO_DB_PATH berilmasa asl bazada setup_db migratsiyasini bajaradi; ushbu bosqichni sinash uchun yuqoridagi launcher ishlatiladi.
 

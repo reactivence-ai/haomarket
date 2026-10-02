@@ -1,5 +1,9 @@
 # Local Git / PWA / mobile review
 
+## 2026-10-02 — yangi rol va buyurtma oqimi
+
+Amalga oshirilgan va dalillar **ROLE_WORKFLOW_REPORT.md** da: mavjud product_admin kategoriyalar, operator mahsulot/buyurtma, omborchi yig'ishdan yetkazishgacha; yangi hisob/rol yo'q. Yagona status nomlari, tranzaksiyali topshiriq/claim va qadoqlash ro'yxati. Yangi 9 test, moslashtirilgan 24 va 13 regressiya PASS; Edge to'liq oqim/audit/eski sessiya revocation, 85 o'lchov PASS. Nusxadagi butsa va barcha avvalgi mahsulot/user/variantlar teng; asl 14 jadval o'zgarmagan. Joriy URL 59305; tafsilot FINAL_STATUS.md da. Eski sanali rol ko'rsatmalari joriy taqsimot emas. Production/sessiya ochiq bandlari saqlangan.
+
 ## Eng yangi: ec2d7b1 dan keyingi yakuniy qabul
 
 2026-09-30. Boshlang'ich Git toza edi. Amaldagi yakuniy holat/vazifalar/tashqi bloklar/serverlar va ertangi qadamlar **FINAL_STATUS.md** da; eski bo'limlar tarixiy.
