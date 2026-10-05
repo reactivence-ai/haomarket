@@ -3,6 +3,30 @@ import html
 import commerce
 e=lambda x:html.escape(str(x),quote=True)
 
+def icon(name):
+    paths={'catalog':'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+           'favorite':'M12 20S3 14 3 8a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z',
+           'profile':'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 8 0 0 1 16 0v2',
+           'cart':'M2 3h3l3 12h11l3-9H6 M10 20h.01 M18 20h.01'}
+    return f'<svg class="menu-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{paths[name]}"/></svg>'
+
+
+def gallery(paths,name,featured=False):
+    if not paths:return '<div class="image-pending"><img src="/assets/photo-pending.svg" alt=""><p>Rasm tayyorlanmoqda</p></div>'
+    slides=''.join(f'<figure data-slide {"hidden" if i else ""}><img src="{e(path)}" alt="{e(name)} — surat {i+1}" loading="{ "eager" if i==0 else "lazy"}"></figure>' for i,path in enumerate(paths))
+    thumbs=''.join(f'<button type="button" data-thumb aria-label="{i+1}-surat" aria-pressed="{str(i==0).lower()}"><img src="{e(path)}" alt="" loading="lazy"></button>' for i,path in enumerate(paths))
+    controls='<button type="button" data-prev aria-label="Oldingi surat">←</button><span data-position aria-live="polite"></span><button type="button" data-next aria-label="Keyingi surat">→</button>'
+    if featured:controls+='<button type="button" data-play>Slaydni boshlash</button>'
+    else:controls+='<button type="button" data-zoom>Kattalashtirish</button>'
+    return f'<section class="media-gallery {"featured-gallery" if featured else ""}" data-gallery tabindex="0" aria-label="{e(name)} suratlari">{slides}<div class="gallery-controls">{controls}</div><div class="gallery-thumbs">{thumbs}</div><dialog><button type="button" data-close>Yopish</button><img alt="{e(name)} kattalashtirilgan"></dialog></section>'
+
+
+def featured(db):
+    row=db.execute('SELECT p.* FROM catalog_products p WHERE active=1 AND EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND confirmed=1) ORDER BY p.id DESC LIMIT 1').fetchone()
+    if not row:return ''
+    images=[r[0] for r in db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 6',(row['id'],))]
+    return '<section class="home-feature"><div><p class="eyebrow">Katalogdan tanlov</p><h2>'+e(row['name'])+'</h2><a class="btn-secondary" href="/mahsulot/'+e(row['slug'])+'-'+str(row['id'])+'">Mahsulotni ko‘rish</a></div>'+gallery(images,row['name'],True)+'</section>'
+
 
 def card(p,variants,favorite_action,csrf,rating,count):
     options='<option value="" selected disabled>Variantni tanlang</option>'

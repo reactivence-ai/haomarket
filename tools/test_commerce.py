@@ -39,7 +39,8 @@ class CommerceTests(AdminTests):
         with database(self.app.DB) as db:
             p=db.execute("SELECT id,attributes_json FROM catalog_products WHERE name=?",(data['name'],)).fetchone()
             self.assertEqual(json.loads(p[1]),{'capacity':'256'})
-        self.assertTrue('256' in self.request(f'/mahsulot/test-{p[0]}')[1])
+        self.assertEqual(self.request(f'/mahsulot/test-{p[0]}')[0],404)
+        self.assertTrue('256' in self.request(f'/admin/products?edit={p[0]}')[1])
 
     def test_commerce_02_variant_price_snapshot_and_archive(self):
         self.login('operator');sku='SKU-'+uuid.uuid4().hex[:10]
@@ -135,6 +136,8 @@ class CommerceTests(AdminTests):
         self.assertEqual(self.image_upload(image.getvalue())[0],303)
         with database(self.app.DB) as db:photo=db.execute('SELECT id,path FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
         self.assertEqual(self.post(f'/admin/products/{self.pid}/images/{photo[0]}',position='0',confirmed='1',evidence='Synthetic image created by test; matches test fixture',reason='Test image approved')[0],303)
+        with database(self.app.DB) as db:revision=db.execute('SELECT revision FROM catalog_products WHERE id=?',(self.pid,)).fetchone()[0]
+        self.assertEqual(self.post(f'/admin/products/{self.pid}',unified='1',revision=str(revision),category_id=str(cid),name=name,unit='dona',description='Synthetic workflow product',mxik_status='unverified',trade_state='allowed',trade_evidence='Synthetic fixture only',intent='publish')[0],200)
         self.login('warehouse')
         self.assertEqual(self.post(f'/admin/variants/{self.variant}/stock',kind='receipt',quantity='3',expected_stock='0',key=uuid.uuid4().hex,reason='First receipt')[0],303)
         self.assertTrue(photo[1] in self.request('/katalog?q=End')[1])

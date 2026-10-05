@@ -198,7 +198,7 @@ def sync_inventory(db, product_id):
     db.execute("INSERT INTO inventory(product_id,stock,updated_at) VALUES(?,(SELECT COALESCE(SUM(stock),0) FROM product_variants WHERE product_id=?),?) ON CONFLICT(product_id) DO UPDATE SET stock=excluded.stock,updated_at=excluded.updated_at", (product_id, product_id, int(time.time())))
 
 
-def change_order_status(db, order, status, actor_id, note=""):
+def change_order_status(db, order, status, actor_id, note="", warehouse_id=None):
     if status in ('packing','shipped','delivered') and db.execute("SELECT 1 FROM payments WHERE order_id=? AND provider='click' AND status!='paid'",(order['id'],)).fetchone():
         raise ValueError('Click to‘lovi tasdiqlanmagan')
     if status not in ORDER_TRANSITIONS.get(order["status"], set()):
@@ -206,13 +206,18 @@ def change_order_status(db, order, status, actor_id, note=""):
     items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
     now = int(time.time())
     if status == 'warehouse':
-        db.execute('INSERT INTO warehouse_tasks(order_id,assigned_by,created_at,updated_at) VALUES(?,?,?,?)',(order['id'],actor_id,now,now))
-        record_audit(db,actor_id,'warehouse.handoff','order',order['id'],None,{'queue':'warehouse','assigned_to':None},note or 'Omborga yuborish')
+        if warehouse_id is None:
+            staff=db.execute("SELECT id FROM users WHERE role='warehouse' AND status='active' ORDER BY id").fetchall()
+            if len(staff)!=1:raise ValueError('Masul omborchini tanlang.')
+            warehouse_id=staff[0][0]
+        if not db.execute("SELECT 1 FROM users WHERE id=? AND role='warehouse' AND status='active'",(warehouse_id,)).fetchone():raise ValueError('Faol omborchi topilmadi.')
+        db.execute('INSERT INTO warehouse_tasks(order_id,assigned_by,assigned_to,created_at,updated_at) VALUES(?,?,?,?,?)',(order['id'],actor_id,warehouse_id,now,now))
+        record_audit(db,actor_id,'warehouse.handoff','order',order['id'],None,{'queue':'warehouse','assigned_to':warehouse_id},note or 'Omborga yuborish')
     if status in ('packing','shipped','delivered'):
         task=db.execute('SELECT assigned_to FROM warehouse_tasks WHERE order_id=?',(order['id'],)).fetchone()
         if not task:raise ValueError('Ombor topshirig‘i topilmadi')
         actor=db.execute('SELECT role FROM users WHERE id=?',(actor_id,)).fetchone()
-        if task[0] is not None and task[0]!=actor_id and (not actor or actor[0]!='superadmin'):
+        if task[0]!=actor_id and (not actor or actor[0]!='superadmin'):
             raise PermissionError('Buyurtma boshqa omborchiga biriktirilgan')
         db.execute('UPDATE warehouse_tasks SET assigned_to=COALESCE(assigned_to,?),updated_at=? WHERE order_id=?',(actor_id,now,order['id']))
         if task[0] is None:record_audit(db,actor_id,'warehouse.claim','order',order['id'],{'assigned_to':None},{'assigned_to':actor_id},note or 'Yig‘ish va qadoqlash')
@@ -580,7 +585,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/rasmiylashtirish":
             return self.checkout_page(session)
         if path in ("/", "/index.html"):
-            return self.send_html(self.page_shell("HAO Market", self.catalog_markup(session)), session)
+            return self.send_html(self.page_shell("HAO Market", self.home_markup(session)), session)
         file = PAGES[path]
         if path == "/profil":
             profile_files = {"customer": "profil2.html", "operator": "profil3.html", "warehouse": "profil4.html"}
@@ -766,7 +771,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"marketplace.css", "admin-catalog.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -850,8 +855,8 @@ class Handler(SimpleHTTPRequestHandler):
             if not has_permission(user, permission):
                 return self.send_error(403, "Bu bo'lim uchun vakolat yo'q")
             return self.serve_staff_page(session, user, parsed.path)
-        if parsed.path in ('/shartlar','/maxfiylik','/qaytarish'):
-            key={'/shartlar':'terms','/maxfiylik':'privacy','/qaytarish':'returns'}[parsed.path]
+        if parsed.path in ('/shartlar','/maxfiylik','/qaytarish','/sotuvchi','/kafolat'):
+            key={'/shartlar':'terms','/maxfiylik':'privacy','/qaytarish':'returns','/sotuvchi':'seller_details','/kafolat':'warranty'}[parsed.path]
             text=admin_settings.public_text(DB,key)
             if not text:return self.send_error(404)
             return self.send_html(self.page_shell(admin_settings.FIELDS[key],'<main class="container-page py-12"><h1>'+admin_settings.FIELDS[key]+'</h1><div class="policy-text">'+text+'</div></main>'),session)
@@ -923,12 +928,20 @@ class Handler(SimpleHTTPRequestHandler):
         body = self.prepare_page(content, session).encode("utf-8")
         self.send_response(status); self.send_cookie(); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(body))); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
 
+    def home_markup(self, session):
+        with sqlite3.connect(DB) as db:
+            db.row_factory=sqlite3.Row
+            featured=storefront.featured(db)
+        catalog=self.catalog_markup(session)
+        intro='<div class="home-intro"><p class="eyebrow">HAO MARKET</p><h1>Kerakli mahsulot, aniq tanlov.</h1></div>'+featured
+        return re.sub(r'<div class="catalog-hero\b.*?</div>',lambda _:intro,catalog,count=1,flags=re.S)
+
     def page_shell(self, title, content):
-        policy_links=''.join(f'<a href="{url}">{admin_settings.FIELDS[key]}</a>' for url,key in (('/shartlar','terms'),('/maxfiylik','privacy'),('/qaytarish','returns')) if admin_settings.public_text(DB,key))
+        policy_links=''.join(f'<a href="{url}">{admin_settings.FIELDS[key]}</a>' for url,key in (('/shartlar','terms'),('/maxfiylik','privacy'),('/qaytarish','returns'),('/sotuvchi','seller_details'),('/kafolat','warranty')) if admin_settings.public_text(DB,key))
         catalog_page = urlparse(self.path).path in ("/", "/index.html", "/katalog")
-        nav_class = "market-nav market-nav--catalog" if catalog_page else "market-nav"
-        header_search = "" if catalog_page else '<form action="/katalog" class="market-search" role="search"><input name="q" aria-label="Mahsulot qidirish" placeholder="Mahsulot qidirish"><button>Qidirish</button></form>'
-        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">Katalog</a><a href="/sevimlilar">Sevimlilar</a><a href="/profil">Kabinet</a><a href="/savat" data-cart-link>Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market {policy_links}<a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
+        nav_class = "market-nav"
+        header_search = '<form action="/katalog" class="market-search" role="search"><input name="q" aria-label="Mahsulot qidirish" placeholder="Mahsulot qidirish"><button>Qidirish</button></form>'
+        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script><script src="/assets/gallery.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">{storefront.icon("catalog")}Katalog</a><a href="/sevimlilar">{storefront.icon("favorite")}Sevimlilar</a><a href="/profil">{storefront.icon("profile")}Kabinet</a><a href="/savat" data-cart-link>{storefront.icon("cart")}Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market {policy_links}<a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
 
     def serve_favorites(self, session):
         user = self.current_user(session)
@@ -960,9 +973,14 @@ class Handler(SimpleHTTPRequestHandler):
         review_list = "".join(f'<article class="rounded-2xl bg-stone-50 p-5"><div class="flex justify-between"><b>{html.escape(r["name"])}</b><span class="text-amber-500">{"★"*r["rating"]}</span></div><p class="mt-2 text-stone-600">{html.escape(r["body"])}</p></article>' for r in reviews) or '<p class="text-stone-500">Hozircha sharh yo‘q.</p>'
         review_form = f'<form action="/mahsulot/{product["id"]}/sharh" method="post" class="mt-6 grid gap-3 rounded-2xl bg-stone-50 p-5"><input type="hidden" name="_token" value="{session["csrf"]}"><select name="rating" class="form-input"><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — Qoniqarli</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select><textarea name="body" minlength="10" maxlength="1000" required class="form-input" placeholder="Fikringiz"></textarea><button class="btn-primary">Sharhni saqlash</button></form>' if purchased else '<p class="mt-5 rounded-2xl bg-lime-50 p-4 text-sm">Sharh qoldirish uchun mahsulot yetkazilgan bo‘lishi kerak.</p>'
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
-        gallery_html='<div class="product-gallery">'+''.join('<img src="'+html.escape(row[0],quote=True)+'" alt="'+html.escape(product['name'],quote=True)+'">' for row in (gallery or [(image,)]))+'</div>'
-        specs='<dl class="product-specs">'+''.join('<dt>'+html.escape(k)+'</dt><dd>'+html.escape(str(v))+'</dd>' for k,v in {'Brend':product.get('brand',''),'Birlik':product.get('unit','dona'),**json.loads(product.get('attributes_json','{}'))}.items() if v)+'</dl>'
-        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1><p class="mt-3 text-amber-500">{('★ '+str(summary[0])) if summary[1] else 'Hozircha baholanmagan'} · {summary[1]} ta sharh</p><div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}<div class="mt-6 grid grid-cols-3 gap-2 text-center text-xs"><span class="rounded-xl bg-stone-100 p-3">✓ Sifat</span><span class="rounded-xl bg-stone-100 p-3">↩ Qaytarish</span><span class="rounded-xl bg-stone-100 p-3">🔒 To‘lov</span></div></div></section><section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
+        gallery_html=storefront.gallery([row[0] for row in gallery],product['name'])
+        with sqlite3.connect(DB) as db:
+            labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}
+        props=json.loads(product.get('attributes_json','{}'))
+        basics={'Birlik':product.get('unit','dona')}
+        if not any(k in props for k in ('brand','brend')):basics['Brend']=product.get('brand','')
+        specs='<dl class="product-specs">'+''.join('<dt>'+html.escape(k)+'</dt><dd>'+html.escape(str(v))+'</dd>' for k,v in {**basics,**{labels.get(k,k):v for k,v in props.items()}}.items() if v)+'</dl>'
+        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1><p class="mt-3 text-amber-500">{('★ '+str(summary[0])) if summary[1] else 'Hozircha baholanmagan'} · {summary[1]} ta sharh</p><div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}</div></section><section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
         return self.send_html(self.page_shell(product["name"], content), session)
 
     def serve_simple_form(self, session, title, description, field):
@@ -976,7 +994,7 @@ class Handler(SimpleHTTPRequestHandler):
             order = db.execute("SELECT * FROM orders WHERE number=?", (order_id,)).fetchone()
             if not order or (not has_permission(user, "orders.read") and order["user_id"] != user["id"]):
                 return self.send_error(404, "Buyurtma topilmadi")
-            if user['role']=='warehouse' and not db.execute('SELECT 1 FROM warehouse_tasks WHERE order_id=? AND (assigned_to IS NULL OR assigned_to=?)',(order['id'],user['id'])).fetchone():
+            if user['role']=='warehouse' and not db.execute('SELECT 1 FROM warehouse_tasks WHERE order_id=? AND assigned_to=?',(order['id'],user['id'])).fetchone():
                 return self.send_error(404, "Buyurtma topilmadi")
             items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
             history = db.execute("SELECT * FROM order_status_history WHERE order_id=? ORDER BY created_at DESC", (order["id"],)).fetchall()
@@ -992,7 +1010,7 @@ class Handler(SimpleHTTPRequestHandler):
                 and order['reserve_expires_at'] and order['reserve_expires_at']>int(time.time())
                 and order['status'] in ('new','confirmed','warehouse')):
             payment_test+=f'<form action="/tolov/{html.escape(order["number"])}/click" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary">Click to‘loviga o‘tish</button></form><p>To‘lov tasdig‘i Click javobidan keyin yangilanadi.</p>'
-        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
+        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p><p>Fiskal chek: sozlash talab etiladi.</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
         controls=f'<p class="admin-card">Joriy holat: {html.escape(STATUS_LABELS.get(order["status"],order["status"]))}</p>'
         def payment_form(action,label):
             return f'<form class="admin-card admin-actions" action="{action}" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><label>Pul qabul/qaytarish dalili<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">{label}</button></form>'
@@ -1141,6 +1159,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def save_admin_product(self, session, form, product_id=None):
         user = self.current_user(session)
+        if form.get('unified')=='1':
+            import product_editor
+            return product_editor.save(self,session,user,form,product_id,DB,require_permission,record_audit,sync_catalog_products)
         with sqlite3.connect(DB) as db:
             db.execute("BEGIN IMMEDIATE")
             require_permission(db, user, "products.manage")
@@ -1177,17 +1198,24 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_error(422, "Narx yoki holat noto‘g‘ri")
             if not 3<=len(values["name"])<=200 or not 1<=len(values["category"])<=100 or len(values["description"])>5000 or len(values["source"])>300 or not 100<=values["price"]<=10**14 or values["active"] not in (0,1) or not 1<=len(reason)<=500:
                 return self.send_error(422, "Mahsulot ma’lumotlari yoki sabab noto‘g‘ri")
+            # Legacy clients can create a draft, never bypass the current publication gate.
+            if not before:values['active']=0
             now = int(time.time())
             if before:
                 db.execute("UPDATE catalog_products SET name=?,category=?,description=?,source=?,price=?,active=?,updated_at=? WHERE id=?", (*[values[k] for k in fields],now,product_id))
             else:
                 slug = re.sub(r"[^a-z0-9]+", "-", values["name"].lower()).strip("-") or "mahsulot"
                 product_id = db.execute("INSERT INTO catalog_products(name,category,description,source,price,active,slug,image,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",(*[values[k] for k in fields],slug+'-'+secrets.token_hex(6),'/assets/photo-pending.svg',now,now)).lastrowid
-                initial_active=0 if any(f['required'] for f in commerce.fields_for(db,cid,'variant')) else 1
+                initial_active=0  # A newly created draft variant is not sellable until configured.
                 db.execute("INSERT INTO product_variants(product_id,size,color,stock,reserved,active) VALUES(?,'Standart','Asosiy',0,0,?)",(product_id,initial_active))
                 sync_inventory(db,product_id)
             action = "product.create" if not before else ("product.archive" if before["active"] and not values["active"] else "product.update")
             db.execute('UPDATE catalog_products SET category_id=?,brand=?,unit=?,attributes_json=? WHERE id=?',(cid,brand,unit,props,product_id))
+            if before and before['revision']>0 and values['active']:
+                from catalog_wizard import readiness
+                problems=readiness(db,db.execute('SELECT * FROM catalog_products WHERE id=?',(product_id,)).fetchone())
+                if problems:raise ValueError(' '.join(problems))
+            db.execute('UPDATE catalog_products SET revision=revision+1 WHERE id=?',(product_id,))
             commerce.validate_live_attributes(db)
             values.update(category_id=cid,brand=brand,unit=unit,attributes=json.loads(props))
             if before:old.update(category_id=before['category_id'],brand=before['brand'],unit=before['unit'],attributes=json.loads(before['attributes_json']))
@@ -1282,7 +1310,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403, "CSRF tekshiruvi muvaffaqiyatsiz")
         ip_key = (self.client_address[0], path)
         attempts = [t for t in RATE_LIMIT.get(ip_key, []) if time.time() - t < 60]
-        if len(attempts) >= 10:
+        if len(attempts) >= (60 if path.startswith('/admin/products') and form.get('autosave')=='1' else 10):
             return self.send_error(429, "Juda ko'p urinish")
         attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
         if path=='/admin/settings':
@@ -1298,6 +1326,9 @@ class Handler(SimpleHTTPRequestHandler):
                 if cash_match:commerce.confirm_cash(db,user['id'],int(cash_match[1]),form.get('reason','').strip(),form.get('key',''),record_audit)
                 else:commerce.confirm_refund(db,user['id'],'return' if refund_match[1]=='returns' else 'cancel',int(refund_match[2]),form.get('reason','').strip(),form.get('key',''),record_audit)
             return self.redirect('/admin?view=operator&saved=1')
+        if path in ('/admin/products/bulk/preview','/admin/products/bulk/confirm'):
+            import catalog_bulk
+            return catalog_bulk.handle(self,session,self.current_user(session),path,form,DB,require_permission,record_audit,sync_catalog_products)
         stock_match=re.fullmatch(r'/admin/variants/(\d+)/stock',path)
         return_match=re.fullmatch(r'/admin/items/(\d+)/return',path)
         if stock_match or return_match:
@@ -1307,6 +1338,8 @@ class Handler(SimpleHTTPRequestHandler):
                 if stock_match:
                     commerce.move_stock(db,user['id'],int(stock_match[1]),form.get('kind',''),int(form.get('quantity','0')),form.get('reason','').strip(),form.get('key',''),int(form.get('expected_stock','-1')),record_audit,sync_inventory)
                 else:
+                    if user['role']=='warehouse' and not db.execute('SELECT 1 FROM order_items i JOIN warehouse_tasks t ON t.order_id=i.order_id WHERE i.id=? AND t.assigned_to=?',(int(return_match[1]),user['id'])).fetchone():
+                        raise PermissionError('Buyurtma sizga biriktirilmagan')
                     commerce.return_goods(db,user['id'],int(return_match[1]),int(form.get('quantity','0')),int(form.get('restock','0')),form.get('reason','').strip(),form.get('key',''),record_audit,sync_inventory)
             return self.redirect('/admin?view=warehouse&saved=1')
         if path.startswith('/admin/categories') or path.startswith('/admin/import/') or re.fullmatch(r'/admin/products/\d+/(variants|images)(/\d+)?',path):
@@ -1405,6 +1438,20 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/seller/products"):
             return self.send_error(403, "Mahsulotlarni administrator boshqaradi")
         order_status_match = re.fullmatch(r"/admin/orders/(\d+)/status", path)
+        assign_match=re.fullmatch(r'/admin/orders/(\d+)/assign',path)
+        if assign_match:
+            user=self.current_user(session)
+            with sqlite3.connect(DB) as db:
+                db.execute('BEGIN IMMEDIATE');require_permission(db,user,'users.manage')
+                oid=int(assign_match[1]);uid=int(form.get('warehouse_id','0'));reason=form.get('reason','').strip()
+                if not 1<=len(reason)<=500:raise ValueError('Mas’ulni o‘zgartirish sababini kiriting.')
+                task=db.execute('SELECT assigned_to FROM warehouse_tasks WHERE order_id=?',(oid,)).fetchone()
+                if not task:raise ValueError('Avval buyurtmani omborga yuboring.')
+                if not db.execute("SELECT 1 FROM users WHERE id=? AND role='warehouse' AND status='active'",(uid,)).fetchone():raise ValueError('Faol omborchini tanlang.')
+                if task[0]!=uid:
+                    db.execute('UPDATE warehouse_tasks SET assigned_to=?,updated_at=? WHERE order_id=?',(uid,int(time.time()),oid))
+                    record_audit(db,user['id'],'warehouse.assign','order',oid,{'assigned_to':task[0]},{'assigned_to':uid},reason)
+            return self.redirect('/admin?view=warehouse')
         claim_match = re.fullmatch(r"/admin/orders/(\d+)/claim",path)
         if claim_match:
             user=self.current_user(session)
@@ -1412,7 +1459,9 @@ class Handler(SimpleHTTPRequestHandler):
             with sqlite3.connect(DB) as db:
                 db.row_factory=sqlite3.Row;db.execute('BEGIN IMMEDIATE');require_permission(db,user,'warehouse.manage')
                 task=db.execute("SELECT t.* FROM warehouse_tasks t JOIN orders o ON o.id=t.order_id WHERE t.order_id=? AND o.status='warehouse'",(int(claim_match[1]),)).fetchone()
-                if not task or task['assigned_to'] is not None:return self.send_error(409,'Topshiriq band yoki bosqich o‘zgargan')
+                if task and task['assigned_to']==user['id']:return self.redirect('/admin?view=warehouse')
+                if user['role']=='warehouse':raise PermissionError('Buyurtma sizga biriktirilmagan')
+                if not task or task['assigned_to'] is not None:return self.send_error(409,'Topshiriq band')
                 db.execute('UPDATE warehouse_tasks SET assigned_to=?,updated_at=? WHERE order_id=?',(user['id'],int(time.time()),task['order_id']))
                 record_audit(db,user['id'],'warehouse.claim','order',task['order_id'],{'assigned_to':None},{'assigned_to':user['id']},'Yig‘ishni boshlash')
             return self.redirect('/admin?view=warehouse')
@@ -1436,7 +1485,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if status not in allowed_order_actions(user["role"],order["status"]):
                     return self.send_error(409, "Bu bosqichda ushbu amal mavjud emas")
                 if status=='cancelled' and not form.get('note','').strip():return self.send_error(422,'Buyurtmani bekor qilish sababini kiriting')
-                change_order_status(db, order, status, user["id"], form.get("note", "")[:500])
+                change_order_status(db, order, status, user["id"], form.get("note", "")[:500],int(form["warehouse_id"]) if form.get("warehouse_id", "").isdigit() else None)
             return self.redirect("/admin")
         inventory_match = re.fullmatch(r"/admin/inventory/(\d+)", path)
         if inventory_match:
@@ -1567,6 +1616,8 @@ class Handler(SimpleHTTPRequestHandler):
                     for entry in entries:
                         variant = entry["variant"]; product = entry["product"]
                         db.execute("INSERT INTO order_items(order_id,product_id,variant_id,product_name,size,color,unit_price,quantity,sku,attributes_json,variant_label) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (order_id,product["id"],variant["id"],product["name"],variant["size"],variant["color"],product["price"],entry["quantity"],variant['sku'],variant['attributes_json'],commerce.variant_label(variant)))
+                        codes={k:product.get(k,'') for k in ('mxik','mxik_name','mxik_unit','mxik_status','tax_rate')};codes['barcode']=variant['barcode']
+                        db.execute('UPDATE order_items SET codes_json=? WHERE order_id=? AND variant_id=?',(json.dumps(codes),order_id,variant['id']))
                         db.execute("UPDATE product_variants SET reserved=reserved+? WHERE id=?", (entry["quantity"],variant["id"]))
                         db.execute("INSERT INTO inventory_movements(product_id,variant_id,change_qty,reason,reference,actor_id,created_at,stock_delta,reserved_delta) VALUES(?,?,?,?,?,?,?,?,?)", (product["id"],variant["id"],-entry["quantity"],"reserve",number,user["id"],now,0,entry['quantity']))
                         sync_inventory(db, product["id"])

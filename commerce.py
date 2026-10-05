@@ -16,10 +16,11 @@ def migrate(db):
     # Historical handoffs gain one queue record, with no invented employee or time.
     db.execute("INSERT OR IGNORE INTO warehouse_tasks(order_id,created_at,updated_at) SELECT id,updated_at,updated_at FROM orders WHERE status IN ('warehouse','packing','shipped','delivered')")
     additions={
-        'catalog_products':{'category_id':'INTEGER','brand':"TEXT NOT NULL DEFAULT ''",'unit':"TEXT NOT NULL DEFAULT 'dona'",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},
-        'product_variants':{'sku':'TEXT','price':'INTEGER','active':'INTEGER NOT NULL DEFAULT 1','label':"TEXT NOT NULL DEFAULT ''",'attributes_json':"TEXT NOT NULL DEFAULT '{}'"},
-        'order_items':{'sku':'TEXT','attributes_json':"TEXT NOT NULL DEFAULT '{}'",'variant_label':"TEXT NOT NULL DEFAULT ''"},
+        'catalog_products':{'category_id':'INTEGER','brand':"TEXT NOT NULL DEFAULT ''",'unit':"TEXT NOT NULL DEFAULT 'dona'",'attributes_json':"TEXT NOT NULL DEFAULT '{}'",'revision':'INTEGER NOT NULL DEFAULT 0','mxik':"TEXT NOT NULL DEFAULT ''",'mxik_name':"TEXT NOT NULL DEFAULT ''",'mxik_unit':"TEXT NOT NULL DEFAULT ''",'mxik_source':"TEXT NOT NULL DEFAULT ''",'mxik_status':"TEXT NOT NULL DEFAULT 'unverified'",'trade_state':"TEXT NOT NULL DEFAULT 'review'",'trade_evidence':"TEXT NOT NULL DEFAULT ''",'tax_rate':"TEXT NOT NULL DEFAULT ''"},
+        'product_variants':{'sku':'TEXT','price':'INTEGER','active':'INTEGER NOT NULL DEFAULT 1','label':"TEXT NOT NULL DEFAULT ''",'attributes_json':"TEXT NOT NULL DEFAULT '{}'",'barcode':"TEXT NOT NULL DEFAULT ''"},
+        'order_items':{'codes_json':"TEXT NOT NULL DEFAULT '{}'",'sku':'TEXT','attributes_json':"TEXT NOT NULL DEFAULT '{}'",'variant_label':"TEXT NOT NULL DEFAULT ''"},
         'payments':{'paid_at':'INTEGER'},
+        'orders':{'fiscal_status':"TEXT NOT NULL DEFAULT 'not_configured'"},
         'inventory_movements':{'stock_delta':'INTEGER','reserved_delta':'INTEGER','operation_key':'TEXT'},
     }
     for table,columns in additions.items():
@@ -54,7 +55,7 @@ def fields_for(db, category_id, scope):
     return list(fields.values())
 
 
-def attributes(db, category_id, scope, values):
+def attributes(db, category_id, scope, values, partial=False):
     if not isinstance(values,dict) or len(values)>40:raise ValueError('Xususiyatlar noto‘g‘ri')
     schema=fields_for(db,category_id,scope);known={f['key'] for f in schema}
     if set(values)-known:raise ValueError('Kategoriya uchun noma’lum xususiyat')
@@ -62,7 +63,7 @@ def attributes(db, category_id, scope, values):
     for field in schema:
         value=str(values.get(field['key'],'')).strip()
         if not value:
-            if field['required']:raise ValueError(field['label']+' majburiy')
+            if field['required'] and not partial:raise ValueError(field['label']+' majburiy')
             continue
         if len(value)>300:raise ValueError('Xususiyat juda uzun')
         if field['kind']=='number':

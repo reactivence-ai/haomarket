@@ -63,7 +63,7 @@ class RoleWorkflow(ExistingFixture,CommerceTests):
                 with database(self.app.DB) as db:
                     db.row_factory=sqlite3.Row;db.execute('BEGIN IMMEDIATE')
                     order=db.execute('SELECT * FROM orders WHERE id=?',(oid,)).fetchone()
-                    self.app.change_order_status(db,order,status,actor,'Parallel test')
+                    self.app.change_order_status(db,order,status,actor,'Parallel test',warehouse_id=self.accounts['warehouse'][0])
                 return True
             except ValueError:return False
         with concurrent.futures.ThreadPoolExecutor(2) as pool:self.assertEqual(sorted(pool.map(lambda _:transition('warehouse'),range(2))),[False,True])
@@ -116,9 +116,9 @@ class RoleWorkflow(ExistingFixture,CommerceTests):
         self.login('operator');self.assertEqual(self.post(route+'/status',status='warehouse')[0],303)
         for role in ('operator','product_admin','customer'):
             self.login(role);self.assertEqual(self.post(route+'/claim')[0],403)
-        self.login('warehouse');self.assertEqual(self.post(route+'/claim')[0],303);self.assertEqual(self.post(route+'/claim')[0],409)
+        self.login('warehouse');self.assertEqual(self.post(route+'/claim')[0],303);self.assertEqual(self.post(route+'/claim')[0],303)
         with database(self.app.DB) as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM admin_audit WHERE action='warehouse.claim' AND entity_id=?",(str(oid),)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT count(*) FROM admin_audit WHERE action='warehouse.claim' AND entity_id=?",(str(oid),)).fetchone()[0],0)
             self.assertEqual(db.execute('SELECT stock,reserved FROM product_variants WHERE id=?',(self.variant,)).fetchone(),(10,2))
 
     def test_failed_shipping_rolls_back_task_history_stock(self):

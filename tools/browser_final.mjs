@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark}){
+ const actions=[];const check=s=>{actions.push(s);mark(s);};
+ const shipping=await (await import('./browser_delivery.mjs')).configure({login,nav,submit,evaluate});
+ const name='FINAL synthetic '+Date.now();await login('product_admin');await nav('/admin/categories');
+ await submit('form[action="/admin/categories"]',{name});
+ mark('new category lookup');
+ const cid=await evaluate(`document.querySelector('input[name="name"][value="${name}"]').closest('form').querySelector('input[name="id"]').value`);
+ const af=`form[action="/admin/categories/${cid}/attributes"]:not(:has(input[name="id"]))`;
+ for(const preset of ['Brend','O‘lcham','Rang']){
+  mark('category preset '+preset);
+  await evaluate(`(()=>{const s=document.querySelector(${JSON.stringify(af)}).querySelector('[data-attribute-preset]');s.value=${JSON.stringify(preset)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  await submit(af,{required:true});
+ }
+ check('category presets');await widths('category-admin','/admin/categories',true);
+ await login('operator');await nav('/admin/products?edit=new&form_category='+cid);
+ const editor='[data-product-editor]';
+ await fill(editor,{name});await evaluate(`document.querySelector('${editor} [name=name]').dispatchEvent(new Event('input',{bubbles:true}))`);
+ await until(()=>evaluate("Number(document.querySelector('[name=revision]').value)>0"));
+ const edit=await evaluate('new URL(location.href).searchParams.get("edit")');assert(edit);const base='/admin/products?edit='+edit;
+ check('partial autosave');await nav(base);
+ await fill(editor,{description:'Synthetic workflow product, not a real offer',unit:'dona','attr:brend':'TEST',trade_state:'allowed',trade_evidence:'Synthetic only; not approved for real commerce'});
+ let revision=await evaluate("document.querySelector('[name=revision]').value");
+ await click(editor+' button[value=draft]');await until(()=>evaluate(`document.querySelector('[name=revision]').value!==${JSON.stringify(revision)}`));
+ for(let i=0;i<2;i++){
+  mark('photo '+i);const doc=await cdp('DOM.getDocument');const input=await cdp('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type="file"]'});
+  await cdp('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[path.join(fixture,'final-test-'+i+'.png')]});await submit(`form[action="/admin/products/${edit}/images"]`);
+  const photos=await evaluate("[...document.querySelectorAll('form[action*=\"/images/\"]')].map(f=>f.getAttribute('action'))");
+  await submit(`form[action="${photos.at(-1)}"]`,{confirmed:true,primary:i===0,evidence:'Locally generated synthetic image; use only with this synthetic test product'});
+ }
+ const vf=`form[action="/admin/products/${edit}/variants"]`;const vid=await evaluate(`document.querySelector(${JSON.stringify(vf)}).elements.namedItem('id').value`);
+ await submit(vf,{sku:'FINAL-'+edit,barcode:'TEST-'+edit,'attr:olcham':'42','attr:rang':'qora',price:'25000',active:'1'});
+ await click(editor+' button[value=publish]');await until(()=>evaluate("document.querySelector('[data-save-status]').textContent==='Saytga chiqarildi.'"));
+ check('photo variant publication');await widths('operator-editor',base,true);await widths('operator-orders','/admin?view=operator',true);
+ await login('warehouse');await nav('/admin?view=warehouse&q='+encodeURIComponent(name));await submit(`form[action="/admin/variants/${vid}/stock"]`,{quantity:'4',reason:'Synthetic receipt'});
+ await login('customer');await widths('home','/',true);
+ assert(await evaluate("document.querySelector('.home-intro')!==null && document.querySelector('.featured-gallery img').naturalWidth>0"));
+ await click('[data-play]');await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await sleep(6800);
+ assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-play]');
+ await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await click('[data-play]');
+ assert(await evaluate("document.querySelector('[data-play]').textContent==='Slaydni boshlash'"));
+ await cdp('Emulation.setEmulatedMedia',{features:[]});check('featured play pause reduced motion');
+ await widths('catalog','/katalog?q='+encodeURIComponent(name),true);
+ const product=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");await widths('product',product,true);
+ await click('[data-next]');assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-zoom]');assert(await evaluate("document.querySelector('dialog').open"));await click('[data-close]');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
+ await evaluate("document.querySelector('[data-gallery]').scrollIntoView({block:'center',behavior:'instant'})");
+ const box=await evaluate("(()=>{const r=document.querySelector('[data-gallery]').getBoundingClientRect();return {x:r.x+200,y:Math.max(100,r.y+60)};})()");
+ await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[box]});await cdp('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:box.x-100,y:box.y}]});await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await until(()=>evaluate("document.querySelector('[data-position]').textContent==='1 / 2'"));check('gallery next zoom touch');
+ await fill('[data-cart-add-form]',{variant_id:vid,quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));
+ await widths('cart','/savat',true);await nav('/rasmiylashtirish');await (await import('./browser_delivery.mjs')).confirm({submit,click,evaluate,until},shipping,'Synthetic final checkout');
+ const order=await evaluate('location.pathname'),number=order.split('/').pop();
+ await login('operator');await nav('/admin?view=operator&q='+number);const statusForm=await evaluate("document.querySelector('form[action$=\"/status\"]').getAttribute('action')");
+ const warehouse=JSON.parse(fs.readFileSync(path.join(fixture,'final-fixture.json'),'utf8')).warehouse_id;
+ await submit(`form[action="${statusForm}"]`,{status:'warehouse',warehouse_id:String(warehouse)});
+ await login('customer');await nav(order);assert(await evaluate("document.body.innerText.includes('Yig‘ilyapti')"));check('handoff customer status');
+ await login('warehouse');await widths('warehouse','/admin?view=warehouse&q='+number,true);
+ for(const state of ['packing','shipped','delivered']){await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${statusForm}"]`,{status:state});}
+ await login('customer');await nav(order);assert(await evaluate("document.body.innerText.includes('Yetkazildi') && document.body.innerText.includes('cash_on_delivery')"));check('warehouse delivered payment separate');
+ await login('superadmin');await widths('superadmin-audit','/admin/audit',true);await widths('superadmin-rights','/admin/users',true);await widths('reports','/admin/reports',true);
+ return {actions,product_id:edit,variant_id:vid,flow:'category -> autosave -> media -> variant -> publish -> stock -> checkout -> assigned warehouse -> delivered'};
+}

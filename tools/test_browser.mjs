@@ -38,7 +38,7 @@ async function submit(form,fields={}){await fill(form,fields);assert(await evalu
 function credentials(role){const file=process.argv.includes('--migration')?'restored-LOGIN.txt':role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt';const text=fs.readFileSync(path.join(fixture,file),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
 const loginTimes=[];
 async function login(role){stage='login '+role;if(loginTimes.length>=10)await sleep(Math.max(0,61000-(Date.now()-loginTimes.at(-10))));loginTimes.push(Date.now());await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
-async function widths(label,route,screenshot=false){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);if(screenshot&&(width===390||width===1280)){await evaluate("scrollTo({top:0,behavior:'instant'})");const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
+async function widths(label,route,screenshot=false){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);if(screenshot&&(width===390||width===1280)){await evaluate("scrollTo({top:0,behavior:'instant'})");await sleep(150);const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
 try{
   const portFile=path.join(output,'profile','DevToolsActivePort');await until(()=>fs.existsSync(portFile));
   const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
@@ -47,7 +47,27 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--wizard-layout')){
+  if(process.argv.includes('--final-layout')){
+    await widths('home','/',true);await widths('catalog','/katalog?q=FINAL',true);
+    const product=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");await widths('product',product,true);
+    await login('product_admin');await widths('category-admin','/admin/categories',true);
+    await login('operator');await widths('operator-editor','/admin/products?edit=230',true);await widths('operator-orders','/admin?view=operator',true);
+    await login('warehouse');await widths('warehouse','/admin?view=warehouse',true);
+    await login('superadmin');for(const [label,route] of [['superadmin-audit','/admin/audit'],['superadmin-rights','/admin/users'],['reports','/admin/reports']])await widths(label,route,true);
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'final-layout',results},null,2));
+  }else if(process.argv.includes('--references')){
+    const references=[];
+    for(const [label,url] of [['texnool','https://texnool.uz/'],['uzum','https://uzum.uz/uz'],['uzum-manual','https://seller.uzum.uz/manual/uz/5.product-creation/']]){
+      stage='reference '+label;await cdp('Page.navigate',{url});await sleep(8000);
+      references.push({label,url,...await evaluate('({title:document.title,text:document.body.innerText.slice(0,6500)})')});
+      for(const width of [390,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});const shot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(shot.data,'base64'));}
+    }
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({mode:'references',references},null,2));
+  }else if(process.argv.includes('--final')){
+    const module=await import('./browser_final.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,credentials,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'final',...result,layout:results},null,2));
+    console.log(JSON.stringify({passed:true,mode:'final',output}));
+  }else if(process.argv.includes('--wizard-layout')){
     await login('product_admin');await widths('categories-simple','/admin/categories',true);
     await login('operator');await nav('/admin/products?q=Wizard');
     const edit=await evaluate("[...document.querySelectorAll('a[href]')].map(e=>e.getAttribute('href')).find(h=>/^\\/admin\\/products\\?edit=\\d+$/.test(h))");

@@ -32,7 +32,7 @@ def workflow(handler, session, user, db_path, actions, labels):
         db.row_factory=sqlite3.Row
         where=' WHERE (number LIKE ? OR customer_name LIKE ?)';args=['%'+q+'%']*2
         if user['role']=='warehouse':
-            where+=' AND EXISTS(SELECT 1 FROM warehouse_tasks t WHERE t.order_id=orders.id AND (t.assigned_to IS NULL OR t.assigned_to=?))';args.append(user['id'])
+            where+=' AND EXISTS(SELECT 1 FROM warehouse_tasks t WHERE t.order_id=orders.id AND t.assigned_to=?)';args.append(user['id'])
         if status in labels:where+=' AND status=?';args.append(status)
         elif warehouse:where+=" AND status IN ('warehouse','packing','shipped')"
         count=db.execute('SELECT COUNT(*) FROM orders'+where,args).fetchone()[0]
@@ -47,11 +47,13 @@ def workflow(handler, session, user, db_path, actions, labels):
             form='<p class="admin-muted">Bu bosqichda amal yo‘q</p>'
             if permitted:
                 choices=''.join(f'<option value="{value}">{"Omborga yuborish" if value=="warehouse" else labels[value]}</option>' for value in permitted)
-                form=f'<form class="admin-actions" action="/admin/orders/{order["id"]}/status" method="post">{token}<label>Keyingi holat<select class="form-input" name="status">{choices}</select></label><label>Izoh<input class="form-input" name="note" maxlength="500"></label><button class="btn-primary">Yangilash</button></form>'
+                assignees='<label>Masul omborchi<select name="warehouse_id">'+''.join(f'<option value="{w[0]}">{html.escape(w[1])}</option>' for w in db.execute("SELECT id,name FROM users WHERE role='warehouse' AND status='active'"))+'</select></label>' if 'warehouse' in permitted else ''
+                form=f'<form class="admin-actions" action="/admin/orders/{order["id"]}/status" method="post">{token}{assignees}<label>Keyingi holat<select class="form-input" name="status">{choices}</select></label><label>Izoh<input class="form-input" name="note" maxlength="500"></label><button class="btn-primary">Yangilash</button></form>'
             content+=f'<article class="admin-card"><h2><a href="/buyurtma/{html.escape(order["number"],quote=True)}">#{html.escape(order["number"])}</a></h2><p>{html.escape(order["customer_name"])}</p><dl><dt>Summa</dt><dd>{order["total"]//100:,} so‘m</dd><dt>Yetkazish</dt><dd>{labels.get(order["status"],html.escape(order["status"]))}</dd><dt>To‘lov</dt><dd>{html.escape(payment[0] if payment else "pending")}</dd></dl>{form}</article>'
             content+=packing_list(db,order)+delivery.order_summary(order)
-            if warehouse and order['status']=='warehouse' and task and task[0] is None:
-                content+=f'<form class="admin-card" method="post" action="/admin/orders/{order["id"]}/claim">{token}<button class="btn-primary">Yig‘ishni boshlash / o‘zimga olish</button></form>'
+            if user['role']=='superadmin' and task:
+                staff=''.join(f'<option value="{w[0]}" {"selected" if task[0]==w[0] else ""}>{html.escape(w[1])}</option>' for w in db.execute("SELECT id,name FROM users WHERE role='warehouse' AND status='active'"))
+                content+=f'<form class="admin-card" method="post" action="/admin/orders/{order["id"]}/assign">{token}<label>Mas’ul omborchi<select name="warehouse_id" class="form-input">{staff}</select></label><label>O‘zgartirish sababi<input class="form-input" name="reason" required maxlength="500"></label><button class="btn-secondary">Mas’ulni biriktirish</button></form>'
         if not orders:content+='<p class="admin-empty">Tanlangan filtrda buyurtma yo‘q.</p>'
         content+='</div>'+pager
         if warehouse:
@@ -64,6 +66,8 @@ def workflow(handler, session, user, db_path, actions, labels):
             content+='</div>'
             movement_where=' WHERE (p.name LIKE ? OR m.reference LIKE ? OR v.sku LIKE ?)'
             movement_args=['%'+q+'%']*3
+            if user['role']=='warehouse':
+                movement_where+=' AND (NOT EXISTS(SELECT 1 FROM orders o WHERE o.number=m.reference) OR EXISTS(SELECT 1 FROM orders o JOIN warehouse_tasks t ON t.order_id=o.id WHERE o.number=m.reference AND t.assigned_to=?))';movement_args.append(user['id'])
             movement_join=' FROM inventory_movements m LEFT JOIN catalog_products p ON p.id=m.product_id LEFT JOIN product_variants v ON v.id=m.variant_id'
             movement_count=db.execute('SELECT COUNT(*)'+movement_join+movement_where,movement_args).fetchone()[0]
             movement_offset,movement_pager=pagination(params,movement_count,page_key='movement_page')

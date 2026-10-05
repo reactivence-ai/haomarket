@@ -62,8 +62,8 @@ class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
         self.assertTrue(name in self.request(f'/mahsulot/test-{self.pid}')[1])
         self.login('operator');self.assertEqual(self.post(f'/admin/products/{self.pid}',active='0',reason='Archive')[0],303)
         self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],404)
-        self.assertEqual(self.post(f'/admin/products/{self.pid}',active='1',reason='Restore')[0],303)
-        self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],200)
+        self.assertEqual(self.post(f'/admin/products/{self.pid}',active='1',reason='Restore')[0],409)
+        self.assertEqual(self.request(f'/mahsulot/test-{self.pid}')[0],404)
 
     def test_audit_04_status_retry_cash_return_and_report_sql(self):
         oid,number=self.checkout(3);self.login('operator')

@@ -73,6 +73,8 @@ def page(h,session,user,path,db_path,attribute_error=None):
                 options='<option value="">Asosiy kategoriya</option>'+''.join(f'<option value="{c["id"]}" {"selected" if cat and cat["parent_id"]==c["id"] else ""}>{e(c["name"])}</option>' for c in cats if c['id']!=cid)
                 content+=f'<details class="mt-6" {"open" if attribute_error and attribute_error["cid"]==cid else ""}><summary>{e(name or "Yangi kategoriya")}</summary><form action="/admin/categories" method="post" class="grid gap-3">{token}<input type="hidden" name="id" value="{cid}">{field("name","Nomi",name,required=True)}<label>Qaysi bo‘lim ichida?<select class="form-input" name="parent_id">{options}</select></label><label>Holat<select name="active" class="form-input"><option value="1">Faol</option><option value="0" {"selected" if cat and not cat["active"] else ""}>Arxiv</option></select></label>{field("reason","Izoh (ixtiyoriy)")}<button class="btn-primary">Saqlash</button></form>'
                 if cat:
+                    from category_templates import TEMPLATES
+                    content+=f'<form action="/admin/categories/{cid}/template" method="post">{token}<label>Blanka namunasi<select name="template">'+''.join(f'<option value="{key}">{value[0]}</option>' for key,value in TEMPLATES.items())+'</select></label><p>Namuna maydonlari ixtiyoriy qo‘shiladi; keraklilarini tahrirlab majburiy qiling. Eski maydon/qiymatlar almashtirilmaydi.</p><button class="btn-secondary">Yetishmagan maydonlarni qo‘shish</button></form>'
                     content+=''.join(attribute_editor(cid,item,token,attribute_error) for item in db.execute('SELECT * FROM category_attributes WHERE category_id=?',(cid,)))
                     content+='<h3>Xususiyatlar</h3><ul>'+''.join(f'<li>{e(f["label"])}: {"Umumiy ma’lumot" if f["scope"]=="product" else "Har bir variant uchun"}; {"operator to‘ldirishi shart" if f["required"] else "ixtiyoriy"}</li>' for f in db.execute('SELECT * FROM category_attributes WHERE category_id=?',(cid,)))+'</ul>'
                     content+=attribute_editor(cid,None,token,attribute_error)
@@ -99,7 +101,7 @@ def page(h,session,user,path,db_path,attribute_error=None):
             products=db.execute('SELECT p.* FROM catalog_products p'+where+' ORDER BY id DESC LIMIT 20 OFFSET ?',[*args,offset]).fetchall()
             products=[commerce.public_product(db,p) for p in products]
             if not params.get('edit'):
-                content+='<div class="admin-orders">'+''.join(f'<article class="admin-card"><h2>{e(p["name"])}</h2><p>#{p["id"]} · {e(p["category"])} · {p["price"]//100:,} so‘m · {"Faol" if p["active"] else "Arxiv"}</p><a class="btn-secondary" href="/admin/products?edit={p["id"]}">Tahrirlash</a></article>' for p in products)+'</div>'+pager
+                content+=f'<form method="post" action="/admin/products/bulk/preview">{token}<div class="admin-orders">'+''.join(f'<article class="admin-card"><label><input type="checkbox" name="product_{p["id"]}" value="1"> Arxivlash uchun tanlash</label><h2>{e(p["name"])}</h2><p>#{p["id"]} · {e(p["category"])} · {p["price"]//100:,} so‘m · {"Faol" if p["active"] else "Arxiv"}</p><a class="btn-secondary" href="/admin/products?edit={p["id"]}">Tahrirlash</a></article>' for p in products)+'</div><button class="btn-secondary">Arxivlashdan oldin tekshirish</button></form>'+pager
                 if not products:content+='<p class="admin-empty">Mahsulot topilmadi.</p>'
             else:content+='<a class="btn-secondary" href="/admin/products">Ro‘yxatga qaytish</a>'
             edit=params.get('edit','')
@@ -144,6 +146,12 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
         if not 1<=len(reason)<=500:
             if re.fullmatch(r'/admin/categories/\d+/attributes',path):raise AttributeErrors({'reason':'Sababni kiriting (1–500 belgi).'})
             raise ValueError('Sabab majburiy (500 belgigacha)')
+        template_match=re.fullmatch(r'/admin/categories/(\d+)/template',path)
+        if template_match:
+            from category_templates import apply
+            cid=int(template_match[1]);added=apply(db,cid,form.get('template',''))
+            audit(db,user['id'],'category.template','category',cid,None,{'added':added},reason)
+            return h.redirect('/admin/categories')
         if path=='/admin/categories':
             cid=int(form['id']) if form.get('id','').isdigit() else None
             parent=int(form['parent_id']) if form.get('parent_id','').isdigit() else None
@@ -208,6 +216,7 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
                 pid=db.execute('INSERT INTO catalog_products(name,slug,category,category_id,price,image,active,created_at,updated_at,brand,unit,source,description,attributes_json) VALUES(?,?,?,?,?,?,0,?,?,?,?,?,?,?)',(row['name'],'import-'+secrets.token_hex(12),row['category'],row['category_id'],row['price'],'/assets/photo-pending.svg',now,now,row['brand'],row['unit'],row['source'],row['description'],row['attributes'])).lastrowid
                 db.execute('INSERT INTO product_variants(product_id,size,color,stock,reserved,sku,price,label,attributes_json) VALUES(?,?,?,0,0,?,?,?,?)',(pid,'Standart','Asosiy',row['sku'],row['price'],row['sku'],row['variant_attributes']))
                 sync(db,pid);ids.append(pid)
+                db.execute('UPDATE catalog_products SET revision=1 WHERE id=?',(pid,))
                 audit(db,user['id'],'product.import','product',pid,None,{'name':row['name'],'sku':row['sku'],'active':0},reason)
             commerce.finish_operation(db,key,user['id'],'import',digest,json.dumps(ids))
             return h.redirect('/admin/products')
@@ -225,6 +234,9 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             if vid and not old:raise ValueError('Variant topilmadi')
             if old:db.execute('UPDATE product_variants SET sku=?,label=?,price=?,active=?,attributes_json=? WHERE id=?',(sku,label,price,active,props,vid))
             else:vid=db.execute('INSERT INTO product_variants(product_id,size,color,sku,label,price,active,attributes_json) VALUES(?,?,?,?,?,?,?,?)',(pid,'Variant-'+secrets.token_hex(6),'',sku,label,price,active,props)).lastrowid
+            barcode=form.get('barcode',old['barcode'] if old else '').strip()
+            if barcode and not re.fullmatch(r'[A-Za-z0-9.-]{4,64}',barcode):raise ValueError('Shtrix-kod 4–64 harf/raqamdan iborat bo‘lsin.')
+            db.execute('UPDATE product_variants SET barcode=? WHERE id=?',(barcode,vid))
             audit(db,user['id'],'variant.save','variant',vid,dict(old) if old else None,{'sku':sku,'label':label,'price':price,'active':active,'attributes':json.loads(props)},reason)
         elif match[3]:
             iid=int(match[3]);old=db.execute('SELECT * FROM product_images WHERE id=? AND product_id=?',(iid,pid)).fetchone()

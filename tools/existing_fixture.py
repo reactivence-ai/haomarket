@@ -59,6 +59,12 @@ class ExistingFixture:
         self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),NoRedirect())
         self.csrf=json.loads(self.request('/sessiya-tokeni')[1])['csrf']
 
+    def post(self, path, **fields):
+        # Existing UI requires an explicit assignee when multiple warehouses exist.
+        if fields.get('status')=='warehouse' and 'warehouse_id' not in fields:
+            fields['warehouse_id']=str(self.accounts['warehouse'][0])
+        return super().post(path, **fields)
+
     def login(self,role='customer'):
         self.client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),NoRedirect())
         self.csrf=json.loads(self.request('/sessiya-tokeni')[1])['csrf']
