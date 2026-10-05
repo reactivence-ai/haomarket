@@ -43,13 +43,30 @@ def process_environment(pid):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('fixture');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('fixture')
+    parser.add_argument('--https-origin',help='Explicit public origin for this isolated review process')
+    parser.add_argument('--reload-click-config',action='store_true',help='Read Click credentials from root .env while keeping both flags off')
+    args=parser.parse_args()
     fixture=Path(args.fixture).resolve()
     if not fixture.is_relative_to((ROOT/'.audit').resolve()) or fixture==ROOT/'.audit':raise RuntimeError('Only an existing .audit fixture is allowed')
     meta=json.loads((fixture/'run.json').read_text())
     target=(fixture/'haomarket.db').resolve()
     env=process_environment(meta['pid'])
     if Path(env.get('HAO_DB_PATH','')).resolve()!=target or env.get('HAO_SEED_DEMO')!='0':raise RuntimeError('Live process does not match the isolated fixture')
+    if args.https_origin:
+        from urllib.parse import urlsplit
+        origin=urlsplit(args.https_origin)
+        if origin.scheme!='https' or not origin.hostname or origin.username or origin.password or origin.path or origin.query or origin.fragment:
+            raise RuntimeError('A root HTTPS origin is required')
+        env['HAO_BASE_URL']=args.https_origin;env['HAO_COOKIE_SECURE']='1'
+    if args.reload_click_config:
+        values={}
+        for line in (ROOT/'.env').read_text(encoding='utf-8-sig').splitlines():
+            if '=' in line and not line.lstrip().startswith('#'):
+                key,value=line.split('=',1);values[key.strip()]=value.strip()
+        for key in ('HAO_CLICK_SERVICE_ID','HAO_CLICK_MERCHANT_ID','HAO_CLICK_SECRET'):
+            if not values.get(key):raise RuntimeError('Required local Click setting is empty')
+            env[key]=values[key]
     with contextlib.closing(sqlite3.connect(target)) as src,contextlib.closing(sqlite3.connect(fixture/('before-upgrade-'+str(int(time.time()))+'.db'))) as dst:
         src.backup(dst)
         accounts=src.execute('SELECT id,role,password_hash,salt FROM users ORDER BY id').fetchall()
@@ -63,6 +80,7 @@ def main():
         if kernel.WaitForSingleObject(handle,5000)!=0:raise RuntimeError('Review process did not exit')
     finally:kernel.CloseHandle(handle)
     env['HAO_CLICK_ENABLED']='0'
+    env['HAO_CLICK_HOSTED_ENABLED']='0'
     with (fixture/'server.log').open('ab') as log:
         process=subprocess.Popen([sys.executable,'-B',str(ROOT/'server.py')],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
     meta['pid']=process.pid

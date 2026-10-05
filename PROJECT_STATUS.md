@@ -1,5 +1,11 @@
 # HAO Market — joriy holat
 
+## 2026-10-06 — domen/Click sozlamalari
+
+Faqat 59305 sinov serveri zaxiralanib yangilandi (PID 27172), `.audit/action-browser-20261002-140542/haomarket.db` saqlandi. `.env` va jarayonda Service ID mos, BASE_URL `https://haomarket.uz`, Secure cookie 1, ikkala Click flag 0. Asl va sinov DB qatorlari oldin/keyin teng.
+
+Cloudflared ishlayapti, ready 200; lokal ingress domenni 59305 ga yo‘naltiradi. Tashqi GET hamda bo‘sh Prepare/Complete POSTlar **403 (cloudflare)**; lokal callbacklar **404 (o‘chiq)**. Tashqi origin yetib borishi/provider qabuli tasdiqlanmagan. 18/18 lokal nusxa testi PASS. Secret/parollar avvalgi skrinshotda ko‘ringani sabab rotatsiya talab qilinadi; bajarilgani tasdiqlanmagan. DNS/Cloudflare qoidasiga tegilmadi. Keyingi qadam 403 sababini Cloudflare dashboardda aniqlash. Batafsil dalil **CLICK_READINESS.md** eng yuqori bo‘limida.
+
 ## 2026-10-05 — Windows tunnel tayyorgarligi
 
 Joriy 59305/PID 28132 sinov jarayoni va `.audit/action-browser-20261002-140542/haomarket.db` tasdiqlandi. Cloudflared 2026.8.3 o‘rnatilgan, tunnel ishlamayapti. HTTPS ingress namunasi sintaksis tekshiruvidan, cookie/CSRF/HTTPS lokal testlari 3/3 dan o‘tdi. DNS, server restarti, `.env` o‘zgarishi yoki haqiqiy to‘lov qilinmadi; Click o‘chiq. Aniq domen kutilmoqda; DNS/mail ta’siri va tashqi HTTPS qabuli tugamagan. Batafsil: **WINDOWS_TUNNEL_PREPARATION.md**. Proxy ortidagi umumiy IP rate-limit, production server va sessiya bandlari ochiq.

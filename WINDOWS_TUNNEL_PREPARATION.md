@@ -1,5 +1,7 @@
 # Windows + Cloudflare Tunnel: tayyorgarlik, 2026-10-05
 
+**2026-10-06 yangilanish:** domen endi ma’lum: haomarket.uz. Cloudflared PID 32932 ishlayapti, ready 200; lokal ingress 59305 ga yo‘naltirilgan. HAO PID 27172, HTTPS origin/Secure cookie yoqildi, Click o‘chiq. Tashqi callback POSTlar 403 qaytardi; origin/provider qabul hali tasdiqlanmadi. Joriy dalillar CLICK_READINESS.md boshida. Quyidagi 2026-10-05 holati tarixiy; DNS/email ta’siri bo‘yicha to‘liq zona auditi hali tugallanmagan, DNS o‘zgartirilmadi.
+
 ## Aniqlangan holat
 
 - Joriy foydalanilayotgan server: **http://127.0.0.1:59305**, PID **28132**; katalog HTTP 200.

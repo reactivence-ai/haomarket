@@ -1,5 +1,31 @@
 # Click: lokal protokol tayyorligi
 
+## 2026-10-06 — domen va ishlayotgan jarayon tekshiruvi
+
+Foydalanuvchi kabinetda Prepare/Complete URLlari saqlanganini bildirdi; kabinet mustaqil ochib tekshirilmadi. `.env` va yangilangan 59305 serveridagi Service ID foydalanuvchi ko‘rsatgan IDga teng. Secret qiymati chiqarilmadi; ID/Secret haqiqiyligi hamda test yoki ishchi ekanligi provider bilan tasdiqlanmagan.
+
+`.env` va faqat mavjud `.audit` serveri moslashtirildi: `HAO_BASE_URL=https://haomarket.uz`, `HAO_COOKIE_SECURE=1`, `HAO_CLICK_ENABLED=0`, `HAO_CLICK_HOSTED_ENABLED=0`. `tools/restart_manual_review.py` ga HTTPS origin va Click sozlamalarini aniq qayta yuklash opsiyalari qo‘shildi. Jarayon o‘z bazasi tekshirilgach zaxiralanib yangilandi; boshqa server/tunnel to‘xtatilmadi.
+
+Joriy PID **27172**, lokal port **59305**. Jarayon bazasi `C:/Users/AORUS/OneDrive/Desktop/Haomarket/.audit/action-browser-20261002-140542/haomarket.db`. Asl `haomarket.db` va shu sinov DBsi oldin/keyin qator fingerprintlarida teng. Dalil `.audit/https-readiness-20261006/result.json`. Cookie HTTP origin javobida ham Secure, HttpOnly, SameSite=Lax.
+
+Domen DNSi Cloudflare nameserverlariga, A javobi Cloudflare IPga yo‘nalgan. Ishlayotgan cloudflared PID 32932; lokal `/ready` 200. Lokal `C:/Users/AORUS/.cloudflared/config.yml` ingressi **haomarket.uz va www.haomarket.uz → http://127.0.0.1:59305**. Bu konfiguratsiya va jarayon bazasi tasdiqlandi; tashqi javob aynan shu origin ilovasidan kelgani hali tasdiqlanmagan.
+
+| Diagnostika | Natija |
+|---|---|
+| Lokal POST `/payments/click/prepare` | 404 — Click o‘chiq |
+| Lokal POST `/payments/click/complete` | 404 — Click o‘chiq |
+| Tashqi HTTPS GET `https://haomarket.uz/` | 403; Server: cloudflare |
+| Tashqi HTTPS POST `https://haomarket.uz/payments/click/prepare` | 403; Server: cloudflare |
+| Tashqi HTTPS POST `https://haomarket.uz/payments/click/complete` | 403; Server: cloudflare |
+
+Tashqi POSTlar **bo‘sh diagnostik body** bilan, credentials/order/amountsiz yuborildi. TLS so‘rovi HTTP javobigacha yetdi, ammo 403 sabab aniq origin zanjiri tasdiqlanmadi. Javobda xatoni aniqlaydigan title, error code yoki cf-mitigated belgisi yo‘q; WAF/Access/qoida yoki boshqa sabab ekanini taxmin qilmaymiz. Lokal 404 ham, tashqi 403 ham muvaffaqiyatli integratsiya emas. DNS va Cloudflare qoidalari o‘zgartirilmadi.
+
+**18/18 lokal test PASS:** `tools/test_click_review.py` (12), `tools/test_click_hosted.py` (3), `tools/test_tunnel_preparation.py` (3). Imzo, summa, order/prepare bog‘lanishi, takror/parallel callback, bekor/expiry, hosted checkout, return tasdiqlamasligi, cookie/CSRF tekshirildi. Faqat mavjud hisobli ajratilgan nusxalarda. Dalillar `.audit/actions-639abdbf0d77`, `.audit/actions-2615f31e0080`, `.audit/actions-e3ded5a55675`, `.audit/actions-2ecc34142efc`. Real pul yoki provider to‘lov so‘rovi yuborilmadi.
+
+**Kalitlarni yangilash talab qilinadi:** avvalgi skrinshotda ko‘ringan secret/parollarni tegishli kabinetda almashtirish, eski kalitlarni bekor qilish kerak. Yangi kalitlarni chat/skrinshot/Gitga bermang; faqat lokal `.env` yoki secret storagega kiriting. Rotatsiya hozir bajarilgan yoki yangi secret haqiqiy deb tasdiqlanmagan. Ikkala Click flag 0 bo‘lib qolsin.
+
+**Keyingi aniq qadam:** Cloudflare Security Events, Access va hostname/tunnel route qoidalaridan 403 sababini topish; aynan ikki callbackni login/challenge/redirectsiz originga yetkazish. Qoidalarni keng o‘chirib yubormaslik. So‘ng Click o‘chiq holda domen POSTi ilovaning kutilgan 404 javobigacha yetishini qayta tekshirish va origin logi bilan bog‘lash. Kalitlar almashtirilib, test merchant turi aniqlangandan keyingina alohida provider qabul rejasi. Public browser login, provider callback va pul operatsiyasi hozir tekshirilmagan.
+
 ## Hosted checkout yakuni — 2026-10-05
 
 **Kod amalga oshirildi, lokal testdan o‘tdi; Click o‘chiq. Provider qabuli bajarilmagan.** Quyidagi avvalgi auditdagi “hosted checkout yo‘q” qaydi tarixiy holatdir.
