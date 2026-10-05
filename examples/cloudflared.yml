@@ -1,0 +1,8 @@
+# Template only: do not publish until hostname/DNS impact is reviewed.
+# Replace the tunnel UUID, credentials file and hostname locally.
+tunnel: 00000000-0000-0000-0000-000000000000
+credentials-file: C:/Users/AORUS/.cloudflared/REPLACE-WITH-TUNNEL-ID.json
+ingress:
+  - hostname: shop.example.invalid
+    service: http://127.0.0.1:59305
+  - service: http_status:404

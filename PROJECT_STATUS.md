@@ -1,5 +1,9 @@
 # HAO Market — joriy holat
 
+## 2026-10-05 — Windows tunnel tayyorgarligi
+
+Joriy 59305/PID 28132 sinov jarayoni va `.audit/action-browser-20261002-140542/haomarket.db` tasdiqlandi. Cloudflared 2026.8.3 o‘rnatilgan, tunnel ishlamayapti. HTTPS ingress namunasi sintaksis tekshiruvidan, cookie/CSRF/HTTPS lokal testlari 3/3 dan o‘tdi. DNS, server restarti, `.env` o‘zgarishi yoki haqiqiy to‘lov qilinmadi; Click o‘chiq. Aniq domen kutilmoqda; DNS/mail ta’siri va tashqi HTTPS qabuli tugamagan. Batafsil: **WINDOWS_TUNNEL_PREPARATION.md**. Proxy ortidagi umumiy IP rate-limit, production server va sessiya bandlari ochiq.
+
 ## 2026-10-05 — Hosted Click checkout
 
 Rasmiy Payment Button parametrlariga mos checkout va mavjud buyurtmaga qayta o‘tish qo‘shildi. Summa/ID/return URL faqat serverdan; pending payment va rezerv muddati buyurtma tranzaksiyasida. Rekvizitlar, ikkala flag, HTTPS origin yoki aniq TTL yetishmasa yopiq. `.env.example` ga bo‘sh nomlar qo‘shildi; real sozlamalar o‘zgarmadi. Eski test to‘lov endpointidan Click paid qilish ham yopildi.
