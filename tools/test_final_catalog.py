@@ -89,6 +89,14 @@ class FinalCatalog(ExistingFixture,CommerceTests):
             db.execute("UPDATE catalog_products SET mxik='' WHERE id=?",(self.pid,))
             self.assertEqual(json.loads(db.execute('SELECT codes_json FROM order_items WHERE order_id=?',(oid,)).fetchone()[0]),codes)
             self.assertEqual(db.execute('SELECT fiscal_status FROM orders WHERE id=?',(oid,)).fetchone()[0],'not_configured')
+        import admin_reports,sqlite3,time
+        def report():
+            with database(self.app.DB) as db:
+                db.row_factory=sqlite3.Row
+                return next(r for r in admin_reports.rows(db,0,int(time.time())+2) if r['id']==self.variant)
+        row=report();self.assertEqual((row['pending_qty'],row['pending'],row['reserved_value']),(2,2*self.price,2*self.price))
+        self.login('operator');self.assertEqual(self.post(f'/admin/orders/{oid}/status',status='cancelled',note='Synthetic cancellation')[0],303)
+        row=report();self.assertEqual((row['cancelled'],row['cancelled_value'],row['pending_qty'],row['reserved_value'],row['net']),(2,2*self.price,0,0,0))
 
 if __name__=='__main__':
     suite=unittest.TestSuite(FinalCatalog(name) for name in FinalCatalog.__dict__ if name.startswith('test_'))
