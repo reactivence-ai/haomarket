@@ -1,5 +1,45 @@
 # Click: lokal protokol tayyorligi
 
+## Hosted checkout yakuni — 2026-10-05
+
+**Kod amalga oshirildi, lokal testdan o‘tdi; Click o‘chiq. Provider qabuli bajarilmagan.** Quyidagi avvalgi auditdagi “hosted checkout yo‘q” qaydi tarixiy holatdir.
+
+### Amaldagi adapter
+
+[Rasmiy Payment Button](https://docs.click.uz/en/click-button) hujjati rasmiy saytning joriy JS resursidan qayta tekshirildi (`.audit/click-review-20261005/hosted-official.js`). URL: `https://my.click.uz/services/pay`. Yuboriladigan parametrlar: `service_id`, `merchant_id`, `amount` (N.NN), `transaction_param` (ichki order ID), `return_url`. Maxfiy kalit URLga qo‘shilmaydi; ixtiyoriy card_type yuborilmaydi.
+
+- Checkout Clickni tanlash imkonini faqat barcha sozlamalar va ikkala yoqish bayrog‘i bo‘lganda ko‘rsatadi; soxta POST ham serverda rad etiladi.
+- Buyurtma, snapshot, rezerv, pending payment va rezerv muddati bitta tranzaksiyada yoziladi. Hosted URL serverdagi saqlangan order total va IDdan tuziladi. Mijoz amount/merchant/return URLini belgilay olmaydi.
+- Xaridor rasmiy Click URLiga 303 bilan o‘tadi. `/buyurtma/<number>` return sahifasi autentifikatsiya va mavjud egalik tekshiruvlari bilan faqat holatni ko‘rsatadi; to‘lovni tasdiqlamaydi.
+- Shu sahifadagi “Click to‘loviga o‘tish” CSRF himoyali POST `/tolov/<number>/click` orqali o‘sha buyurtma uchun URL beradi. Faqat egasi, pending va rezerv muddati tugamagan buyurtma; paid/bekor/expiry rad etiladi. Yangi payment yoki order yaratilmaydi.
+- Eski test tasdiqlash endpointi Click paymentlarni rad etadi, hatto `HAO_PAYMENT_MODE=test` bo‘lsa ham. Click paid faqat tekshirilgan Complete orqali yoziladi.
+
+### Bo‘sh sozlamalar va yopiq holat
+
+`.env.example` da bo‘sh qiymat bilan: `HAO_CLICK_HOSTED_ENABLED`, `HAO_CLICK_SERVICE_ID`, `HAO_CLICK_SECRET`, `HAO_CLICK_MERCHANT_ID`, `HAO_CLICK_RESERVE_SECONDS`. `HAO_CLICK_ENABLED=0` xavfsiz o‘chiq standart sifatida qoldi. Mahalliy `.env` o‘zgartirilmadi, real rekvizitlar kiritilmadi.
+
+Hosted checkout uchun ikkala flag `1`, xizmat ID/secret, merchant ID, ochiq HTTPS root `HAO_BASE_URL` va biznes tasdiqlagan musbat rezerv sekundlari zarur. TTL uchun sukut qiymat yo‘q; sinovdagi 900 sekund faqat sintetik test qiymati. Noto‘g‘ri/bo‘sh sozlama, HTTP yoki localhost/private IP checkoutni yopiq qoldiradi. Callback adapteri alohida `HAO_CLICK_ENABLED` + service/secret bilan boshqariladi; hosted flagni o‘chirish avvalgi pending callbacklarni qabul qilishni avtomatik to‘xtatmaydi.
+
+### Callback va HTTPS server talablari
+
+Tasdiqlangan domen `HAO_BASE_URL=https://<sizning-domeningiz>` bo‘lganda kabinetga quyidagilar kiritiladi (bu placeholderlar tayyor ishlaydigan manzil emas):
+
+- Prepare: `https://<sizning-domeningiz>/payments/click/prepare`
+- Complete: `https://<sizning-domeningiz>/payments/click/complete`
+- Return: `https://<sizning-domeningiz>/buyurtma/<order-number>` — server har buyurtma uchun yaratadi.
+
+DNS tashqi serverga yo‘nalishi, 443 port ochiqligi, ishonchli amaldagi TLS sertifikati va to‘liq chain zarur. Reverse proxy shu ikki POST yo‘lni redirect/login/CAPTCHA bilan to‘smasin; `application/x-www-form-urlencoded` body o‘zgartirilmasin, JSON javob saqlansin. Callbacklar login/CSRF token emas, imzo bilan autentifikatsiyalanadi. Query/body/secretlarni access yoki debug logga chiqarmang. Xaridor HTTPS sessiyasi uchun `HAO_COOKIE_SECURE=1` kerak.
+
+Hozirgi lokal stdlib serverni production tayyor server deb hisoblamang: proxy, sessiya saqlash, worker modeli, uptime, monitoring, expiry sweep va yuk qabuli DEPLOYMENT_READINESS.md dagi ochiq bandlardir. `.env`ga HTTPS origin yozish DNS/TLS/provider reachabilityni tasdiqlamaydi. Public callbacklar tashqi tarmoq va Click tomonidan hali tekshirilmagan.
+
+### Joriy test dalillari va ochiq bandlar
+
+`python -B tools/test_click_hosted.py`: **3/3 PASS**, `.audit/actions-e1099057166f`. Sozlamalarning har biri yo‘qligi/noto‘g‘ri origin; DB total + yetkazish va soxta parametrlar; egasi/retry/expiry; return va test endpoint paid qilmasligi; hosted orderning haqiqiy lokal Prepare/Complete oqimi.
+
+`python -B tools/test_click_review.py`: **12/12 PASS**, `.audit/actions-0e4a9bbb75c1`, `.audit/actions-6874c77733bf`. Imzo/xato/takror/parallel/bekor/sweep hamda cash checkout regressiyasi. URL redirectlari testda kuzatildi, Click URLi ochilmadi. Barcha yozuvlar nusxada; haqiqiy mahsulot/hisoblar yoki asl baza o‘zgartirilmadi.
+
+**Bajarilmagan:** provider Playground/Postman yoki real test merchant qabuli, tashqi HTTPS, haqiqiy brauzerda Click to‘lov oynasi va real pul operatsiyasi. Reversal/reconciliation hamon alohida ochiq. Keyingi qadam: test merchant rekvizitlari, HTTPS domen va rezerv/kechikkan to‘lov siyosatini tasdiqlash; izolyatsiyalangan test deploymentda provider qabulini bajarish. Hozir yoqish talab qilinmaydi.
+
 ## Joriy tekshiruv — 2026-10-05
 
 **Click o‘chiq. Haqiqiy to‘lov yoki provider sandbox so‘rovi yuborilmadi.** Ushbu bo‘lim pastdagi tarixiy qaydlardan ustun.

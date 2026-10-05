@@ -10,6 +10,45 @@ import os
 import re
 import sqlite3
 import time
+import ipaddress
+from urllib.parse import urlsplit, urlencode
+
+
+def hosted_config():
+    """Fail closed; reserve lifetime is a deliberate business setting, no default."""
+    if not enabled() or os.environ.get('HAO_CLICK_HOSTED_ENABLED') != '1':return None
+    merchant=os.environ.get('HAO_CLICK_MERCHANT_ID','')
+    ttl=os.environ.get('HAO_CLICK_RESERVE_SECONDS','')
+    origin=os.environ.get('HAO_BASE_URL','').rstrip('/')
+    try:
+        url=urlsplit(origin)
+        if (url.scheme!='https' or not url.hostname or url.username or url.password
+                or url.path or url.query or url.fragment or url.port not in (None,443)
+                or any(c.isspace() for c in origin)):return None
+        if url.hostname=='localhost' or url.hostname.endswith(('.localhost','.local')):return None
+        try:
+            if not ipaddress.ip_address(url.hostname).is_global:return None
+        except ValueError:
+            if '.' not in url.hostname:return None
+    except ValueError:return None
+    if not re.fullmatch(r'[1-9][0-9]{0,17}',merchant):return None
+    if not re.fullmatch(r'[1-9][0-9]{0,8}',ttl):return None
+    return dict(merchant_id=merchant,service_id=os.environ['HAO_CLICK_SERVICE_ID'],origin=origin,ttl=int(ttl))
+
+
+def hosted_url(db,order_id,user_id):
+    config=hosted_config()
+    if not config:raise ValueError('Click to‘lovi hozir sozlanmagan.')
+    order=db.execute('SELECT * FROM orders WHERE id=? AND user_id=?',(order_id,user_id)).fetchone()
+    if not order:raise ValueError('Buyurtma topilmadi.')
+    payment=db.execute("SELECT * FROM payments WHERE order_id=? AND provider='click' ORDER BY id DESC LIMIT 1",(order_id,)).fetchone()
+    if (not payment or payment['status']!='pending' or payment['amount']!=order['total']
+            or order['status'] not in ('new','confirmed','warehouse')
+            or not order['reserve_expires_at'] or order['reserve_expires_at']<=int(time.time())
+            or db.execute("SELECT 1 FROM payments WHERE order_id=? AND status IN ('paid','refund_pending','refunded')",(order_id,)).fetchone()):
+        raise ValueError('Bu buyurtma uchun Click to‘lovini boshlash mumkin emas. Buyurtma holatini tekshiring.')
+    amount=order['total']
+    return 'https://my.click.uz/services/pay?'+urlencode(dict(service_id=config['service_id'],merchant_id=config['merchant_id'],amount=f'{amount//100}.{amount%100:02d}',transaction_param=str(order_id),return_url=config['origin']+'/buyurtma/'+order['number']))
 
 
 def enabled():

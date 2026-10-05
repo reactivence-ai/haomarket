@@ -1,5 +1,11 @@
 # HAO Market — joriy holat
 
+## 2026-10-05 — Hosted Click checkout
+
+Rasmiy Payment Button parametrlariga mos checkout va mavjud buyurtmaga qayta o‘tish qo‘shildi. Summa/ID/return URL faqat serverdan; pending payment va rezerv muddati buyurtma tranzaksiyasida. Rekvizitlar, ikkala flag, HTTPS origin yoki aniq TTL yetishmasa yopiq. `.env.example` ga bo‘sh nomlar qo‘shildi; real sozlamalar o‘zgarmadi. Eski test to‘lov endpointidan Click paid qilish ham yopildi.
+
+3 hosted + 12 Click/yetkazish regressiyasi PASS, faqat nusxalarda. Dalil va HTTPS callback talablari **CLICK_READINESS.md** ning eng yuqori bo‘limida. Hosted adapter endi amalga oshirilgan; quyidagi avvalgi “yo‘q” bandi tarixiy. Provider/brauzer to‘lov oynasi, tashqi HTTPS, reversal/reconciliation hamda production server/sessiya qabuli bajarilmagan. Click o‘chiq saqlandi.
+
 ## 2026-10-05 — Click tekshiruvi
 
 Click o‘chiq; real pul yoki provider so‘rovi yuborilmadi. Joriy rasmiy Shop API, xato kodlari, hosted checkout va Playground/Postman hujjatlari rasmiy sayt resurslaridan o‘qildi. Imzo formulasi mos. ASCII bo‘lmagan imzo callbackni TypeError bilan uzishi qayta hosil qilinib tuzatildi: endi JSON -1, yozuvsiz rad etiladi.

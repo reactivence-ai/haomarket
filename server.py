@@ -723,6 +723,9 @@ class Handler(SimpleHTTPRequestHandler):
         address_text = html.escape(values.get("shipping_address", ""))
         notes = html.escape(values.get("notes", ""))
         delivery_notice=admin_settings.public_text(DB,'delivery_notice')
+        click_ready=bool(click_payments.hosted_config())
+        click_selected=click_ready and values.get('payment_method')=='click'
+        click_option=('<label><input type="radio" name="payment_method" value="click" '+('checked' if click_selected else '')+'> Click orqali to‘lash</label>') if click_ready else ''
         content = f'''<main class="container-page py-12"><div class="delivery-notice">{delivery_notice}</div><h1 class="text-4xl font-black">Rasmiylashtirish</h1>{alert}
         <form action="/rasmiylashtirish" method="post" class="mt-8 grid gap-8 lg:grid-cols-2">
         <input type="hidden" name="_token" value="{session['csrf']}">
@@ -735,7 +738,7 @@ class Handler(SimpleHTTPRequestHandler):
         <a href="/profil#manzillar" class="underline">Saqlangan manzillarni boshqarish</a>
         {delivery_fields}
         <label class="block">Izoh<textarea name="notes" maxlength="1000" class="form-input mt-2">{notes}</textarea></label>
-        <fieldset><legend class="font-bold">To‘lov usuli</legend><label><input type="radio" name="payment_method" value="cash" checked required> Yetkazilganda naqd to‘lash</label></fieldset>
+        <fieldset><legend class="font-bold">To‘lov usuli</legend><label><input type="radio" name="payment_method" value="cash" {'' if click_selected else 'checked'} required> Yetkazilganda naqd to‘lash</label>{click_option}</fieldset>
         </section><aside class="h-fit rounded-3xl bg-white p-6"><h2 class="text-2xl font-black">Buyurtmangiz</h2><ul>{rows}</ul>
         <p>Mahsulotlar: {total // 100:,} so‘m</p>
         <p>Yetkazish: {str(delivery_quote['fee']//100)+' so‘m' if delivery_quote else 'Usulni tanlab summani yangilang'}</p>
@@ -981,9 +984,14 @@ class Handler(SimpleHTTPRequestHandler):
         item_html = "".join(f'<div class="flex justify-between border-t border-stone-100 py-4"><span><b>{html.escape(i["product_name"])}</b><small class="block text-stone-500">{html.escape(i['variant_label'] or ((i['size'] or '')+' / '+(i['color'] or '')))} · {i["quantity"]} dona</small></span><b>{i["unit_price"]*i["quantity"]//100:,} so‘m</b></div>' for i in items)
         history_html = "".join(f'<div class="border-l-2 border-lime-400 py-2 pl-5"><b>{html.escape(STATUS_LABELS.get(h["new_status"],h["new_status"]))}</b><p class="text-xs text-stone-500">{time.strftime("%d.%m.%Y %H:%M",time.localtime(h["created_at"]))}</p></div>' for h in history)
         payment_test = ""
-        if payment and payment["status"] == "pending" and os.environ.get("HAO_PAYMENT_MODE") == "test":
+        if payment and payment['provider']!='click' and payment["status"] == "pending" and os.environ.get("HAO_PAYMENT_MODE") == "test":
             payment_test = f'<form action="/tolov/{html.escape(order["number"])}/tasdiqlash" method="post" class="mt-4"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary w-full">Test to‘lovni tasdiqlash</button></form>'
         cancel_button = f'<form action="/buyurtma/{html.escape(order["number"])}/bekor-qilish" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary w-full" onclick="return confirm(\'Buyurtmani bekor qilasizmi?\')">Buyurtmani bekor qilish</button></form>' if user["role"] == "customer" and order["status"] in ("new", "confirmed") else ""
+        if (payment and payment['provider']=='click' and payment['status']=='pending'
+                and order['user_id']==user['id'] and click_payments.hosted_config()
+                and order['reserve_expires_at'] and order['reserve_expires_at']>int(time.time())
+                and order['status'] in ('new','confirmed','warehouse')):
+            payment_test+=f'<form action="/tolov/{html.escape(order["number"])}/click" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary">Click to‘loviga o‘tish</button></form><p>To‘lov tasdig‘i Click javobidan keyin yangilanadi.</p>'
         content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{html.escape(payment['provider'] if payment else 'cash')} · {html.escape(payment['status'] if payment else 'pending')}</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
         controls=f'<p class="admin-card">Joriy holat: {html.escape(STATUS_LABELS.get(order["status"],order["status"]))}</p>'
         def payment_form(action,label):
@@ -1357,6 +1365,18 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_error(409, "Bu bosqichdagi buyurtmani bekor qilib bo‘lmaydi")
                 change_order_status(db, order, "cancelled", user["id"], "Xaridor bekor qildi")
             return self.redirect("/buyurtma/" + cancel_match.group(1))
+        hosted_match=re.fullmatch(r'/tolov/([^/]+)/click',path)
+        if hosted_match:
+            user=self.current_user(session)
+            if not user:return self.redirect('/kirish')
+            try:
+                with sqlite3.connect(DB) as db:
+                    db.row_factory=sqlite3.Row
+                    order=db.execute('SELECT id FROM orders WHERE number=? AND user_id=?',(hosted_match[1],user['id'])).fetchone()
+                    if not order:return self.send_error(404)
+                    target=click_payments.hosted_url(db,order['id'],user['id'])
+            except ValueError as exc:return self.send_html(self.page_shell('Click',html.escape(str(exc))),session,422)
+            return self.redirect(target)
         payment_test_match = re.fullmatch(r"/tolov/([^/]+)/tasdiqlash", path)
         if payment_test_match:
             if os.environ.get("HAO_PAYMENT_MODE") != "test":
@@ -1367,6 +1387,7 @@ class Handler(SimpleHTTPRequestHandler):
                 order = db.execute("SELECT id,user_id FROM orders WHERE number=?", (payment_test_match.group(1),)).fetchone()
                 if not order or (not has_permission(user, "orders.manage") and order[1] != user["id"]): return self.send_error(404)
                 db.execute("BEGIN IMMEDIATE")
+                if db.execute("SELECT 1 FROM payments WHERE order_id=? AND provider='click'",(order[0],)).fetchone():return self.send_error(403)
                 before = [dict(zip(("id","status"),row)) for row in db.execute("SELECT id,status FROM payments WHERE order_id=?",(order[0],))]
                 db.execute("UPDATE payments SET status='paid',external_id=?,updated_at=? WHERE order_id=?", ("TEST-"+secrets.token_hex(4),int(time.time()),order[0]))
                 record_audit(db,user["id"],"payment.test","order",order[0],before,{"status":"paid"},"Explicit test mode")
@@ -1501,7 +1522,7 @@ class Handler(SimpleHTTPRequestHandler):
             if form.get('checkout_action')=='quote':
                 return self.checkout_page(session,values=form)
             payment_method = form.get("payment_method", "cash")
-            if payment_method != "cash":
+            if payment_method not in ('cash','click') or (payment_method=='click' and not click_payments.hosted_config()):
                 return self.checkout_page(session, "Hozir faqat yetkazilganda naqd to‘lash mumkin.", 422, form)
             choice = form.get("address_choice", "")
             customer_name = form.get("customer_name", user["name"]).strip()
@@ -1551,11 +1572,17 @@ class Handler(SimpleHTTPRequestHandler):
                         sync_inventory(db, product["id"])
                     db.execute("INSERT INTO order_status_history(order_id,old_status,new_status,actor_id,note,created_at) VALUES(?,?,?,?,?,?)", (order_id,None,"new",user["id"],"Xaridor buyurtma yaratdi",now))
                     db.execute("INSERT INTO payments(order_id,provider,amount,status,created_at,updated_at) VALUES(?,?,?,?,?,?)", (order_id,payment_method,total,"pending" if payment_method != "cash" else "cash_on_delivery",now,now))
+                    target='/buyurtma/'+number
+                    if payment_method=='click':
+                        config=click_payments.hosted_config()
+                        if not config:raise ValueError('Click to‘lovi hozir sozlanmagan.')
+                        db.execute('UPDATE orders SET reserve_expires_at=? WHERE id=?',(now+config['ttl'],order_id))
+                        target=click_payments.hosted_url(db,order_id,user['id'])
                     db.commit()
             except ValueError as exc:
                 return self.checkout_page(session, str(exc), 409, form)
             session["cart"] = {}
-            return self.redirect("/buyurtma/" + number)
+            return self.redirect(target)
         if path.startswith("/profil/manzillar"):
             user = self.current_user(session)
             if not user:
