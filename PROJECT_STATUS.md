@@ -1,4 +1,12 @@
-# HAO Market ? joriy holat
+# HAO Market — joriy holat
+
+## 2026-10-05 — Click tekshiruvi
+
+Click o‘chiq; real pul yoki provider so‘rovi yuborilmadi. Joriy rasmiy Shop API, xato kodlari, hosted checkout va Playground/Postman hujjatlari rasmiy sayt resurslaridan o‘qildi. Imzo formulasi mos. ASCII bo‘lmagan imzo callbackni TypeError bilan uzishi qayta hosil qilinib tuzatildi: endi JSON -1, yozuvsiz rad etiladi.
+
+`python -B tools/test_click_review.py`: **12/12 PASS**, faqat mavjud hisobli nusxalarda. Server summasi/yetkazish, Prepare/Complete, imzo/order/prepare bog‘lanishi, takror/parallel/bekor/expiry, return querysi va alohida payment/delivery holati tekshirildi. Dalil `.audit/actions-0e938bd90759`, `.audit/actions-f8e03782c874`. Asl 14 jadval va test nusxalaridagi barcha mavjud hisob qatorlari saqlangan.
+
+Service ID va secret lokal konfiguratsiya hamda sinov jarayonida yo‘q. Ochiq HTTPS callback domeni topilmadi; jarayon manzili HTTP localhost. Provider sinovi, tashqi DNS/TLS/callback, hosted checkout/reversal/reconciliation tugallanmagan. Sozlamalar ro‘yxati, rasmiy manbalar va keyingi qadamlar **CLICK_READINESS.md** da. Production server/sessiya va oldingi biznes/PWA qabul bandlari ochiq.
 
 ## 2026-10-02: kategoriya va mahsulot interfeysi
 

@@ -73,7 +73,9 @@ def callback(db, form, action, service_id, secret, change_status):
         if not re.fullmatch(r'[1-9][0-9]{0,17}',form[key]): return reply(form,-8)
     if action == '1' and not re.fullmatch(r'[1-9][0-9]{0,17}',form['merchant_prepare_id']): return reply(form,-6)
     if not re.fullmatch(r'-?[0-9]{1,8}',form['error']): return reply(form,-8)
-    if form['service_id'] != service_id or not hmac.compare_digest(signature(form,secret),form['sign_string'].lower()):
+    if (not re.fullmatch(r'[a-fA-F0-9]{32}',form['sign_string'])
+            or form['service_id'] != service_id
+            or not hmac.compare_digest(signature(form,secret),form['sign_string'].lower())):
         return reply(form,-1)
     if not re.fullmatch(r'[0-9]{1,12}(\.[0-9]{1,2})?',form['amount']): return reply(form,-2)
     amount = int(Decimal(form['amount'])*100)

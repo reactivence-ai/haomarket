@@ -1,5 +1,71 @@
 # Click: lokal protokol tayyorligi
 
+## Joriy tekshiruv — 2026-10-05
+
+**Click o‘chiq. Haqiqiy to‘lov yoki provider sandbox so‘rovi yuborilmadi.** Ushbu bo‘lim pastdagi tarixiy qaydlardan ustun.
+
+### Kodda tayyor va yetishmayotgan qismlar
+
+`click_payments.py` POST `/payments/click/prepare` va `/payments/click/complete` uchun form-urlencoded so‘rov, JSON javob, imzo/service/order/summa/prepare ID tekshiruvini bajaradi. Standart holatda callback 404. Callback summasi ham `payments.amount`, ham `orders.total` bilan teng bo‘lishi kerak. Ichki hisob butun tiyin; imzo kelgan summa matnidan olinadi. Checkout mahsulot + yetkazishni serverda hisoblaydi.
+
+Prepare paid qilmaydi. Faqat tekshirilgan muvaffaqiyatli Complete to‘lovni tasdiqlaydi. Return querysi tasdiqlamaydi. `BEGIN IMMEDIATE`, provider tranzaksiyasi va barcha oldingi paid/refunded paymentlar tekshiruvi takroriy tushumni cheklaydi. Payment events provider amali sifatida qayd etiladi; yetkazish holati alohida. Bekor/expiry rezervni bo‘shatadi, paid ortga o‘zgarmaydi.
+
+Hosted checkout/Click payment yaratish adapteri, tashqi reversal va reconciliation hali yo‘q. Test pending Click holatini faqat nusxada tayyorlaydi. Sozlamalarni kiritishning o‘zi integratsiyani tugatmaydi.
+
+### Rasmiy manbalar tekshirildi
+
+2026-10-05: [Shop so‘rovlari](https://docs.click.uz/en/shop-api/requests), [xato kodlari](https://docs.click.uz/en/shop-api/errors), [to‘lov tugmasi](https://docs.click.uz/en/click-button), [Playground](https://docs.click.uz/en/testing/playground), [Postman](https://docs.click.uz/en/testing/postman). Oddiy HTML umumiy sahifa qaytargani uchun rasmiy main/runtime route xaritasi orqali shu sahifalarning JS resurslaridagi matn o‘qildi. Lokal dalil `.audit/click-review-20261005/` da, Gitga kiritilmaydi.
+
+Prepare formulasi: `MD5(click_trans_id + service_id + SECRET_KEY + merchant_trans_id + amount + action + sign_time)`. Complete uchun `merchant_trans_id` dan keyin `merchant_prepare_id` qo‘shiladi; ajratgich yo‘q. Kod mos, test imzoni mustaqil tuzadi.
+
+Rasmiy hujjat muvaffaqiyatli Prepare/pul yechishdan keyingi Complete xatolari qo‘lda tekshiruvga tushishi mumkinligini aytadi. Rezerv muddati va kechikkan callback siyosati kelishilishi kerak. Rasmiy saytda Playground va 15 ssenariyli Postman generatori borligi tasdiqlandi; bu haqiqiy merchant sandbox qabuli emas.
+
+### Tuzatilgan xato
+
+ASCII bo‘lmagan `sign_string` `hmac.compare_digest` ichida `TypeError` chiqarib HTTP javobini uzardi. `.audit/actions-14af1ce172f3` da qayta hosil qilindi. Endi avval 32 hexadecimal belgi formati tekshiriladi; xato imzo JSON `-1` bilan rad etiladi, yozuv yaratilmaydi. Funksiya va HTTP regressiyasi o‘tdi.
+
+### Avtomatik testlar: 12/12 PASS
+
+`python -B tools/test_click_review.py`; faqat mavjud hisobli ajratilgan baza nusxalari.
+
+| Tekshiruv | Natija |
+|---|---|
+| Server summasi + yetkazish; mijoz yuborgan soxta summa/tarif | PASS |
+| Prepare/Complete; imzo/service/summa/order/prepare ID; yo‘q maydon va endpoint action | PASS |
+| Takroriy Prepare/Complete, parallel Complete va qo‘shimcha pending payment | PASS; bitta paid event |
+| Provider `-5017`, bekor takrori, bekordan keyin success | PASS; to‘lanmaydi |
+| Expiry, callbacksiz sweep, o‘chiq scheduler | PASS |
+| Return `paid/success/status` querylari | PASS; pending qoladi |
+| Faqat to‘g‘ri success Complete; yetkazish alohida | PASS; paid paytida order new, omborga yuborganda paid saqlanadi |
+| Unicode/noto‘g‘ri formatdagi imzo | PASS; HTTP JSON `-1` |
+
+Dalil: `.audit/actions-0e938bd90759` (10 guruh), `.audit/actions-f8e03782c874` (2 yetkazish guruhi). Har nusxadagi mavjud users qatorlari baseline bilan barcha ustunlarda teng. Asl bazaning 14 jadvali oldingi fingerprint bilan teng. `config-presence.json` va `preservation.json` faqat xavfsiz holat natijalarini saqlaydi. Yangi brauzer/provider to‘lovi bajarilmagan.
+
+### Sozlamalar — faqat mavjudlik
+
+Repo `.env`, agent env va mavjud 59305 sinov serveri jarayoni tekshirildi; maxfiy qiymatlar chiqarilmadi.
+
+| Sozlama | Holat |
+|---|---|
+| `HAO_CLICK_SERVICE_ID` | Yo‘q |
+| `HAO_CLICK_SECRET` | Yo‘q |
+| Hosted checkout merchant ID | Tekshirilgan lokal sozlamalarda yo‘q; adapter hali iste’mol qilmaydi |
+| Merchant API user ID | Tekshirilgan lokal sozlamalarda yo‘q; adapter hali iste’mol qilmaydi |
+| `HAO_CLICK_ENABLED` | Repo/agentda yo‘q; sinov jarayonida mavjud, o‘chiq |
+| `HAO_BASE_URL` | Repo/agentda yo‘q; sinov jarayonida mavjud, HTTP localhost |
+| Ochiq HTTPS callback domeni va provider test xizmati tasdig‘i | Tekshirilgan konfiguratsiyada yo‘q |
+
+Click kabinetiga kirilmagan: masofadagi sozlamalar holati noma’lum. Lokal sozlama yo‘qligi kabinetdagi hisob yo‘qligini anglatmaydi.
+
+### Keyingi aniq qadamlar va bajarilmagan sinovlar
+
+1. Click kabinetidan testga ruxsatli **service_id, shu xizmat secret_key, hosted checkout merchant_id**, muhit/xizmat va test tartibi tasdig‘ini olish. Sirlarni faqat lokal env/secret storagega kiritish. Invoice/reversal tanlansa Merchant API user ID va ruxsatlar ham kerak.
+2. Tasdiqlangan domen, DNS/TLS/reverse proxy, HTTPS `/payments/click/prepare`, `/payments/click/complete` va return URLni tayyorlab kabinetga kiritish. Hozir aniq domen yo‘q: DNS/TLS va tashqi yetib borish sinovi bajarilmagan. Localhost tashqi callback dalili emas.
+3. Serverdagi order total/ID asosida hosted checkout adapterini tugatish; rezerv TTL, kechikkan pul/reversal/reconciliation siyosatini kelishish. Return sahifasi faqat holatni o‘qisin.
+4. Rasmiy Playground/Postman bilan ajratilgan test muhitini, so‘ng Click yuboradigan haqiqiy test callbacklarini qabul qilish. Ikkalasi ham hozir bajarilmagan. Lokal PASS provider qabul testi emas. Haqiqiy to‘lovni yoqish ushbu topshiriqda bajarilmaydi.
+
+## Tarixiy qaydlar — 2026-09-30
+
 2026-09-30: **o'chiq, real to'lovga tayyor deb belgilanmaydi**.
 
 Yetkazish integratsiyasidan keyin: checkout `payments.amount = orders.total = items_total + delivery_fee` yozadi. `tools/test_delivery.py` ning 13/13 to'plamida faqat mahsulot summasi bilan imzolangan callback -2, yetkazishli yakuniy summa bilan prepare/complete PASS, merchant sozlamalarisiz callback 404. Bu lokal nusxadagi sintetik protokol sinovi; haqiqiy provider qabul holati o'zgarmagan.
