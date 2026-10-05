@@ -1,6 +1,8 @@
 # HAO Market - local development
 
-Python 3.12 bilan tekshirilgan. Xavfsiz rasm yuklash uchun Pillow kerak (`python -m pip install -r requirements.txt`). Node faqat ixtiyoriy brauzer/SW testlariga kerak. Statik CSS/JS tayyor holda assets/ ichida. Bu mahalliy loyiha; ommaga deploy qilinmagan.
+Python 3.12 bilan tekshirilgan. Xavfsiz rasm yuklash uchun Pillow kerak (`python -m pip install -r requirements.txt`). Node faqat ixtiyoriy brauzer/SW testlariga kerak. Statik CSS/JS tayyor holda assets/ ichida.
+
+2026-10-06: `final-catalog-20261006` tarmog‘i `.audit/final-work` ajratilgan worktree ichida, http://127.0.0.1:61460 nusxa bazasida tekshirilgan. Ommaviy domen eski ildizning 59305 sinov serveriga bog‘langan; yangi branch u yerga tarqatilmagan. **[FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md)** — amaldagi kod/test/screenshot va tashqi qabul holati. **[PRODUCT_ADMIN_GUIDE.md](PRODUCT_ADMIN_GUIDE.md)** — bitta sahifali operator yo‘riqnomasi. Quyidagi eski bosqichlar tarixiy; asl bazada server/migratsiya ishlatmang.
 
 ## Ishga tushirish (PowerShell)
 

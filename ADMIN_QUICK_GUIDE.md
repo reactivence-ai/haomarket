@@ -1,5 +1,11 @@
 # Mavjud adminlar uchun qisqa yo'riqnoma
 
+**2026-10-06 yangilanish:** yangi sinov varianti http://127.0.0.1:61460/kirish?next=/admin, `final-catalog-20261006` tarmog‘ida. Mahsulot muharriri endi **bitta sahifa**; pastdagi bo‘limlar ketma-ket sahifalar emas. Qoralama avtomatik saqlanadi; surat va variant o‘z tugmasi orqali saqlanadi. MXIK/SKU/shtrix-kod alohida, savdoga ruxsat dalili publicationda tekshiriladi. Ro‘yxatdagi belgilangan mahsulotlar oldindan ko‘rish va sabab bilan arxivlanadi.
+
+**Omborga yuborish:** operator mavjud **mas’ul omborchini tanlaydi**. Omborchi faqat o‘ziga biriktirilgan buyurtmani ko‘radi. Eski biriktirilmagan buyurtmani superadmin mavjud ombor panelida sabab bilan biriktiradi; mas’ulni o‘zgartirish ham shu yerda auditlanadi. Eski «navbatdan o‘zimga olish» yo‘riqnomasi endi amal qilmaydi.
+
+Kategoriya admini kiyim/elektronika/oziq-ovqat/kosmetika/o‘yinchoq/uy-ro‘zg‘or blankalaridan yetishmayotgan maydonlarni qo‘shishi mumkin. Blankalar haqiqiy mahsulot qiymati yoki huquqiy tasdiq yaratmaydi. Superadmin `/admin/settings` da sotuvchi rekvizitlari va kafolat matnini ham kiritadi. Fiskal xizmat sozlanmagan.
+
 2026-10-02: yangi taqsimot oldingi yo'riqnomalardan ustun. Kirish: `/kirish?next=/admin`. Mavjud `product_admin` endi **kategoriya administratori**, `operator` mahsulot va buyurtmalarni boshqaradi. Hisob/rol yaratilmagan va parollar almashtirilmagan. Sinov hisobini originalga ko'chirmang.
 
 | Vazifa | Rol va qadamlar |
@@ -8,7 +14,7 @@
 | Mahsulot | Operator `/admin/products` da: kategoriya, asosiy ma'lumotlar, suratlar, variantlar va narx, saytga joylash. Yangi karta qoralama. Brend/42/qora qiymatlarini operator kiritadi. Qadamlar PRODUCT_ADMIN_GUIDE.md da. Oddiy katalog izohi ixtiyoriy, audit avtomatik; bekor qilish, huquq va qoldiq tuzatishda izoh zarur. |
 | Rasm | Mahsulot formasida JPEG/PNG/WebP yuklang; manba va foydalanish huquqi dalilini yozing. Mosligi/ruxsatini bilsangiz tasdiqlang, asosiy/tartibni saqlang. Almashtirishda yangi rasmni tasdiqlab asosiy qiling, eski tasdiqni oling; fayl/tarix qoladi. Demo yoki noma'lum huquqni tasdiqlamang. |
 | Ombor kirimi | Omborchi `/admin?view=warehouse` da aniq SKU/variantni topadi, kirim miqdori va sababini kiritadi. Fizik qoldiq va rezerv alohida; mavjud = qoldiq − rezerv. Eskirgan forma rad etilsa sahifani yangilab holatni tekshiring. |
-| Buyurtma | Operator `/admin?view=operator` da tarkib/SKU/variant/miqdor/manzil/to'lovni tekshiradi, **Omborga yuborish**ni bajaradi. Xaridorda darhol **Yig‘ilyapti** chiqadi. Omborchi `/admin?view=warehouse` da ro'yxatni ko'rib **Yig‘ishni boshlash / o‘zimga olish**, keyin **Qadoqlandi → Jo‘natildi → Yetkazildi**ni qayd etadi. To'liq oqim: **Yangi → Yig‘ilyapti → Qadoqlandi → Jo‘natildi → Yetkazildi**. Operator keyingi ombor statuslarini o'zgartirmaydi. Bekor/qaytarishning mavjud qoidalari saqlanadi. |
+| Buyurtma | Operator `/admin?view=operator` da tarkib, SKU, miqdor, manzil va to'lovni tekshiradi; mas'ul omborchini tanlab yuboradi. Xaridorda Yangi -> Yig'ilyapti. Faqat biriktirilgan omborchi Qadoqlandi -> Jo'natildi -> Yetkazildi bosqichlarini bajaradi. Superadmin eski topshiriqni sabab bilan biriktiradi. Bekor qilish va qaytarish alohida. |
 | To'lov qaydi | Operator buyurtma tafsilotida pul haqiqatan olingandan keyin naqd qabulni sabab bilan tasdiqlaydi. Delivered avtomatik paid emas. Tugmani bosish real pulni o'tkazmaydi; bu qayd. Click callback lokal testi ham haqiqiy to'lov emas. |
 | Qaytarish | Omborchi jo'natilgan/yetkazilgan buyurtma qatorida miqdor, sabab va sotuvga qaytarish yoki karantin qarorini saqlaydi. Operator haqiqiy pul qaytarilgach refund qaydini alohida qiladi. Qaytarilgan tovar avtomatik pul qaytarilganini anglatmaydi. Yetkazish haqini qaytarish siyosati biznes tasdig'ini kutadi. |
 | Yetkazish | Superadmin `/admin/delivery` da hudud/usul/tarif/muddatni sozlaydi. Bo'sh tarif — sozlanmagan, 0 — ataylab bepul. Checkoutda manzil/usul tanlanib summa yangilanadi; server mahsulotlar+yetkazishni hisoblaydi. Eski buyurtma tarifi o'zgarmaydi. |

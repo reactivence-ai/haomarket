@@ -1,5 +1,7 @@
 # Admin amallari auditi — 2026-09-30, baseline 39efcf3
 
+**2026-10-06 ustuvor qoida va yangi dalil: [FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md).** Operator mahsulotni bitta sahifada kiritadi va buyurtmani aniq mavjud omborchiga biriktiradi. Omborchi faqat o‘z buyurtmasi, qaytarishi va unga tegishli buyurtma jurnalini ko‘radi. Superadmin eski topshiriqni sabab bilan biriktiradi/qayta biriktiradi; replay auditni takrorlamaydi. Quyidagi umumiy ombor navbatidan olish ko‘rsatmasi tarixiy. Yangi publication gate, autosave/revision, bulk archive va serverdagi ownership maxsus testlarda tekshirildi. Hisob/rol qo‘shilmagan.
+
 **2026-10-02 joriy vakolat/test dalili: ROLE_WORKFLOW_REPORT.md.** product_admin endi kategoriya admini, mahsulotlar operatorga o'tdi. Yangi status oqimi va 9 + 24 + 13 avtomatik test, Edge 85 o'lchov PASS. Quyidagi eski rollar matritsasi tarixiy; joriy ruxsat uchun ishlatmang.
 
 > Tarixiy dalil. Joriy yagona holat FINAL_STATUS.md da; eski ishga tushirish yoki ochiq-band ko‘rsatmalari o‘rniga MIGRATION_RUNBOOK.md va IMPLEMENTATION_PLAN.md dan foydalaning.

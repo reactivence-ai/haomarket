@@ -1,5 +1,11 @@
 # Click: lokal protokol tayyorligi
 
+## 2026-10-06 — katalog bosqichida saqlangan holat
+
+Click ishlari davom ettirilmadi. `HAO_CLICK_ENABLED=0`, `HAO_CLICK_HOSTED_ENABLED=0` ommaviy va 61460 nusxa serverida tekshirildi. Service ID 108678; Prepare `https://haomarket.uz/payments/click/prepare`, Complete `https://haomarket.uz/payments/click/complete`. Quyidagi origin/403 tekshiruvi oldingi dalil; bu bosqichda yangi tashqi callback yoki real to‘lov yuborilmadi. Eski lokal regressiya provider qabuli emas.
+
+Ochiq: Cloudflare Security → Events, 2026-10-06 **00:54:12–13 Asia/Tashkent**, Prepare Ray `a45efa150dbcef51-LHR`, Complete Ray `a45efa19a91bde91-ARN`. Oldingi 403 — Cloudflare 1010 / User-Agent tekshiruvi; ruxsat etilgan UA bilan originning o‘chiq 404 javobi yetib kelgani to‘lov ishlashini anglatmaydi. Oshkor bo‘lgan maxfiy kalitlar to‘lovdan oldin yangilanishi kerak. Rotatsiya, rekvizitlarning test/ishchi maqomi va haqiqiy provider sinovi tasdiqlanmagan. Fiskal chek ham alohida sozlanmagan.
+
 ## 2026-10-06 — 403 sababi ajratildi
 
 **403 ilovadan emas: Cloudflare `error code: 1010`, User-Agent/browser signature tekshiruvi.** Bir xil endpoint va yaroqsiz POST body bilan `Python-urllib/3.12` → 403, `HAO-Connectivity-Check/1.0` → origin 404. Bo‘sh/to‘ldirilgan body va query variantlari ham tekshirildi: ajratuvchi omil User-Agent bo‘ldi. Himoya/DNS/ilova kodi o‘zgartirilmadi.

@@ -1,5 +1,11 @@
 # HAO Market — yagona yakuniy holat
 
+## 2026-10-06 — ushbu branchning joriy yakuni
+
+Joriy manba **[FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md)**: amalga oshirilgan, avtomatik tekshirilgan, Edge’da tekshirilgan va tashqi qabulni kutayotgan bandlar ajratilgan. Kod `607e702` + `e324df3`, tarmoq `final-catalog-20261006`, ajratilgan URL **http://127.0.0.1:61460**. Yangi mahsulot muharriri bitta sahifa; omborchi faqat biriktirilgan topshiriqni ko‘radi. Quyidagi besh bosqichli/umumiy navbat yo‘riqnomalari tarixiy.
+
+Asl baza, hisoblar va ommaviy ildiz saqlandi. 47 tegishli avtomatik test va nusxadagi migratsiya/restore o‘tdi. Brauzer to‘liq savdo oqimi va 5 width; PWA install yoki provider qabulini bu bilan almashtirmang. Haqiqiy kontent/huquqlar, shartlar/tariflar, fiskal va MXIK API, Click rotatsiya/provider, production server/sessiya va yakuniy manual qabul ochiq. To‘liq qonuniy moslik yoki production tayyorlik tasdiqlanmagan.
+
 ## 2026-10-02: kategoriya va mahsulot interfeysi
 
 Joriy foydalanish besh bosqichga moslashtirildi; kategoriya admini maydonlarni, operator mahsulot qiymatlarini kiritadi. Texnik kalit avtomatik, oddiy katalog izohi ixtiyoriy, audit saqlanadi. Eski qiymat/rol/hisoblar saqlangan. Amalga oshirilgan, avtomatik va Edge dalillari hamda qolgan chegaralar: **CATALOG_UX_REPORT.md**. 3+3 yangi/yangilangan, 9 rol va 24 panel testi; brauzerda kategoriya orqali mahsulotdan qadoqlashgacha oqim. Production server/sessiya va tashqi qabul bandlari ochiq qoladi. Quyidagi sanali dalillar tarixiy; yangi qayta-run hisoblanmaydi.

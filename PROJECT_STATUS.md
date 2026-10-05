@@ -1,5 +1,11 @@
 # HAO Market — joriy holat
 
+## 2026-10-06 — yangi katalog va mahsulot muharriri
+
+Kod `607e702` + `e324df3`, **`final-catalog-20261006`** tarmog‘i, `.audit/final-work` worktree. Sinov **http://127.0.0.1:61460**; eski ommaviy 59305 serverga avtomatik tarqatilmadi. Bitta sahifada qisman autosave/qoralama, olti kategoriya blankasi, alohida SKU/shtrix-kod/MXIK, rasm galereyasi, ixcham dizayn, xavfsiz ommaviy arxiv va aniq omborchiga topshirish ishlangan. Fiskal holat alohida «sozlash talab etiladi».
+
+Avtomatik: 24 panel + 9 rol + 6 yangi + 8 tegishli P0/P1 = **47 test**, qo‘shimcha nusxada migratsiya/replay/restore. Edge: to‘liq kategoriya → mahsulot → checkout → topshirish → yetkazish, zoom/touch/slayder/reduced-motion va besh ekran o‘lchami. Dalillar, tuzatilgan xatolar, o‘zgargan fayllar va ochiq bandlar: **[FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md)**. Asl baza zaxiraga teng; yangi hisob/rol/parol yo‘q. Click flaglari 0, providerga so‘rov yuborilmadi. Production server/sessiya, PWA install, haqiqiy tovar/rasm, biznes shartlari, tarif va fiskal/Click qabuli hali ochiq.
+
 ## 2026-10-06 — tashqi callback 403 diagnostikasi
 
 Sabab ajratildi: Cloudflare 1010 User-Agent/browser signature blokirovkasi. `Python-urllib/3.12` bilan 403 origin logiga kelmaydi; faqat UA o‘zgartirilganda aynan callbacklarda tashqi HTTPS **404** va origin logida mos noyob markerlar tasdiqlandi. DNS/himoya/kod o‘zgartirilmadi, Click flaglari 0. 404 provider yoki to‘lov qabuli emas. Ray ID/UTC/Toshkent vaqti, nazorat tajribalari va tor istisno uchun keyingi qadam **CLICK_READINESS.md** boshida. Aniq Cloudflare kabinet hodisasi va haqiqiy provider trafik hali tekshirilmagan.

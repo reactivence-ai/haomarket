@@ -1,15 +1,15 @@
 # Operator: mahsulot kiritish va import
 
-Joriy sinov kirish: http://127.0.0.1:59305/kirish?next=/admin. `.audit/action-browser-20261002-140542/ADMIN_LOGIN.txt` dagi mavjud tegishli hisobdan foydalaning. `product_admin` — kategoriya admini; mahsulotlarni `operator` kiritadi. Namuna va mashqlar faqat test bazasi uchun. Haqiqiy mahsulot ma'lumotlari va surat huquqini mahsulot egasi tasdiqlaydi.
+Joriy yangi variant kirishi: http://127.0.0.1:61460/kirish?next=/admin. Ushbu worktree `.audit/action-browser-20261006-012021/ADMIN_LOGIN.txt` faylidagi mavjud tegishli hisobdan foydalaning. `product_admin` — kategoriya admini; mahsulotlarni `operator` kiritadi. Mahsulot muharriri bitta sahifa; quyidagilar shu sahifaning bo‘limlari. Namuna va mashqlar faqat test bazasi uchun. Haqiqiy mahsulot ma'lumotlari va surat huquqini mahsulot egasi tasdiqlaydi.
 
 ## Bir mahsulotni kiritish
 
 1. **Kategoriya admini — /admin/categories:** bo‘lim va “Qaysi bo‘lim ichida?”ni tanlang. Tayyor Brend/O‘lcham/Rang/Material/Hajm/Og‘irlikdan foydalaning yoki xususiyat nomini yozing. Ichki kalit avtomatik. Umumiy yoki har bir variant uchun ma’lumotni va majburiylikni belgilang. Admin Nike/42/qora qiymatlarini yozmaydi. Oddiy saqlashda izoh ixtiyoriy, audit avtomatik.
 2. **Operator — /admin/products → Yangi mahsulot → Kategoriya:** admin tayyorlagan faol bo‘limni tanlang; maydonlar avtomatik ochiladi.
-3. **Asosiy ma’lumotlar:** nom, tavsif, birlik, manba va Brend kabi umumiy qiymatlarni kiriting. “Saqlash va suratlarga o‘tish” qoralamani saqlaydi.
+3. **Asosiy ma’lumotlar:** nom, tavsif, birlik, manba va Brend kabi umumiy qiymatlarni kiriting. Qoralama 1,6 soniyalik tanaffusdan so‘ng serverga saqlanadi; «Qoralama serverda saqlandi» xabarini kuting. «Qoralamani saqlash» ham mavjud. Yetishmagan majburiy qiymatlar qoralamaga to‘sqinlik qilmaydi. Aloqa xatosida oynani yopmang. Boshqa oynada tahrir bo‘lsa revision xatosi chiqadi: o‘z yozuvingizni saqlab, yangi holatni oching.
 4. **Suratlar:** JPEG/PNG/WebP (8 MB gacha) yuklang. Manba/foydalanish huquqi dalilini kiriting; faqat mos va ruxsatli suratni tasdiqlang. Asosiy suratni tanlang va tartibni saqlang. Almashtirishda yangi suratni yuklang, tasdiqlab asosiy qiling; eskisining tasdig‘ini oling. Fayllar va tarix qoladi.
 5. **Variantlar va narx:** boshlang‘ich variantni ham to‘ldiring. Noyob SKU, har bir variant uchun rang/o‘lcham va aniq narxni butun so‘mda kiriting. Variant nomi ixtiyoriy; qiymatlardan hosil bo‘ladi. Sotilmaydigan variantni arxivlang. Eski bazadagi asosiy narxga tayanadigan variantni tahrirlashda narxni aniq kiriting.
-6. **Ko‘rib chiqish va saytga joylash:** tavsif, surat, SKU, qiymat va narxni tekshiring. Yetishmayotgan bandlar ko‘rsatiladi. Tayyor bo‘lsa “Saytga joylash”ni bosing.
+6. **Ko‘rib chiqish va saytga joylash:** «MXIK, soliq va savdo tekshiruvi»ni oching. Tegishli kodni rasmiy katalogdan solishtiring; kod/nom/birlik/manba va qo‘lda tekshiruv holatini qayd eting. Stavka noma’lum bo‘lsa bo‘sh qoldiring. Savdo ruxsati yoki zarur hujjatlar asosini yozing; review/blocked holati e’lon qilinmaydi. «Oldindan ko‘rish»da tavsif/surat/SKU/variant/narxni tekshiring; «Saytga chiqarish» serverdagi majburiyliklarni tekshiradi. SKU va MXIK bir xil identifikator emas; shtrix-kod har variantda alohida.
 7. **Omborchi — /admin?view=warehouse:** aniq SKUga kirim va sababni kiriting. Operator qoldiqni o‘zgartirmaydi. Katalog, variant tanlovi va savatda qiymat/narx/suratni tekshiring. Sotib olish uchun mavjud qoldiq kerak.
 
 Demo yoki huquqi noma'lum suratni tasdiqlamang. Sinovdagi sintetik suratlar haqiqiy mahsulot kontenti emas.

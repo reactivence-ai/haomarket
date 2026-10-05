@@ -1,3 +1,19 @@
+# Yakuniy katalog bosqichi: 2026-10-06
+
+Worktree `.audit/final-work`, tarmoq `final-catalog-20261006`; ommaviy 59305 serveriga tarqatilmagan. Sinov URL: http://127.0.0.1:61460. Kod commit: `607e702` + `e324df3`.
+
+| Bosqich | Amalga oshirilgan | Tekshiruv / ochiq qism |
+|---|---|---|
+| Mavjud holat va saqlash | Git/rejalar/kod, server/baza, kod+DB+media zaxirasi; alohida worktree | Asl qatorlar zaxiraga teng; hisob/rol/parol o‘zgarmagan |
+| Namuna va manbalar | Texnool Edge mobil/desktop ko‘rigi; rasmiy Uzum indekslangan yo‘riqnomasi; Lex/Soliq jadvali | Uzum brauzer CAPTCHA; aniq assortimentning huquqiy qabuli tashqi |
+| Mahsulot muharriri | Bitta sahifa, qisman autosave, revision, validation, kodlar, olti blanka, xavfsiz arxiv | Yangi 6 avtomatik test; Edge kategoriya → e’lon oqimi |
+| Dizayn va media | Ixcham home, galereya/zoom/swipe, boshlash/pause/reduced-motion, yagona navigatsiya | Edge 320/360/390/768/1280; screenshotlar FINAL_CATALOG_REPORT.md da |
+| Ombor / hisob | Aniq mas’ul, server ownership, audit; kod snapshot va alohida fiskal holat | 9 rol, 24 panel, 8 tegishli P0/P1; oxirgi dona parallel xaridi; fiskal provider sozlanmagan |
+| Saqlash / migratsiya | Qo‘shimcha ustunlar, qayta migratsiya, backup restore | Aslning yangi nusxasida idempotentlik va eski qiymatlar tasdiqlandi; aslga qo‘llanmagan |
+| Hisobot / yo‘riqnoma | FINAL_CATALOG_REPORT, LEGAL_READINESS, operator/admin qo‘llanmalari | Ish egasining manual/visual qabuli, production server/sessiya, PWA install va tashqi ma’lumotlar ochiq |
+
+**Joriy taqsimot:** kategoriya admini sxema; operator mahsulot va buyurtmani aniq omborchiga topshirish; omborchi faqat biriktirilgan buyurtma; superadmin nazorat va mavjud hisoblar vakolati. Eski besh bosqichli sahifalar o‘rniga bitta sahifa talabi ustun. Quyidagi sanali yozuvlar tarixiy dalil; joriy qabul holati [FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md) da. Click rivojlantirilmaydi va ikkala flag 0. Haqiqiy mahsulot/rasm, biznes shartlari, tariflar, fiskal/Click provider, PWA install, production server va sessiya bandlari yopilmagan.
+
 # HAO Market: yagona amalga oshirish rejasi
 
 ## 2026-10-02: kategoriya va mahsulot interfeysi

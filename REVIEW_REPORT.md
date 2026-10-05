@@ -1,5 +1,9 @@
 # Local Git / PWA / mobile review
 
+## 2026-10-06 — alohida yakuniy katalog branchi
+
+**[FINAL_CATALOG_REPORT.md](FINAL_CATALOG_REPORT.md)** ushbu bosqichning dalillari va chegaralarini jamlaydi. Kod `607e702` + `e324df3`; asl/ommaviy ildiz o‘zgartirilmagan, nusxa URL http://127.0.0.1:61460. 47 tegishli avtomatik test, qo‘shimcha migratsiya/restore va Edge to‘liq oqimi bajarildi. 320/360/390/768/1280 px ko‘rik; mahsulot/savat/kategoriya/operator/ombor/superadmin screenshotlari bor. Hozirgi brauzer dalili eski PWA install yoki Click provider qabulini tasdiqlamaydi.
+
 ## 2026-10-02: kategoriya va mahsulot interfeysi
 
 Joriy foydalanish besh bosqichga moslashtirildi; kategoriya admini maydonlarni, operator mahsulot qiymatlarini kiritadi. Texnik kalit avtomatik, oddiy katalog izohi ixtiyoriy, audit saqlanadi. Eski qiymat/rol/hisoblar saqlangan. Amalga oshirilgan, avtomatik va Edge dalillari hamda qolgan chegaralar: **CATALOG_UX_REPORT.md**. 3+3 yangi/yangilangan, 9 rol va 24 panel testi; brauzerda kategoriya orqali mahsulotdan qadoqlashgacha oqim. Production server/sessiya va tashqi qabul bandlari ochiq qoladi. Quyidagi sanali dalillar tarixiy; yangi qayta-run hisoblanmaydi.
