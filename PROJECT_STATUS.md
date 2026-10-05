@@ -1,5 +1,9 @@
 # HAO Market — joriy holat
 
+## 2026-10-06 — tashqi callback 403 diagnostikasi
+
+Sabab ajratildi: Cloudflare 1010 User-Agent/browser signature blokirovkasi. `Python-urllib/3.12` bilan 403 origin logiga kelmaydi; faqat UA o‘zgartirilganda aynan callbacklarda tashqi HTTPS **404** va origin logida mos noyob markerlar tasdiqlandi. DNS/himoya/kod o‘zgartirilmadi, Click flaglari 0. 404 provider yoki to‘lov qabuli emas. Ray ID/UTC/Toshkent vaqti, nazorat tajribalari va tor istisno uchun keyingi qadam **CLICK_READINESS.md** boshida. Aniq Cloudflare kabinet hodisasi va haqiqiy provider trafik hali tekshirilmagan.
+
 ## 2026-10-06 — domen/Click sozlamalari
 
 Faqat 59305 sinov serveri zaxiralanib yangilandi (PID 27172), `.audit/action-browser-20261002-140542/haomarket.db` saqlandi. `.env` va jarayonda Service ID mos, BASE_URL `https://haomarket.uz`, Secure cookie 1, ikkala Click flag 0. Asl va sinov DB qatorlari oldin/keyin teng.

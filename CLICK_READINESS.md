@@ -1,5 +1,26 @@
 # Click: lokal protokol tayyorligi
 
+## 2026-10-06 — 403 sababi ajratildi
+
+**403 ilovadan emas: Cloudflare `error code: 1010`, User-Agent/browser signature tekshiruvi.** Bir xil endpoint va yaroqsiz POST body bilan `Python-urllib/3.12` → 403, `HAO-Connectivity-Check/1.0` → origin 404. Bo‘sh/to‘ldirilgan body va query variantlari ham tekshirildi: ajratuvchi omil User-Agent bo‘ldi. Himoya/DNS/ilova kodi o‘zgartirilmadi.
+
+Dalil: 403 response `Server: cloudflare`, `Content-Type: text/plain; charset=UTF-8`, 17 bayt `error code: 1010` matni. Cloudflare [1010 hujjati](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1010/) va [Browser Integrity Check](https://developers.cloudflare.com/waf/tools/browser-integrity-check/) bu browser signature tekshiruviga mosligini tushuntiradi. Aniq kabinetdagi qoida/source yozuvi hali ko‘rilmagan.
+
+| Bloklangan POST | Ray ID | Cloudflare Date (UTC) |
+|---|---|---|
+| Prepare | `a45efa150dbcef51-LHR` | 2026-10-05 19:54:12 |
+| Complete | `a45efa19a91bde91-ARN` | 2026-10-05 19:54:13 |
+
+Toshkent vaqti: **2026-10-06 00:54:12–13**. Mijoz/origin soati Cloudflare Date dan taxminan 3–4 soniya orqada; dashboardda kamida ±1 daqiqalik oynani ishlating.
+
+**Origin yetib borishi tasdiqlandi:** noyob `diagnostic=hao-probe-...` markerli to‘rtta tashqi POSTning har biri `.audit/action-browser-20261002-140542/server.log` da bir martadan topildi, status 404. Lokal nazorat POSTlari ham logga tushdi. Standart UA bilan bloklangan nazorat so‘rovlari logga tushmadi. Tashqi ruxsat etilgan javobda ilovaning `Xatolik / 404 / Not Found` mazmuni bor; body Cloudflare qo‘shimchasi sabab lokal body bilan baytma-bayt teng emas. Marker + status + vaqt korelyatsiyasi origin dalilidir.
+
+Oxirgi muvaffaqiyatli transport POSTlari: Prepare Ray `a45efa172c503483-ARN`, Complete Ray `a45efa1b98d28745-ARN`, ikkalasi HTTP 404. Payload faqat `action=invalid`; secret, order, amount yoki provider to‘lov so‘rovi yuborilmadi. **404 faqat Click o‘chiq endpointgacha HTTPS yo‘li ishlayotganini bildiradi, to‘lov integratsiyasi emas.**
+
+Mahalliy dalillar `.audit/callback-probe-20261006/`: `result.json` (marker/log vaqt/header/body xeshi), `exact-request.json`, `matrix.json`, `user-agent.json`. Secret/cookie/raw javob bodylari saqlanmadi. Asl baza, sinov baza va ikkala 0 flag o‘zgarmadi.
+
+**Keyingi qadam:** Cloudflare sayt → Security → Events/Security Events da yuqoridagi Ray ID, vaqt, hostname `haomarket.uz`, POST va aniq callback path bo‘yicha Block hodisasini topish; service/source Browser Integrity Check yoki User-Agent qoidasi ekanini tasdiqlash. Dashboard nomlari/filtrlari ko‘rinishga qarab farqlanishi mumkin. Zarur istisno faqat shu hostname + POST + aynan ikki callback path uchun tegishli BIC tekshiruviga qo‘llansin; WAF/Access himoyalarini butun sayt bo‘yicha o‘chirmang. Qoida hozir yaratilmagan. Clickning haqiqiy User-Agent/IP trafikiga ruxsat berilishi provider qabulida alohida tekshiriladi; mahalliy UA almashtirish provider testining o‘rnini bosmaydi.
+
 ## 2026-10-06 — domen va ishlayotgan jarayon tekshiruvi
 
 Foydalanuvchi kabinetda Prepare/Complete URLlari saqlanganini bildirdi; kabinet mustaqil ochib tekshirilmadi. `.env` va yangilangan 59305 serveridagi Service ID foydalanuvchi ko‘rsatgan IDga teng. Secret qiymati chiqarilmadi; ID/Secret haqiqiyligi hamda test yoki ishchi ekanligi provider bilan tasdiqlanmagan.
