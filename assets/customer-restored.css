@@ -1,0 +1,16 @@
+/* Customer pages only: no admin or home selectors are changed. */
+body.customer-original{background:#fafbf8;font-family:Inter,Manrope,ui-sans-serif,system-ui,sans-serif;color:#1c1917}
+.customer-original .btn-primary{background:#a3e635;color:#0c0a09;border-radius:999px}
+.customer-original .btn-secondary{border-radius:999px;background:white;color:#1c1917}
+.customer-original .catalog-card{border-radius:32px;box-shadow:none}
+.customer-original .catalog-photo{aspect-ratio:4/5;background:#f5f5f4}
+.customer-original .catalog-card-info{padding:20px}
+.customer-original .catalog-card-info h3{font-size:18px}
+.customer-original .catalog-card-form{padding:0 20px 20px}
+.customer-original .catalog-card-form .btn-primary{font-size:14px}
+.customer-original .media-gallery figure{border-radius:32px}
+.customer-original .form-input{border-radius:16px}
+.customer-original .cart-item{border-radius:32px}
+.customer-original .image-notice{font-size:11px}
+.customer-original [data-cart-count].hidden{display:none}
+@media(max-width:600px){.customer-original .catalog-card-info{padding:14px}.customer-original .catalog-card-form{padding:0 14px 14px}.customer-original header .container-page{width:calc(100% - 32px)}}

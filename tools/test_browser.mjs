@@ -52,12 +52,18 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--home-restored')){
+  if(process.argv.includes('--customer-restored')){
+    const result=await (await import('./browser_customer.mjs')).run({nav,login,widths,click,fill,evaluate,cdp,sleep,until,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'customer-restored',...result,layout:results},null,2));
+  }else if(process.argv.includes('--home-restored')){
     await widths('home-restored','/',true);
     assert(await evaluate("document.querySelector('h1').innerText.includes('Uslubingiz.') && !document.body.innerText.includes('Bepul yetkazib berish') && !document.body.innerText.includes('14 kun qaytarish') && !document.body.innerText.includes('Click orqali')"));
     assert(await evaluate("!document.querySelector('link[href*=marketplace]') && document.querySelector('main img').naturalWidth>0"));
     await click('[data-category-carousel-next]');await sleep(500);
     assert(await evaluate("document.querySelector('[data-category-carousel-track]').scrollLeft>0"));
+    await evaluate("document.querySelector('[data-category-carousel-track]').scrollTo({left:12,behavior:'instant'})");await sleep(250);
+    await click('[data-category-carousel-previous]');await sleep(650);
+    assert(await evaluate("document.querySelector('[data-category-carousel-track]').scrollLeft>500"),'Previous wraps from first card');
     await widths('home-products','/',true,'#tanlangan');
     await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});await nav('/');
     stage='home mobile menu';await click('[data-menu-toggle]');assert(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')==='true'"));

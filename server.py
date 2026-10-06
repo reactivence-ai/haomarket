@@ -631,6 +631,8 @@ class Handler(SimpleHTTPRequestHandler):
             db.row_factory = sqlite3.Row
             rows = [commerce.public_product(db,row) for row in db.execute("SELECT * FROM catalog_products WHERE active=1").fetchall()]
             rows, dynamic_categories, attribute_filters, category_title = storefront.catalog_selection(db,rows,params)
+            import presentation
+            demo_mode=bool(presentation.settings(db))
             favorite_ids = {row[0] for row in db.execute("SELECT product_id FROM favorites WHERE user_id=?", (user["id"],))} if user else set()
             ratings = {row[0]:(row[1],row[2]) for row in db.execute("SELECT product_id,ROUND(AVG(rating),1),COUNT(*) FROM product_reviews GROUP BY product_id")}
         products = [dict(row) for row in rows]
@@ -648,6 +650,7 @@ class Handler(SimpleHTTPRequestHandler):
         products=products[offset:offset+24]
         notice=admin_settings.public_text(DB,'catalog_notice')
         catalog_notice='<div class="catalog-notice">'+notice+'</div>' if notice else ''
+        if demo_mode:catalog_notice+='<p class="catalog-notice"><a href="/katalog?collection=tests">Sinov yozuvlari</a> · <a href="/katalog">Asosiy assortiment</a></p>'
         cards = []
         for product in products:
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")
@@ -773,7 +776,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"home-restored.css", "home-restored.js", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"home-restored.css", "home-restored.js", "customer-restored.css", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -907,12 +910,17 @@ class Handler(SimpleHTTPRequestHandler):
         content = re.sub(r'<(?:span|p)[^>]*>[^<]*(?:Click|Payme|14 kun|Bepul yetkaz|bepul yetkaz|1[?-]3 (?:ish )?kun)[^<]*</(?:span|p)>', '', content, flags=re.I)
         with sqlite3.connect(DB) as db:
             images = [route_links(row[0] or "") for row in db.execute("SELECT image FROM catalog_products")]
+        import presentation
+        with sqlite3.connect(DB) as media_db:
+            preview_paths={entry["path"] for entry in presentation.settings(media_db).get("media",{}).values()}
         def image_tag(match):
             tag = match.group(0)
             source = re.search(r'src="([^"]+)"', tag)
             if not source:
                 return tag
             src = html.unescape(source.group(1))
+            if src in preview_paths:
+                return tag
             if src == '/assets/photo-pending.svg':
                 return '<figure class="product-media">'+tag+'<figcaption class="image-notice">Mahsulot surati tasdiqlanmagan.</figcaption></figure>'
             if src not in images:
@@ -926,6 +934,9 @@ class Handler(SimpleHTTPRequestHandler):
         shell = self.page_shell(html.unescape(title.group(1)) if title else "HAO Market", content)
         count = sum(e["quantity"] for e in cart_entries(session))
         shell = shell.replace('data-cart-count>0', f'data-cart-count>{count}')
+        import home_restore
+        shell=re.sub(r'<header class="market-header">.*?</header>',lambda _:home_restore.navigation(ROOT,count,urlparse(self.path).path),shell,flags=re.S)
+        shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"></head>')
         return shell
 
     def send_html(self, content, session, status=200):
@@ -977,7 +988,8 @@ class Handler(SimpleHTTPRequestHandler):
         review_list = "".join(f'<article class="rounded-2xl bg-stone-50 p-5"><div class="flex justify-between"><b>{html.escape(r["name"])}</b><span class="text-amber-500">{"★"*r["rating"]}</span></div><p class="mt-2 text-stone-600">{html.escape(r["body"])}</p></article>' for r in reviews) or '<p class="text-stone-500">Hozircha sharh yo‘q.</p>'
         review_form = f'<form action="/mahsulot/{product["id"]}/sharh" method="post" class="mt-6 grid gap-3 rounded-2xl bg-stone-50 p-5"><input type="hidden" name="_token" value="{session["csrf"]}"><select name="rating" class="form-input"><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — Qoniqarli</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select><textarea name="body" minlength="10" maxlength="1000" required class="form-input" placeholder="Fikringiz"></textarea><button class="btn-primary">Sharhni saqlash</button></form>' if purchased else '<p class="mt-5 rounded-2xl bg-lime-50 p-4 text-sm">Sharh qoldirish uchun mahsulot yetkazilgan bo‘lishi kerak.</p>'
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
-        gallery_html=storefront.gallery([row[0] for row in gallery],product['name'])
+        gallery_html=storefront.gallery([row[0] for row in gallery] or ([product['image']] if product.get('presentation_image') else []),product['name'])
+        if product.get('presentation_image'):gallery_html='<div>'+gallery_html+'<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p></div>'
         with sqlite3.connect(DB) as db:
             labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}
         props=json.loads(product.get('attributes_json','{}'))

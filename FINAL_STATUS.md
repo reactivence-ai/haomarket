@@ -1,5 +1,9 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: xaridor sahifalari, karusel va namoyish suratlari
+
+Joriy natija: [CUSTOMER_RESTORE_REPORT.md](CUSTOMER_RESTORE_REPORT.md), [16 ekran surati](CUSTOMER_RESTORE_GALLERY.html), [ID/nomli surat inventari](PRESENTATION_PHOTOS.md). Bosh banner saqlandi; karusel 5 soniyada silliq aylanadi. Katalog/mahsulot/savat/kirish/profil eski uslubga qaytdi. Faqat aniq namoyish bazasida 15 test mahsuloti alohida ko‘rinishda, 19 arxiv demo surati ko‘rsatiladi; suratlar haqiqiy deb tasdiqlanmadi. Edge: ikki to‘liq aylanish, hover/reduced-motion/touch, autentifikatsiya/variant/savat/checkout sahifasi va 40 ekran tekshiruvi PASS. 8 regressiya testi PASS. 20 faol mahsulot surati/dalili kutilmoqda. Asl baza, adminlar, ommaviy sayt va Click saqlandi. Quyidagi oldingi ko‘rinish hisobotlari tarixiy; yangi hisobot ularning dizayn holatini almashtiradi, biznes/production/PWA/Click bo‘yicha ochiq bandlarini yopmaydi.
+
 ## 2026-10-06: faqat bosh sahifa eski dizaynga qaytdi
 
 Joriy bosh sahifa: http://127.0.0.1:61460/ ? eski index.html asosidagi oq yumaloq menyu, qora futbolkali banner va rasmli kategoriya karuseli. [Hisobot va 4 surat](HOME_RESTORE_REPORT.md). Edge 10 ekran + menu/search/carousel/link PASS. Boshqa sahifa/admin, barcha baza qatorlari va Click 0 saqlandi. Oldingi minimal bosh sahifa suratlari endi tarixiy. Yangi ilova skrinshot/video bu sessiyada mavjud emas: bevosita solishtirish kutilmoqda.

@@ -104,7 +104,10 @@ def public_product(db, row):
     if minimum is not None:p['price']=minimum
     p['available']=db.execute('SELECT COALESCE(SUM(stock-reserved),0) FROM product_variants WHERE product_id=? AND active=1',(p['id'],)).fetchone()[0]
     photo=db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 1',(p['id'],)).fetchone()
-    p['image']=photo[0] if photo else '/assets/photo-pending.svg'
+    import presentation
+    preview=presentation.media(db,p) if not photo else None
+    p['presentation_image']=bool(preview)
+    p['image']=photo[0] if photo else preview or '/assets/photo-pending.svg'
     return p
 
 

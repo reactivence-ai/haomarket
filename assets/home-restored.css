@@ -11,3 +11,4 @@
 .home-product-copy b{display:block;margin-top:12px}.home-product-copy span{display:block;font-size:12px;margin-top:8px}
 @media(max-width:800px){.home-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.home-product{border-radius:24px}.home-product-copy{padding:12px}.home-product-copy h3{font-size:15px}.home-products-title{align-items:start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.home-product{transition:none}}
+[data-home-carousel] > button.sr-only:focus{position:relative;width:auto;height:auto;padding:8px 16px;clip:auto;white-space:normal;background:white;border-radius:999px}

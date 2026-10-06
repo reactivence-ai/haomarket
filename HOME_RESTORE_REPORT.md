@@ -1,5 +1,7 @@
 # Bosh sahifa dizaynini tiklash — 2026-10-06
 
+Keyingi bosqich: [xaridor sahifalari, avtomatik karusel va suratlar bo‘yicha joriy hisobot](CUSTOMER_RESTORE_REPORT.md). Quyidagi qo‘lda boshqariladigan karusel va faqat bosh sahifaga tegishli ko‘lam oldingi bosqich dalilidir.
+
 URL: http://127.0.0.1:61460/
 
 Manba: mavjud `index.html` / `restored/1.html`, `assets/original/app.css`, eski qora futbolka banneri va kategoriya rasmlari. Foydalanuvchi tilga olgan yangi skrinshot/video fayli bu sessiyada ko‘rinmadi; ular bilan bevosita/pikselma-piksel solishtirish bajarilmadi. HTMLdagi aynan «Uslubingiz. Yangi kayfiyat.» dizayni qaytarildi.
