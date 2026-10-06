@@ -52,7 +52,27 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--usability')){
+  if(process.argv.includes('--product-layout')){
+    await widths('product','/mahsulot/mahsulot-902eb6a7f676133c-233',true);
+    assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('main h1')).fontSize)<=40"));
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'product-layout',layout:results},null,2));
+  }else if(process.argv.includes('--presentation')){
+    const routes=[];
+    async function show(label,route,focus=null){await widths(label,route,true,focus);routes.push({label,route});}
+    await login('customer');await show('home','/');await show('catalog','/katalog');
+    const product=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");
+    await show('product',product);await click('[data-next]');await click('[data-zoom]');assert(await evaluate("document.querySelector('dialog').open"));await click('[data-close]');
+    const vid=await evaluate("[...document.querySelector('[data-cart-add-form] [name=variant_id]').options].find(o=>o.value&&!o.disabled).value");
+    await fill('[data-cart-add-form]',{variant_id:vid,quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("Number(document.querySelector('[data-cart-count]').textContent)>0"));
+    await show('cart','/savat');
+    await login('product_admin');await show('admin','/admin/categories');
+    assert(await evaluate("document.querySelector('.admin-header').innerText.includes('Admin · Kategoriyalar')"));
+    await login('operator');await show('operator','/admin/products?edit=233');
+    await login('warehouse');await show('warehouse','/admin?view=warehouse&status=delivered');
+    assert(await evaluate("document.querySelector('.admin-header').innerText.includes('Omborchi')"));
+    await login('superadmin');await show('superadmin','/admin/audit');
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'presentation',routes,layout:results,physical_phone:false},null,2));
+  }else if(process.argv.includes('--usability')){
     await login('customer');
     const menus=[];
     for(const width of [390,1280]){

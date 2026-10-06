@@ -64,3 +64,17 @@
 .home-feature~.catalog-search{padding:8px!important;margin-top:12px!important}
 .home-feature~.catalog-categories{margin-top:12px!important}
 .home-feature~.mt-8{margin-top:16px!important}
+/* Visual acceptance: bring products closer without shrinking touch targets. */
+.home-feature{margin-top:12px;padding:16px;gap:16px}
+.featured-gallery figure img{height:110px}
+.catalog-categories+div{margin-top:16px!important}
+@media(max-width:600px){
+  main.min-h-\[65vh\]{padding-block:0!important}
+  main.min-h-\[65vh\]>section{padding-block:16px!important}
+  .catalog-search{margin-top:12px!important;padding:12px!important}
+  .catalog-categories{margin-top:12px!important}
+  .catalog-photo{aspect-ratio:1.6}
+  .catalog-card-info{padding:12px}
+  .catalog-card-info h3{min-height:0}
+}
+main:has(.product-specs) h1{font-size:clamp(26px,3vw,40px)!important;line-height:1.15;overflow-wrap:anywhere}

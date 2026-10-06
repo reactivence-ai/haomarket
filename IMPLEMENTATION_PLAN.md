@@ -1,5 +1,10 @@
 # Yakuniy katalog bosqichi: 2026-10-06
 
+## 2026-10-06: dd9cea0 ko'rinish qabuli
+
+[Yakuniy ko'rinish va aniq URLlar](VISUAL_REVIEW.md), [16 suratli galereya](VISUAL_GALLERY.html), [ID/nomli haqiqiy surat ro'yxati](MISSING_REAL_PHOTOS.md). Mobil bo'shliqlar/karta rasmlari va mahsulot sarlavhasi ixchamlashtirildi; admin rol nomlari o'zbekchalashtirildi. Edge: 8 sahifa x 5 kenglik = 40, so'ng faqat mahsulot uchun 5 tekshiruv PASS. Buyurtma/Click testlari qayta bajarilmadi. Sinov PID 12444, URL http://127.0.0.1:61460; asl baza va ommaviy sayt saqlandi. Click 0. Haqiqiy surat/biznes maydonlari hamda jismoniy telefon/PWA install ochiq.
+
+
 ## 2026-10-06: 59de5a6 dan keyingi davom
 
 Yagona joriy holat: **[FINAL_STATUS.md](FINAL_STATUS.md)**. Bajarildi / tekshirilmadi / ma'lumot kutilmoqda alohida. 15 Python testi, SW modeli, Edge 110 ekran va 8 menyu bosishi; arxiv/qayta nashrda tarix/qoldiq/surat saqlandi. To'lov matnlari soddalashtirildi. [44 sahifa surati](CONTINUATION_SCREENSHOTS.md), [IDli surat inventari](PHOTO_REVIEW_20261006.md). Click o'chiq va ushbu foydalanuvchi uni davom ettirishni aytmaguncha rejada kutadi. Asl baza, mavjud hisoblar va ommaviy sayt saqlangan.

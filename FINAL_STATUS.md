@@ -1,5 +1,10 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: dd9cea0 ko'rinish qabuli
+
+[Yakuniy ko'rinish va aniq URLlar](VISUAL_REVIEW.md), [16 suratli galereya](VISUAL_GALLERY.html), [ID/nomli haqiqiy surat ro'yxati](MISSING_REAL_PHOTOS.md). Mobil bo'shliqlar/karta rasmlari va mahsulot sarlavhasi ixchamlashtirildi; admin rol nomlari o'zbekchalashtirildi. Edge: 8 sahifa x 5 kenglik = 40, so'ng faqat mahsulot uchun 5 tekshiruv PASS. Buyurtma/Click testlari qayta bajarilmadi. Sinov PID 12444, URL http://127.0.0.1:61460; asl baza va ommaviy sayt saqlandi. Click 0. Haqiqiy surat/biznes maydonlari hamda jismoniy telefon/PWA install ochiq.
+
+
 2026-10-06. Boshlang‘ich commit **59de5a6**, tarmoq **final-catalog-20261006**, `.audit/final-work`. Ushbu jadval joriy vazifalar manbai. [Avvalgi hisobot](FINAL_STATUS_HISTORY.md) tarixiy dalil sifatida saqlandi; undagi eski URL va rol yo‘riqnomalari joriy ko‘rsatma emas.
 
 ## Aniq havolalar
