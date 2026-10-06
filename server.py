@@ -826,6 +826,12 @@ class Handler(SimpleHTTPRequestHandler):
         if unquote(parsed.path).startswith("/assets/"):
             return self.serve_static()
         session = self.session()
+        if parsed.path == "/surat-manbalari":
+            import photo_sources
+            with sqlite3.connect(DB) as db:
+                db.row_factory=sqlite3.Row
+                content=photo_sources.render(photo_sources.entries(db))
+            return self.send_html(self.page_shell("Surat manbalari",content),session)
         if parsed.path == "/sessiya-tokeni":
             return self.send_json(200, {"csrf": session["csrf"]})
         if parsed.path == "/emailni-tasdiqlash":
@@ -924,15 +930,15 @@ class Handler(SimpleHTTPRequestHandler):
             if src in preview_paths:
                 return tag
             if src == '/assets/photo-pending.svg':
-                return '<figure class="product-media">'+tag+'<figcaption class="image-notice">Mahsulot surati tasdiqlanmagan.</figcaption></figure>'
+                return tag
             if src not in images:
                 return tag
             shared = images.count(src) > 1 or src.startswith("/assets/market/")
-            label = "Umumiy demo rasm. Mahsulot surati hali tasdiqlanmagan." if shared else "Namuna rasm. Mahsulotga mosligi tasdiqlanmagan."
             if shared:
                 tag = '<img src="/assets/photo-pending.svg" alt="Mahsulot surati tasdiqlanmagan" loading="lazy">'
-            return '<figure class="product-media">' + tag + '<figcaption class="image-notice">' + label + '</figcaption></figure>'
-        content = re.sub(r'<img\b[^>]*>', image_tag, content)
+            return tag
+        if urlparse(self.path).path != '/surat-manbalari':
+            content = re.sub(r'<img\b[^>]*>', image_tag, content)
         shell = self.page_shell(html.unescape(title.group(1)) if title else "HAO Market", content)
         count = sum(e["quantity"] for e in cart_entries(session))
         shell = shell.replace('data-cart-count>0', f'data-cart-count>{count}')
@@ -963,7 +969,7 @@ class Handler(SimpleHTTPRequestHandler):
         catalog_page = urlparse(self.path).path in ("/", "/index.html", "/katalog")
         nav_class = "market-nav"
         header_search = '<form action="/katalog" class="market-search" role="search"><input name="q" aria-label="Mahsulot qidirish" placeholder="Mahsulot qidirish"><button>Qidirish</button></form>'
-        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script><script src="/assets/gallery.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">{storefront.icon("catalog")}Katalog</a><a href="/sevimlilar">{storefront.icon("favorite")}Sevimlilar</a><a href="/profil">{storefront.icon("profile")}Kabinet</a><a href="/savat" data-cart-link>{storefront.icon("cart")}Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market {policy_links}<a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
+        return f'''<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17251c"><title>{html.escape(title)}</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/marketplace.css"><script type="module" src="/assets/original/app.js"></script><script src="/assets/cart-session-fix.js" defer></script><script src="/assets/pwa.js" defer></script><script src="/assets/gallery.js" defer></script></head><body><a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a><header class="market-header"><div class="container-page"><div class="{nav_class}"><a href="/" class="market-logo"><span>HAO</span>Market</a>{header_search}<nav aria-label="Asosiy navigatsiya"><a href="/katalog">{storefront.icon("catalog")}Katalog</a><a href="/sevimlilar">{storefront.icon("favorite")}Sevimlilar</a><a href="/profil">{storefront.icon("profile")}Kabinet</a><a href="/savat" data-cart-link>{storefront.icon("cart")}Savat <span data-cart-count>0</span></a></nav></div></div></header><div id="main-content">{content}</div><footer class="site-footer container-page">HAO Market {policy_links}<a href="/surat-manbalari">Surat manbalari</a><a href="/katalog">Katalog</a><a href="/profil">Kabinet</a></footer><div role="status" aria-live="polite" data-cart-toast class="cart-toast opacity-0 pointer-events-none"><span data-cart-toast-message></span></div></body></html>'''
 
     def serve_favorites(self, session):
         user = self.current_user(session)
@@ -992,18 +998,12 @@ class Handler(SimpleHTTPRequestHandler):
             variants = db.execute("SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id", (product["id"],)).fetchall()
             gallery=db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id',(product['id'],)).fetchall()
             if product.get('demo_preview'):gallery=[(r['path'],) for r in presentation.preview_images(db,product['id'])]
-            credits=presentation.photo_credits(db,product['id'])
         options = ''.join(f'<option value="{v["id"]}" {"disabled" if v["stock"] <= v["reserved"] else ""}>{html.escape(commerce.variant_label(v))} — {commerce.price_for(product,v)//100:,} so‘m · {max(0,v["stock"]-v["reserved"])} {html.escape(product.get("unit","dona"))}</option>' for v in variants)
         variant_picker = f'<label>Variant<select name="variant_id" required class="form-input"><option value="" selected disabled>Variantni tanlang</option>{options}</select></label>'
         review_list = "".join(f'<article class="rounded-2xl bg-stone-50 p-5"><div class="flex justify-between"><b>{html.escape(r["name"])}</b><span class="text-amber-500">{"★"*r["rating"]}</span></div><p class="mt-2 text-stone-600">{html.escape(r["body"])}</p></article>' for r in reviews) or '<p class="text-stone-500">Hozircha sharh yo‘q.</p>'
         review_form = f'<form action="/mahsulot/{product["id"]}/sharh" method="post" class="mt-6 grid gap-3 rounded-2xl bg-stone-50 p-5"><input type="hidden" name="_token" value="{session["csrf"]}"><select name="rating" class="form-input"><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — Qoniqarli</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select><textarea name="body" minlength="10" maxlength="1000" required class="form-input" placeholder="Fikringiz"></textarea><button class="btn-primary">Sharhni saqlash</button></form>' if purchased else '<p class="mt-5 rounded-2xl bg-lime-50 p-4 text-sm">Sharh qoldirish uchun mahsulot yetkazilgan bo‘lishi kerak.</p>'
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
         gallery_html=storefront.gallery([row[0] for row in gallery if presentation.image_exists(row[0])] or ([product['image']] if product.get('presentation_image') else []),product['name'])
-        credits_html=''
-        if credits:
-            credits_html+='<div class="photo-credits">'+''.join('<p>Foto: '+html.escape(c['author'])+' · <a href="'+html.escape(c['page'],quote=True)+'" target="_blank" rel="noopener">Manba</a> · <a href="'+html.escape(c['license_url'],quote=True)+'" target="_blank" rel="noopener">'+html.escape(c['license'])+'</a>. WebP formatiga moslandi.</p>' for c in credits)+'</div>'
-        if product.get('presentation_image'):gallery_html='<div>'+gallery_html+'<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p></div>'
-        if product.get('demo_preview'):gallery_html='<div>'+gallery_html+'<p class="image-notice">Sinov namunasi. Sotuvdagi tovar surati tasdiqlanmagan.</p></div>'
         with sqlite3.connect(DB) as db:
             labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}
         props=json.loads(product.get('attributes_json','{}'))
@@ -1011,7 +1011,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not any(k in props for k in ('brand','brend')):basics['Brend']=product.get('brand','')
         specs='<dl class="product-specs">'+''.join('<dt>'+html.escape(k)+'</dt><dd>'+html.escape(str(v))+'</dd>' for k,v in {**basics,**{labels.get(k,k):v for k,v in props.items()}}.items() if v)+'</dl>'
         rating_html=f'<p class="mt-3 text-amber-500">★ {summary[0]} · {summary[1]} ta sharh</p>' if summary[1] else ''
-        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1>{rating_html}<div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}</div></section>{credits_html}<section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
+        content = f'''<main class="container-page py-12"><div class="mb-7 text-sm text-stone-500"><a href="/katalog">Katalog</a> / {html.escape(product['category'])}</div><section class="grid gap-10 lg:grid-cols-2">{gallery_html}<div class="py-3"><p class="eyebrow">{html.escape(product['category'])} · HAOMARKET</p><h1 class="mt-4 text-4xl font-black tracking-tight sm:text-6xl">{html.escape(product['name'])}</h1>{rating_html}<div class="mt-5 text-2xl font-black">{product['price']//100:,} so‘m</div><p class="mt-7 leading-7 text-stone-600">{html.escape(product.get("description") or "Mahsulot varianti va miqdorini tanlang.")}</p>{specs}<form action="/savat/{product['id']}" method="post" class="mt-8 space-y-5" data-cart-add-form><input type="hidden" name="_token" value="{session['csrf']}">{variant_picker}<label class="block text-sm font-bold">Miqdor<input type="number" name="quantity" value="1" min="1" max="20" class="form-input mt-2 w-24"></label><button class="btn-primary w-full" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button><button type="submit" formaction="/tezkor-xarid/{product['id']}" class="btn-secondary w-full" data-buy-now>Hozir sotib olish</button></form>{favorite_control}</div></section><section class="mt-14 rounded-[2rem] bg-white p-7"><h2 class="text-3xl font-black">Xaridorlar sharhlari</h2><div class="mt-6 grid gap-4">{review_list}</div>{review_form}</section></main><div data-cart-toast class="pointer-events-none fixed bottom-7 left-1/2 z-[80] -translate-x-1/2 translate-y-5 rounded-full bg-stone-950 px-5 py-3 text-sm font-bold text-white opacity-0"><span data-cart-toast-message>Mahsulot savatga qo‘shildi</span></div>'''
         return self.send_html(self.page_shell(product["name"], content), session)
 
     def serve_simple_form(self, session, title, description, field):

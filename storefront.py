@@ -29,13 +29,12 @@ def card(p,variants,favorite_action,csrf,rating,count):
     import json
     path=f"/mahsulot/{e(p['slug'])}-{p['id']}"
     review=f'<p class="card-rating">★ {rating} ({count})</p>' if count else ''
-    badge='<small class="sample-label">Sinov namunasi</small>' if p.get('demo_preview') else ''
     photo=f'<div class="catalog-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="catalog-photo-pending" role="img" aria-label="Surat tayyorlanmoqda">Surat tayyorlanmoqda</div>'
     choice=len(variants)!=1 or any(v['size'] not in ('','Standart') or v['color'] not in ('','Asosiy') or v['label'] not in ('','Standart') or json.loads(v['attributes_json'] or '{}') for v in variants)
     if p['available']<=0:action='<button class="btn-secondary" disabled>Hozir mavjud emas</button>'
     elif choice:action=f'<a class="btn-primary card-cart" href="{path}">{icon("cart")}<span>Variant tanlash</span></a>'
     else:action=f'<form action="/savat/{p["id"]}" method="post" data-cart-add-form><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><input type="hidden" name="variant_id" value="{variants[0]["id"]}"><button class="btn-primary card-cart" data-cart-add-submit>{icon("cart")}<span data-button-label>Savatga</span></button></form>'
-    return f'<article class="catalog-card">{favorite_action}<a href="{path}" class="catalog-card-link">{photo}<div class="catalog-card-info">{badge}<h3>{e(p["name"])}</h3>{review}<b>{p["price"]//100:,} so‘m</b></div></a><div class="catalog-card-form">{action}</div></article>'
+    return f'<article class="catalog-card">{favorite_action}<a href="{path}" class="catalog-card-link">{photo}<div class="catalog-card-info"><h3>{e(p["name"])}</h3>{review}<b>{p["price"]//100:,} so‘m</b></div></a><div class="catalog-card-form">{action}</div></article>'
 
 def catalog_selection(db, products, params):
     """Database categories (including descendants), optional public attributes."""

@@ -1,3 +1,11 @@
+## 2026-10-06: xaridor surat yozuvlari — joriy natija
+
+Sinov: **http://127.0.0.1:51747/**. [Surat manbalari](http://127.0.0.1:51747/surat-manbalari), [hisobot](PHOTO_ATTRIBUTION_REPORT.md), [22 desktop/mobil skrinshot](PHOTO_ATTRIBUTION_GALLERY.html).
+
+**Bajarildi:** banner/karta/galereyadagi texnik namuna va litsenziya yozuvlari alohida manbalar sahifasiga ko‘chirildi; footer havolasi qo‘shildi. 23 rasmga bog‘langan qayd, muallif/manba/litsenziya/o‘zgartirishlar saqlangan. Demo va tasdiqlanmagan holatlari o‘zgarmadi, hech bir mahsulot avtomatik tasdiqlanmadi.
+
+**Brauzerda tekshirildi:** 1280/360/390px, bosh sahifa/katalog/mahsulot/manbalar; kichik surat, modal, mobil surish, variant va savat, footer havolasi. **Avtomatik:** 20 test PASS; 27 jadval zaxira bilan bir xil. Asl baza, adminlar va Click 0/0 saqlandi. **Tekshirilmadi:** jismoniy telefon; karuselning uzun aylanish sinovi bu bosqichda takrorlanmadi. Avvalgi ma’lumot kutilayotgan bandlar saqlanadi.
+
 ## 2026-10-06: banner kompozitsiyasi — joriy natija
 
 Sinov: **http://127.0.0.1:51747/**. [Hisobot](BANNER_COMPOSITION_REPORT.md), [5 slayd × 4 kenglik skrinshotlari va video](BANNER_COMPOSITION_GALLERY.html), [AI kompozitsiyalari manbalari/litsenziyalari/promptlari](BANNER_COMPOSITION_ASSETS.md).
