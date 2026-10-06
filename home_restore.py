@@ -33,12 +33,14 @@ def render(root, database, session, cart_count=0):
         rows=presentation.visible(db,[commerce.public_product(db,p) for p in db.execute('SELECT * FROM catalog_products WHERE active=1 ORDER BY id DESC')])
         variants={p['id']:[dict(v) for v in db.execute('SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id',(p['id'],))] for p in rows}
         favorites={r[0] for r in db.execute('SELECT product_id FROM favorites WHERE user_id=?',(session.get('user_id'),))}
+        import banner_selection
+        banner_rows=banner_selection.selected(db,rows)
     names=['Erkaklar kiyimi','Ayollar kiyimi','Bolalar kiyimi','Sport kiyimlari','Aksessuarlar']
     for index,name in enumerate(names,1):
         category=category.replace('https://haomarket.uz/katalog?category='+str(index),'/katalog?category='+quote(name))
     counts=iter(sum(p['category']==name for p in rows) for name in names)
     category=re.sub(r'\d+ mahsulot',lambda m:str(next(counts))+' mahsulot',category)
-    hero='<section class="container-page pt-5 sm:pt-7">'+home_products.banner(rows)+category
+    hero='<section class="container-page pt-5 sm:pt-7">'+home_products.banner(banner_rows)+category
     rows.sort(key=lambda p:p['image']=='/assets/photo-pending.svg')
     cards=[home_products.card(p,variants[p['id']],session['csrf'],p['id'] in favorites,bool(session.get('user_id'))) for p in rows[:12]]
     content=header+'<main class="min-h-[65vh]">'+hero+'<section id="tanlangan" class="container-page py-16 sm:py-24"><div class="home-products-title"><div><p class="eyebrow">Katalogdan</p><h2 class="section-title">Mahsulotlar</h2></div><a href="/katalog" class="btn-secondary">Barchasini ko‘rish →</a></div><div class="home-products">'+''.join(cards)+'</div></section></main><footer class="container-page py-8"><a href="/katalog">Katalog</a> · <a href="/profil">Kabinet</a></footer>'

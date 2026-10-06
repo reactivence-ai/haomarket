@@ -10,18 +10,12 @@ def url(p):return '/mahsulot/'+quote(p['slug'])+'-'+str(p['id'])
 
 
 def banner(rows):
-    slides=[p for p in rows if p['image']!='/assets/photo-pending.svg']
-    if not slides:
-        return '<div class="product-hero hero-empty"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><p>Mahsulot suratlari tayyorlanmoqda.</p><a class="btn-primary" href="/katalog">Katalogni ko‘rish</a></div>'
-    content=[]
+    slides=[p for p in rows if p['image']!='/assets/photo-pending.svg' and not p.get('presentation_image')]
+    content=''
     for i,p in enumerate(slides):
-        note='<p class="hero-evidence">Arxiv namuna surati — haqiqiy tovar va foydalanish huquqi tasdiqlanmagan.</p>' if p.get('presentation_image') else ''
-        content.append(f'<article class="hero-slide" data-hero-slide data-product-id="{p["id"]}" role="group" aria-label="{i+1} / {len(slides)}" {"hidden inert" if i else ""}><div class="hero-copy"><p class="hero-eyebrow">HAOMARKET</p><h1>{e(p["name"])}</h1><p class="hero-price">{p["price"]//100:,} so‘m</p>{note}<a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a></div><img src="{e(p["image"])}" alt="{e(p["name"])}" draggable="false" loading="{ "eager" if not i else "lazy"}"></article>')
-    controls=''
-    if len(slides)>1:
-        dots=''.join(f'<button type="button" data-hero-dot="{i}" aria-label="{i+1}-mahsulot: {e(p["name"])}" aria-current="{str(i==0).lower()}"><span></span></button>' for i,p in enumerate(slides))
-        controls=f'<div class="hero-controls"><button type="button" data-hero-prev aria-label="Oldingi mahsulot">←</button><div class="hero-dots">{dots}</div><button type="button" data-hero-next aria-label="Keyingi mahsulot">→</button><button type="button" data-hero-pause aria-label="Avtomatik aylanishni to‘xtatish" aria-pressed="false">Ⅱ</button></div>'
-    return '<section class="product-hero" data-product-hero data-index="0" tabindex="0" role="region" aria-roledescription="karusel" aria-label="Mahsulotlar">'+''.join(content)+controls+'</section>'
+        content+=f'<article class="hero-background-slide {"is-current" if i==0 else ""}" data-hero-slide data-product-id="{p["id"]}" aria-hidden="{str(i!=0).lower()}" {"inert" if i else ""}><img src="{e(p["image"])}" alt="" draggable="false"><div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a></div></article>'
+    if not slides:content='<div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="/katalog">Katalogni ko‘rish →</a></div>'
+    return '<section class="product-hero hero-background" data-product-hero data-index="0" tabindex="0" role="region" aria-roledescription="karusel" aria-label="Tanlangan mahsulotlar">'+content+'</section>'
 
 
 def card(p,variants,token,favorite=False,authenticated=False):

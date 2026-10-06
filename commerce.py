@@ -38,6 +38,8 @@ def migrate(db):
     db.execute('''CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY,order_item_id INTEGER NOT NULL,quantity INTEGER NOT NULL,restock INTEGER NOT NULL,reason TEXT NOT NULL,actor_id INTEGER NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS payment_events(id INTEGER PRIMARY KEY,payment_id INTEGER NOT NULL,old_status TEXT,new_status TEXT NOT NULL,amount INTEGER NOT NULL,actor_id INTEGER,reference TEXT NOT NULL,created_at INTEGER NOT NULL)''')
     db.execute("CREATE UNIQUE INDEX IF NOT EXISTS payment_refund_once ON payment_events(payment_id,reference) WHERE new_status='refunded'")
+    import banner_selection
+    banner_selection.migrate(db)
 
 
 def fields_for(db, category_id, scope):

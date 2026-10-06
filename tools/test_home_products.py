@@ -17,12 +17,12 @@ class HomeProductsTests(unittest.TestCase):
     def test_banner_zero_single_multiple_and_escaping(self):
         p=self.product()
         empty=home_products.banner([{**p,'image':'/assets/photo-pending.svg'}])
-        self.assertNotIn('data-product-hero',empty)
+        self.assertNotIn('data-hero-slide',empty)
         single=home_products.banner([p]);self.assertNotIn('data-hero-next',single)
-        self.assertIn('Bir &lt;mahsulot&gt;',single);self.assertIn('25,000',single);self.assertIn('/mahsulot/one-1',single)
+        self.assertNotIn('Bir &lt;mahsulot&gt;',single);self.assertNotIn('25,000',single);self.assertIn('/mahsulot/one-1',single);self.assertIn('Uslubingiz.',single)
         multiple=home_products.banner([p,{**p,'id':2,'presentation_image':True}])
-        self.assertIn('data-hero-next',multiple);self.assertIn('hidden inert',multiple)
-        self.assertIn('huquqi tasdiqlanmagan',multiple)
+        self.assertNotIn('data-hero-next',multiple);self.assertNotIn('/mahsulot/one-2',multiple)
+        self.assertEqual(multiple.count('data-hero-slide'),1)
 
     def test_card_implicit_explicit_variant_and_unavailable(self):
         p=self.product();v=dict(id=2,size='',color='',label='',attributes_json='{}')

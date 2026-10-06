@@ -1,5 +1,13 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: oldingi uslubdagi fon banneri, faqat admin tanlovi
+
+[Joriy banner hisoboti](BANNER_SELECTION_REPORT.md), [suratlar va 48 soniyalik ekran yozuvi](BANNER_SELECTION_GALLERY.html). Mahsulot nomi/narxi/tavsifi, oq rasm kartasi va ko‘rinadigan boshqaruvlar olib tashlandi. “Uslubingiz. Yangi kayfiyat.” oq-yashil shiori saqlandi. Mavjud kategoriya admini panelida tanlash/chiqarish/tartiblash, server vakolati va audit qo‘shildi. Kategoriya karuseli, kartalar va menyu saqlandi.
+
+**Bajarildi / tekshirildi:** 7 avtomatik test; desktop/mobilning har birida ikki to‘liq aylanish, ikkala slayd havolasi, admin tanlovining saqlanishi/tartibi/chiqarilishi, reduced-motion va 3 rol uchun 403. Olti kenglikda tekshirildi. Sinov **63994** dagi alohida nusxada mavjud sun’iy mahsulotlar bilan bajarildi; yangi hisob/rol yo‘q.
+
+**64211 joriy holati:** tasdiqlangan haqiqiy suratli banner mahsuloti tanlanmagan, shuning uchun shior va katalog havolasi; arxiv demo reklama chiqarilmaydi. **Ma’lumot kutilmoqda:** haqiqiy mahsulot fotosi/huquqi va o‘sha foto bilan yakuniy vizual qabul. Jismoniy telefon tekshirilmadi. Asl baza o‘zgarmadi; Click 0. Quyidagi oldingi 19 demo slaydli hisobot tarixiy, endi joriy banner emas.
+
 ## 2026-10-06: 64211 — mahsulot banneri va asosiy assortiment
 
 Joriy ko‘rinish: **http://127.0.0.1:64211/**. [Batafsil hisobot](HOME_PRODUCTS_REPORT.md), [desktop/mobil suratlar va yozuv](HOME_PRODUCTS_SCREENSHOTS.html), [ID/nomli surat inventari](HOME_PRODUCT_PHOTOS.md). Quyidagi eski statik banner haqidagi qaydlar tarixiy; menyu, ranglar va kategoriya karuseli saqlangan.

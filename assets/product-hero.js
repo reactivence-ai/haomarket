@@ -1,23 +1,17 @@
 document.querySelectorAll('[data-product-hero]').forEach(hero=>{
-  const slides=[...hero.querySelectorAll('[data-hero-slide]')],dots=[...hero.querySelectorAll('[data-hero-dot]')];
+  const slides=[...hero.querySelectorAll('[data-hero-slide]')];
   if(slides.length<2)return;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),pauseButton=hero.querySelector('[data-hero-pause]');
-  let index=0,hover=false,down=null,stopped=false,timer;
-  const keyboardFocus=()=>hero.contains(document.activeElement)&&document.activeElement!==pauseButton&&document.activeElement.matches(':focus-visible');
-  const blocked=()=>hover||down||stopped||reduced.matches||document.hidden||keyboardFocus();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let index=0,hover=false,down=null,timer;
+  const keyboardFocus=()=>hero.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
+  const blocked=()=>hover||down||reduced.matches||document.hidden||keyboardFocus();
   const schedule=()=>{clearTimeout(timer);if(!blocked())timer=setTimeout(()=>{if(!blocked())show(index+1);schedule();},5000);};
   const show=n=>{
     index=(n+slides.length)%slides.length;hero.dataset.index=String(index);
-    slides.forEach((slide,i)=>{slide.hidden=i!==index;slide.inert=i!==index;});
-    dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===index)));
-    const bar=hero.querySelector('.hero-dots'),dot=dots[index];
-    bar.scrollTo({left:Math.max(0,dot.offsetLeft-bar.offsetLeft-bar.clientWidth/2+22),behavior:reduced.matches?'instant':'smooth'});
+    slides.forEach((slide,i)=>{slide.classList.toggle('is-current',i===index);slide.inert=i!==index;slide.setAttribute('aria-hidden',String(i!==index));});
+
   };
   const manual=n=>{show(n);schedule();};
-  hero.querySelector('[data-hero-prev]').addEventListener('click',()=>manual(index-1));
-  hero.querySelector('[data-hero-next]').addEventListener('click',()=>manual(index+1));
-  dots.forEach((dot,i)=>dot.addEventListener('click',()=>manual(i)));
-  pauseButton.addEventListener('click',()=>{stopped=!stopped;pauseButton.setAttribute('aria-pressed',String(stopped));pauseButton.setAttribute('aria-label',stopped?'Avtomatik aylanishni boshlash':'Avtomatik aylanishni to‘xtatish');pauseButton.textContent=stopped?'▶':'Ⅱ';schedule();});
   hero.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule();}});
   hero.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!hover){hover=true;schedule();}});
   hero.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){hover=false;schedule();}});
