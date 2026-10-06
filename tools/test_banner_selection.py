@@ -5,6 +5,22 @@ from test_commerce import CommerceTests
 from test_p0 import database
 
 class BannerTests(ExistingFixture,CommerceTests):
+    def test_preview_does_not_approve_trade_or_bypass_explicit_block(self):
+        import catalog_wizard,presentation
+        with database(self.app.DB) as db:
+            db.row_factory=sqlite3.Row
+            p=dict(db.execute('SELECT * FROM catalog_products WHERE id=?',(self.pid,)).fetchone())
+            p['trade_state']='review'
+            with patch.object(presentation,'preview_images',return_value=[]):
+                ordinary=catalog_wizard.readiness(db,p)
+            with patch.object(presentation,'preview_images',return_value=[{'confirmed':0}]):
+                preview=catalog_wizard.readiness(db,p)
+                blocked=catalog_wizard.readiness(db,{**p,'trade_state':'blocked'})
+            self.assertEqual(len(ordinary)-len(preview),2)
+            self.assertEqual(len(blocked)-len(preview),1)
+            self.assertEqual(p['trade_state'],'review')
+            self.assertTrue(preview,'Required category and variant fields still enforced')
+
     def test_latest_five_creation_date_and_eligibility(self):
         import banner_selection,presentation,commerce
         with database(self.app.DB) as db:

@@ -14,6 +14,34 @@ from test_p0 import database
 
 
 class PanelAudit(ExistingFixture,CommerceTests,ClickTests):
+    def test_uploaded_webp_has_image_mime_without_windows_registry(self):
+        from unittest.mock import patch
+        self.login('operator');out=io.BytesIO();Image.new('RGB',(30,40),'blue').save(out,'PNG')
+        self.assertEqual(self.image_upload(out.getvalue())[0],303)
+        with database(self.app.DB) as db:route=db.execute('SELECT path FROM product_images WHERE product_id=?',(self.pid,)).fetchone()[0]
+        with patch.object(self.app.mimetypes,'guess_type',return_value=(None,None)):
+            for method in ('GET','HEAD'):
+                status,_,headers=self.request(route,method=method)
+                self.assertEqual(status,200);self.assertEqual(headers['Content-Type'],'image/webp')
+
+    def test_image_replacement_revokes_approval_and_preserves_original_file(self):
+        from pathlib import Path
+        self.login('operator');out=io.BytesIO();Image.new('RGB',(30,40),'blue').save(out,'PNG')
+        self.assertEqual(self.image_upload(out.getvalue())[0],303)
+        with database(self.app.DB) as db:old=db.execute('SELECT id,path FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
+        route=f'/admin/products/{self.pid}/images/{old[0]}'
+        self.assertEqual(self.post(route,confirmed='1',evidence='Synthetic unit fixture approval',primary='1')[0],303)
+        out=io.BytesIO();Image.new('RGB',(40,30),'green').save(out,'PNG');boundary='ReplaceImageTest'
+        values={'_token':self.csrf,'confirmed':'1','primary':'1','evidence':'DEMO synthetic illustration; replacement'}
+        body=''.join(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k,v in values.items()).encode()
+        body+=f'--{boundary}\r\nContent-Disposition: form-data; name="image_file"; filename="new.png"\r\nContent-Type: image/png\r\n\r\n'.encode()+out.getvalue()+f'\r\n--{boundary}--\r\n'.encode()
+        self.assertEqual(self.request(route,raw=body,method='POST',content_type='multipart/form-data; boundary='+boundary)[0],303)
+        with database(self.app.DB) as db:
+            new=db.execute('SELECT path,confirmed,confirmed_at,confirmed_by FROM product_images WHERE id=?',(old[0],)).fetchone()
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(self.pid,)).fetchone()[0],1)
+        self.assertNotEqual(new[0],old[1]);self.assertEqual(new[1:],(0,None,None))
+        self.assertTrue((self.root/old[1].lstrip('/')).is_file());self.assertTrue((self.root/new[0].lstrip('/')).is_file())
+
     def test_audit_01_all_write_permissions_and_navigation(self):
         endpoints=[('/admin/categories',{'superadmin','product_admin'}),('/admin/categories/99999/attributes',{'superadmin','product_admin'}),('/admin/settings',{'superadmin'}),
           ('/admin/users',{'superadmin'}),(f'/admin/users/{self.accounts["operator"][0]}',{'superadmin'}),

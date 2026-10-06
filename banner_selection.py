@@ -2,6 +2,7 @@
 import presentation
 
 def eligible(db,p):
+    if p['active'] and p.get('demo_preview') and presentation.preview_images(db,p['id']):return True
     if not p['active'] or str(p['id']) in presentation.test_ids(db):return False
     photo=db.execute('SELECT path,evidence,confirmed_by FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 1',(p['id'],)).fetchone()
     return bool(photo and photo[0].startswith('/assets/products/uploads/') and photo[1].strip() and photo[2] and presentation.image_exists(photo[0]) and p['image']==photo[0] and not p.get('presentation_image'))

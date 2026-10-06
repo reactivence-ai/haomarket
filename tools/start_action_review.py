@@ -18,7 +18,7 @@ SOURCE=ROOT/'.audit/manual-20260930-144940-597a'
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--source',default=str(SOURCE));args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--source',default=str(SOURCE));parser.add_argument('--demo-preview',action='store_true');args=parser.parse_args()
     source=Path(args.source).resolve()
     if not source.is_relative_to(ROOT/'.audit'):raise ValueError('Only an existing isolated fixture is allowed')
     fixture=ROOT/'.audit'/('action-browser-'+time.strftime('%Y%m%d-%H%M%S'));fixture.mkdir()
@@ -35,6 +35,7 @@ def main():
         (fixture/name).write_text((source/name).read_text(encoding='utf-8').replace(old['base'],base),encoding='utf-8')
     shutil.copy2(source/'original-fingerprint.json',fixture/'original-fingerprint.json')
     env=os.environ.copy();env.update(HAO_DB_PATH=str(fixture/'haomarket.db'),HAO_ENV_FILE=str(fixture/'absent.env'),HAO_PORT=str(port),HAO_BASE_URL=base,HAO_APP_SECRET=secrets.token_hex(32),HAO_SEED_DEMO='0',HAO_MAIL_MODE='disabled',HAO_PAYMENT_MODE='disabled',HAO_CLICK_ENABLED='0',HAO_CLICK_HOSTED_ENABLED='0',HAO_COOKIE_SECURE='0')
+    env['HAO_DEMO_PREVIEW']='1' if args.demo_preview else '0'
     with (fixture/'server.log').open('wb') as log:process=subprocess.Popen([sys.executable,'-B',str(ROOT/'server.py')],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
     meta={**old,'base':base,'pid':process.pid,'fixture':str(fixture)};(fixture/'run.json').write_text(json.dumps(meta))
     for _ in range(100):

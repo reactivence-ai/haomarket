@@ -22,6 +22,7 @@ def card(p,variants,token,favorite=False,authenticated=False):
     path=url(p);pid=p['id']
     photo=f'<div class="home-product-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="home-photo-pending" role="img" aria-label="Mahsulot surati tayyorlanmoqda"><span aria-hidden="true">▧</span>Surat tayyorlanmoqda</div>'
     note='<small>Arxivdagi namuna surati</small>' if p.get('presentation_image') else ''
+    if p.get('demo_preview'):note='<small>DEMO — faqat lokal sinov</small>'
     heart=f'<form action="/sevimlilar/{pid}" method="post"><input type="hidden" name="_token" value="{e(token)}"><input type="hidden" name="next" value="/#tanlangan"><button class="home-favorite" aria-label="{e(p["name"])}: sevimlilar" aria-pressed="{str(favorite).lower()}">{"♥" if favorite else "♡"}</button></form>' if authenticated else '<a class="home-favorite" href="/kirish?next=/sevimlilar" aria-label="Sevimlilarga qo‘shish uchun kirish">♡</a>'
     # The existing editor stores Standart/Asosiy for a product without choices.
     choice=len(variants)!=1 or any(v['size'] not in ('','Standart') or v['color'] not in ('','Asosiy') or v['label'] not in ('','Standart') or json.loads(v['attributes_json'] or '{}') for v in variants)

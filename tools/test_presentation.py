@@ -12,6 +12,27 @@ import presentation
 
 
 class PresentationTests(unittest.TestCase):
+    def test_demo_requires_explicit_local_disabled_payment_environment(self):
+        good={'HAO_DEMO_PREVIEW':'1','HAO_BASE_URL':'http://127.0.0.1:51197','HAO_CLICK_ENABLED':'0','HAO_CLICK_HOSTED_ENABLED':'0'}
+        config={'demo_preview_ids':[9],'test_products':{'9':'explicit demo ID'}}
+        with patch.object(presentation,'settings',return_value=config),patch.dict('os.environ',good):
+            self.assertEqual(presentation.preview_ids(None),{'9'})
+            self.assertEqual(presentation.visible(None,[{'id':9}]),[{'id':9}])
+            for key,value in [('HAO_DEMO_PREVIEW','0'),('HAO_BASE_URL','https://haomarket.uz'),('HAO_CLICK_ENABLED','1'),('HAO_CLICK_HOSTED_ENABLED','1'),('HAO_BASE_URL','')]:
+                with patch.dict('os.environ',{key:value}):
+                    self.assertFalse(presentation.preview_ids(None))
+                    self.assertEqual(presentation.visible(None,[{'id':9}]),[])
+
+    def test_demo_images_never_change_confirmation(self):
+        db=sqlite3.connect(':memory:');db.row_factory=sqlite3.Row
+        db.execute('CREATE TABLE product_images(id INTEGER,product_id INTEGER,path TEXT,position INTEGER,confirmed INTEGER,evidence TEXT)')
+        db.executemany('INSERT INTO product_images VALUES(?,?,?,?,?,?)',[(1,9,'/assets/a.webp',1,0,'DEMO synthetic illustration; front'),(2,9,'/assets/b.webp',0,0,'DEMO synthetic illustration; rear'),(3,9,'/assets/c.webp',2,0,'unknown'),(4,8,'/assets/d.webp',3,0,'DEMO synthetic illustration; another product')])
+        before=db.execute('SELECT * FROM product_images').fetchall()
+        with patch.object(presentation,'preview_ids',return_value={'9'}),patch.object(presentation,'image_exists',return_value=True):
+            self.assertEqual([r['id'] for r in presentation.preview_images(db,9)],[2,1])
+            self.assertEqual(presentation.preview_images(db,8),[])
+        self.assertEqual(db.execute('SELECT * FROM product_images').fetchall(),before);db.close()
+
     def test_exact_database_binding_and_original_exclusion(self):
         with tempfile.TemporaryDirectory(dir=presentation.ROOT/'.audit') as directory:
             root=Path(directory)

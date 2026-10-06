@@ -783,7 +783,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(404)
         data = target.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", mimetypes.guess_type(target)[0] or "application/octet-stream")
+        # Windows MIME registry may omit modern image formats.
+        mime={'.webp':'image/webp','.avif':'image/avif'}.get(target.suffix.lower())
+        self.send_header("Content-Type", mime or mimetypes.guess_type(target)[0] or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-cache" if relative.as_posix()=="home-restored.js" else "public, max-age=86400")
         self.end_headers()
@@ -986,6 +988,7 @@ class Handler(SimpleHTTPRequestHandler):
             db.row_factory = sqlite3.Row
             variants = db.execute("SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id", (product["id"],)).fetchall()
             gallery=db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id',(product['id'],)).fetchall()
+            if product.get('demo_preview'):gallery=[(r['path'],) for r in presentation.preview_images(db,product['id'])]
         options = ''.join(f'<option value="{v["id"]}" {"disabled" if v["stock"] <= v["reserved"] else ""}>{html.escape(commerce.variant_label(v))} — {commerce.price_for(product,v)//100:,} so‘m · {max(0,v["stock"]-v["reserved"])} {html.escape(product.get("unit","dona"))}</option>' for v in variants)
         variant_picker = f'<label>Variant<select name="variant_id" required class="form-input"><option value="" selected disabled>Variantni tanlang</option>{options}</select></label>'
         review_list = "".join(f'<article class="rounded-2xl bg-stone-50 p-5"><div class="flex justify-between"><b>{html.escape(r["name"])}</b><span class="text-amber-500">{"★"*r["rating"]}</span></div><p class="mt-2 text-stone-600">{html.escape(r["body"])}</p></article>' for r in reviews) or '<p class="text-stone-500">Hozircha sharh yo‘q.</p>'
@@ -993,6 +996,7 @@ class Handler(SimpleHTTPRequestHandler):
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
         gallery_html=storefront.gallery([row[0] for row in gallery if presentation.image_exists(row[0])] or ([product['image']] if product.get('presentation_image') else []),product['name'])
         if product.get('presentation_image'):gallery_html='<div>'+gallery_html+'<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p></div>'
+        if product.get('demo_preview'):gallery_html='<div>'+gallery_html+'<p class="image-notice">DEMO — faqat lokal sinov. Haqiqiy tovar surati va savdo huquqi tasdiqlanmagan.</p></div>'
         with sqlite3.connect(DB) as db:
             labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}
         props=json.loads(product.get('attributes_json','{}'))
@@ -1261,7 +1265,7 @@ class Handler(SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             raise ValueError("So‘rov hajmi noto‘g‘ri.")
-        upload_route=bool(re.fullmatch(r'/admin/products/\d+/images',urlparse(self.path).path))
+        upload_route=bool(re.fullmatch(r'/admin/products/\d+/images(?:/\d+)?',urlparse(self.path).path))
         form_path=urlparse(self.path).path
         limit=8*1024*1024+10000 if upload_route else 310000 if form_path=='/admin/import/preview' else 650000 if form_path=='/admin/settings' else 64000
         if self.headers.get("Transfer-Encoding") or not 0 <= length <= limit:

@@ -6,11 +6,13 @@ STEPS=['Kategoriya','Asosiy ma’lumotlar','Suratlar','Variantlar va narx','Ko�
 
 def readiness(db,p):
     errors=[]
-    if p['trade_state'] not in ('allowed','documents'):errors.append('Savdoga ruxsat tekshiruvini yakunlang.')
+    import presentation
+    demo=bool(presentation.preview_images(db,p['id']))
+    if p['trade_state'] not in ('allowed','documents') and (not demo or p['trade_state']=='blocked'):errors.append('Savdoga ruxsat tekshiruvini yakunlang.')
     if p['trade_state'] in ('allowed','documents') and not p['trade_evidence'].strip():errors.append('Savdo ruxsati tekshiruvining asosi yoki zarur hujjat dalilini kiriting.')
     if not p['category_id'] or not db.execute('SELECT 1 FROM categories WHERE id=? AND active=1',(p['category_id'],)).fetchone():errors.append('Faol kategoriyani tanlang.')
     if not p['description'].strip():errors.append('Mahsulot tavsifini kiriting.')
-    if not db.execute('SELECT 1 FROM product_images WHERE product_id=? AND confirmed=1',(p['id'],)).fetchone():errors.append('Mahsulotga mos va foydalanish huquqi tasdiqlangan surat kerak.')
+    if not demo and not db.execute('SELECT 1 FROM product_images WHERE product_id=? AND confirmed=1',(p['id'],)).fetchone():errors.append('Mahsulotga mos va foydalanish huquqi tasdiqlangan surat kerak.')
     variants=db.execute('SELECT * FROM product_variants WHERE product_id=? AND active=1',(p['id'],)).fetchall()
     if not variants:errors.append('Kamida bitta sotiladigan variantni tayyorlang.')
     for v in variants:
@@ -59,7 +61,7 @@ def render_section(db,product,params,token,cats):
         primary=next((img['id'] for img in photos if img['confirmed']),None)
         for img in photos:
             if img['id']==primary:out+='<p><strong>Asosiy surat</strong></p>'
-            out+=f'<article class="admin-card"><img src="{e(img["path"])}" alt="Surat ko‘rinishi" width="160" height="160"><form method="post" action="/admin/products/{edit}/images/{img["id"]}">{token}{field("position","Tartib",img["position"],"number")}{field("evidence","Manba va foydalanish huquqi",img["evidence"])}<label><input type="checkbox" name="confirmed" value="1" {"checked" if img["confirmed"] else ""}>Mosligi va foydalanish huquqi tasdiqlangan</label><label><input type="checkbox" name="primary" value="1">Asosiy surat</label><button class="btn-secondary">Suratni saqlash</button></form></article>'
+            out+=f'<article class="admin-card"><img src="{e(img["path"])}" alt="Surat ko‘rinishi" width="160" height="160"><form method="post" enctype="multipart/form-data" action="/admin/products/{edit}/images/{img["id"]}">{token}<label>Suratni almashtirish (ixtiyoriy)<input type="file" name="image_file" accept="image/png,image/jpeg,image/webp"></label><small>Almashtirilganda tasdiq bekor qilinadi; eski fayl saqlanadi.</small>{field("position","Tartib",img["position"],"number")}{field("evidence","Manba va foydalanish huquqi",img["evidence"])}<label><input type="checkbox" name="confirmed" value="1" {"checked" if img["confirmed"] else ""}>Mosligi va foydalanish huquqi tasdiqlangan</label><label><input type="checkbox" name="primary" value="1">Asosiy surat</label><button class="btn-secondary">Suratni saqlash</button></form></article>'
         out+=f'<form action="/admin/products/{edit}/images" method="post" enctype="multipart/form-data">{token}<label>JPEG / PNG / WebP, 8 MB gacha<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn-primary">Surat yuklash</button></form><a class="btn-secondary" href="{route}&step=4">Variantlar va narxga o‘tish</a>'
     elif step==4:
         out+='<p>Rang, o‘lcham va boshqa farqlarni har bir variantda kiriting. Har variantga noyob SKU va narx bering. Qoldiqni omborchi kiritadi.</p>'

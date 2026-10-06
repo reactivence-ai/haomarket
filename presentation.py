@@ -1,6 +1,7 @@
 """Opt-in local presentation evidence; never approves media or changes database rows."""
 import json
 import re
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -26,7 +27,19 @@ def media(db, product):
 
 def visible(db, products, tests=False):
     hidden=test_ids(db)
-    return [p for p in products if (str(p['id']) in hidden)==tests]
+    preview=preview_ids(db)
+    return [p for p in products if (str(p['id']) in hidden)==tests or (not tests and str(p['id']) in preview)]
+
+def preview_ids(db):
+    """Explicit local-only allowlist. Never turns a demo image into an approval."""
+    if os.environ.get('HAO_DEMO_PREVIEW')!='1':return set()
+    if urlsplit(os.environ.get('HAO_BASE_URL','')).hostname not in ('127.0.0.1','localhost','::1'):return set()
+    if any(os.environ.get(k)!='0' for k in ('HAO_CLICK_ENABLED','HAO_CLICK_HOSTED_ENABLED')):return set()
+    return {str(pid) for pid in settings(db).get('demo_preview_ids',[]) if str(pid).isdigit()}
+
+def preview_images(db,pid):
+    if str(pid) not in preview_ids(db):return []
+    return [dict(r) for r in db.execute("SELECT * FROM product_images WHERE product_id=? AND confirmed=0 AND evidence LIKE 'DEMO synthetic illustration;%' ORDER BY position,id",(pid,)) if image_exists(r['path'])]
 
 
 def test_ids(db):
@@ -55,6 +68,8 @@ def test_categories(db):
             if more<=descendants:break
             descendants|=more
         linked={pid for pid,cat in products if cat in descendants}
+        if linked & preview_ids(db):
+            hidden.discard(str(cid));continue
         if linked and linked<=tests:hidden.add(str(cid))
     return hidden
 

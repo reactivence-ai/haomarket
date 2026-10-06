@@ -132,7 +132,7 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
     reason=form.get('reason','').strip() or 'Katalog formasida saqlash'
     permission='categories.manage' if path.startswith('/admin/categories') else 'products.manage'
     upload=None
-    if path.endswith('/images'):
+    if path.endswith('/images') or ('/images/' in path and form.get('image_file')):
         require_read=sqlite3.connect(db_path)
         try:require(require_read,user,permission)
         finally:require_read.close()
@@ -243,7 +243,7 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
         elif match[3]:
             iid=int(match[3]);old=db.execute('SELECT * FROM product_images WHERE id=? AND product_id=?',(iid,pid)).fetchone()
             if not old:raise ValueError('Rasm topilmadi')
-            position=int(form.get('position','0'));confirmed=int(form.get('confirmed')=='1')
+            position=int(form.get('position','0'));confirmed=int(form.get('confirmed')=='1' and upload is None)
             if not 0<=position<=1000:raise ValueError('Rasm tartibi noto‘g‘ri')
             evidence=form.get('evidence',old['evidence']).strip()
             if len(evidence)>500 or (confirmed and len(evidence)<3):raise ValueError('Tasdiq uchun mahsulotga moslik va foydalanish huquqi dalili majburiy')
@@ -256,9 +256,19 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
                 position=0
             when=old['confirmed_at'] if confirmed and old['confirmed'] and evidence==old['evidence'] else int(time.time()) if confirmed else None
             actor=old['confirmed_by'] if when==old['confirmed_at'] else user['id'] if confirmed else None
-            db.execute('UPDATE product_images SET position=?,confirmed=?,evidence=?,confirmed_at=?,confirmed_by=? WHERE id=?',(position,confirmed,evidence,when,actor,iid))
-            order_after=[list(r) for r in db.execute('SELECT id,position FROM product_images WHERE product_id=? ORDER BY id',(pid,))]
-            audit(db,user['id'],'image.confirm','image',iid,{**dict(old),'gallery_order':order_before},{'position':position,'confirmed':confirmed,'evidence':evidence,'confirmed_by':actor,'confirmed_at':when,'gallery_order':order_after},reason)
+            new_path=old['path'];replacement=None
+            if upload is not None:
+                directory=Path(h.root_path)/'assets/products/uploads';directory.mkdir(parents=True,exist_ok=True)
+                replacement=directory/(secrets.token_hex(20)+'.webp');replacement.write_bytes(upload)
+                new_path='/assets/products/uploads/'+replacement.name
+            try:
+                db.execute('UPDATE product_images SET path=?,position=?,confirmed=?,evidence=?,confirmed_at=?,confirmed_by=? WHERE id=?',(new_path,position,confirmed,evidence,when,actor,iid))
+                order_after=[list(r) for r in db.execute('SELECT id,position FROM product_images WHERE product_id=? ORDER BY id',(pid,))]
+                audit(db,user['id'],'image.confirm','image',iid,{**dict(old),'gallery_order':order_before},{'path':new_path,'position':position,'confirmed':confirmed,'evidence':evidence,'confirmed_by':actor,'confirmed_at':when,'gallery_order':order_after},reason)
+                db.commit()
+            except Exception:
+                if replacement:replacement.unlink(missing_ok=True)
+                raise
         else:
             if db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(pid,)).fetchone()[0]>=20:raise ValueError('Mahsulotga 20 tagacha rasm')
             directory=Path(h.root_path)/'assets/products/uploads';directory.mkdir(parents=True,exist_ok=True)

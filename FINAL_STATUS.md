@@ -1,3 +1,9 @@
+## 2026-10-06: yetti toifa haqiqiy brauzer formalarida
+
+[Yagona yangi hisobot](SEVEN_CATEGORY_REPORT.md), [ekranlar va banner videosi](SEVEN_CATEGORY_GALLERY.html). Sinov: **http://127.0.0.1:51197/**. Mahsulotlar **236–242**, buyurtmalar **29–35**. Mavjud hisoblar bilan kategoriya → operator mahsulot/surat/variant → ombor kirimi → xaridor savat/buyurtma → operator tayinlash → ombor yetkazish brauzerda PASS. Har mahsulotda 2 turli **tasdiqlanmagan DEMO** surat, 2 variant; qoldiq A/B 4/3, rezerv 0; yetkazilgan buyurtmalar naqd to‘lov kutilmoqda holatida.
+
+**Bajarildi:** surat almashtirish va eski faylni saqlash; qat’iy lokal demo preview. **Avtomatik:** 15 maqsadli test PASS, ommaviy demo filtri va bazalar saqlanishi tekshirildi. **Brauzer:** 360/390/1280 px formalar/galereya/savat; ikki banner aylanishi desktop va mobilda, 5 CTA, reduced-motion, rol 403 va audit. **Tekshirilmadi:** jismoniy telefon, haqiqiy Click/provider. **Ma’lumot kutilmoqda:** haqiqiy mahsulotlar/surat huquqi, zarur MXIK/shtrix-kod/sertifikat, biznes tarif/shartlar. Oldingi production/sessiya/PWA/SMTP va boshqa ochiq bandlar saqlanadi. Asl baza va 64211 manba nusxasi o‘zgarmadi, yangi hisob/rol yo‘q, Click 0/0.
+
 # HAO Market — yagona joriy holat
 
 ## 2026-10-06: banner — yaratilgan sana bo‘yicha avtomatik oxirgi 5 ta
