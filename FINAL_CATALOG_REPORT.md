@@ -1,5 +1,10 @@
 # Yakuniy katalog bosqichi — 2026-10-06
 
+## 2026-10-06: 59de5a6 dan keyingi davom
+
+Yagona joriy holat: **[FINAL_STATUS.md](FINAL_STATUS.md)**. Bajarildi / tekshirilmadi / ma'lumot kutilmoqda alohida. 15 Python testi, SW modeli, Edge 110 ekran va 8 menyu bosishi; arxiv/qayta nashrda tarix/qoldiq/surat saqlandi. To'lov matnlari soddalashtirildi. [44 sahifa surati](CONTINUATION_SCREENSHOTS.md), [IDli surat inventari](PHOTO_REVIEW_20261006.md). Click o'chiq va ushbu foydalanuvchi uni davom ettirishni aytmaguncha rejada kutadi. Asl baza, mavjud hisoblar va ommaviy sayt saqlangan.
+
+
 ## 2026-10-06: final katalogni qayta qabul qilish
 
 Alohida nusxada mavjud hisoblar bilan Edge brauzerida kategoriya/xususiyat tahriri, operator mahsuloti, katalog, variantli checkout, aniq omborchiga topshirish va yetkazish oqimi o'tdi. 8 baza checkpointi, 6 server rad javobi, 80 ekran tekshiruvi va 32 surat; tegishli 15 regressiya testi qayta o'tdi. SKU/shtrix-kod izohlari soddalashtirildi. Suratlar sun'iy test fixture: haqiqiy mahsulot/rasm qabuli **ma'lumot kutilmoqda**. Jismoniy telefon/PWA, Click provider va production server/sessiya ochiq qoladi. Asl baza, mavjud hisoblar va butsa saqlandi; Click ikkala flag 0.

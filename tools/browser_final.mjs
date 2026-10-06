@@ -72,7 +72,7 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await widths('cart','/savat',true);
  assert(await evaluate("[...document.querySelectorAll('.cart-item img')].every(i=>i.getBoundingClientRect().width<=96&&i.getBoundingClientRect().height<=96)"));
  await deny('customer',`/admin/products/${edit}`,{active:'0'});
- await nav('/rasmiylashtirish');await (await import('./browser_delivery.mjs')).confirm({submit,click,evaluate,until},shipping,'Synthetic final checkout');
+ await widths('checkout','/rasmiylashtirish',true);await (await import('./browser_delivery.mjs')).confirm({submit,click,evaluate,until},shipping,'Synthetic final checkout');
  const order=await evaluate('location.pathname'),number=order.split('/').pop();
  state=snapshot('checkout',edit);assert.equal(state.variants[0].reserved,1);assert.equal(state.variants[0].stock,4);assert.equal(state.order.total,4200000);assert.equal(state.order.delivery_fee,1700000);assert.deepEqual(state.order.history,['new']);assert.equal(state.order.items[0].variant_id,Number(vid));
  await login('operator');await nav('/admin?view=operator&q='+number);const statusForm=await evaluate("document.querySelector('form[action$=\"/status\"]').getAttribute('action')");
@@ -84,7 +84,14 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await login('warehouse');await widths('warehouse','/admin?view=warehouse&q='+number,true);
  for(const next of ['packing','shipped','delivered']){await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${statusForm}"]`,{status:next});state=snapshot(next,edit);assert.equal(state.order.status,next);assert.equal(state.variants[0].stock,next==='packing'?4:3);assert.equal(state.variants[0].reserved,next==='packing'?1:0);assert.equal(state.order.total,4200000);}
  assert.deepEqual(state.order.history,['new','warehouse','packing','shipped','delivered']);assert.equal(state.order.payments.length,1);assert.equal(state.order.payments[0].status,'cash_on_delivery');
- await login('customer');await widths('customer-delivered','/profil',true);assert(await evaluate(`document.querySelector('a[href="${order}"]').innerText.includes('Yetkazildi')`));await nav(order);assert(await evaluate("document.body.innerText.includes('Yetkazildi') && document.body.innerText.includes('cash_on_delivery')"));check('warehouse delivered payment separate');
+ await login('customer');await widths('customer-delivered','/profil',true);assert(await evaluate(`document.querySelector('a[href="${order}"]').innerText.includes('Yetkazildi')`));await nav(order);assert(await evaluate("document.body.innerText.includes('Yetkazildi') && document.body.innerText.includes('Naqd to‘lov kutilmoqda')"));check('warehouse delivered payment separate');
+ await login('operator');await nav('/admin/products?q='+encodeURIComponent(name));
+ await submit('form[action="/admin/products/bulk/preview"]',{['product_'+edit]:true});
+ await submit('form[action="/admin/products/bulk/confirm"]',{reason:'Archive synthetic acceptance product; keep order history'});
+ state=snapshot('archived',edit);assert.equal(state.active,0);assert.equal(state.variants[0].stock,3);assert.equal(state.order.status,'delivered');assert.equal(state.images.length,2);
+ await nav('/katalog?q='+encodeURIComponent(name));assert(!await evaluate('!!document.querySelector(".catalog-card-link")'));
+ await nav(base);await click(editor+' button[value=publish]');await until(()=>evaluate("document.querySelector('[data-save-status]').textContent==='Saytga chiqarildi.'"));
+ state=snapshot('restored',edit);assert.equal(state.active,1);assert.equal(state.order.total,4200000);assert.equal(state.variants[0].reserved,0);check('archive restore preserves history and photos');
  await login('superadmin');await widths('superadmin-audit','/admin/audit',true);await widths('superadmin-rights','/admin/users',true);await widths('reports','/admin/reports',true);
  return {actions,checkpoints,denials,real_product_photo:'awaiting verified owner-supplied photo; synthetic fixtures only',product_id:edit,variant_id:vid,flow:'category -> autosave -> media -> variant -> publish -> stock -> checkout -> assigned warehouse -> delivered'};
 }

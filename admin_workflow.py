@@ -5,6 +5,7 @@ import secrets
 import time
 import commerce
 import delivery
+from payment_labels import status_label
 from urllib.parse import parse_qs, urlparse, urlencode
 
 
@@ -49,7 +50,7 @@ def workflow(handler, session, user, db_path, actions, labels):
                 choices=''.join(f'<option value="{value}">{"Omborga yuborish" if value=="warehouse" else labels[value]}</option>' for value in permitted)
                 assignees='<label>Masul omborchi<select name="warehouse_id">'+''.join(f'<option value="{w[0]}">{html.escape(w[1])}</option>' for w in db.execute("SELECT id,name FROM users WHERE role='warehouse' AND status='active'"))+'</select></label>' if 'warehouse' in permitted else ''
                 form=f'<form class="admin-actions" action="/admin/orders/{order["id"]}/status" method="post">{token}{assignees}<label>Keyingi holat<select class="form-input" name="status">{choices}</select></label><label>Izoh<input class="form-input" name="note" maxlength="500"></label><button class="btn-primary">Yangilash</button></form>'
-            content+=f'<article class="admin-card"><h2><a href="/buyurtma/{html.escape(order["number"],quote=True)}">#{html.escape(order["number"])}</a></h2><p>{html.escape(order["customer_name"])}</p><dl><dt>Summa</dt><dd>{order["total"]//100:,} so‘m</dd><dt>Yetkazish</dt><dd>{labels.get(order["status"],html.escape(order["status"]))}</dd><dt>To‘lov</dt><dd>{html.escape(payment[0] if payment else "pending")}</dd></dl>{form}</article>'
+            content+=f'<article class="admin-card"><h2><a href="/buyurtma/{html.escape(order["number"],quote=True)}">#{html.escape(order["number"])}</a></h2><p>{html.escape(order["customer_name"])}</p><dl><dt>Summa</dt><dd>{order["total"]//100:,} so‘m</dd><dt>Yetkazish</dt><dd>{labels.get(order["status"],html.escape(order["status"]))}</dd><dt>To‘lov</dt><dd>{status_label(payment[0] if payment else "pending")}</dd></dl>{form}</article>'
             content+=packing_list(db,order)+delivery.order_summary(order)
             if user['role']=='superadmin' and task:
                 staff=''.join(f'<option value="{w[0]}" {"selected" if task[0]==w[0] else ""}>{html.escape(w[1])}</option>' for w in db.execute("SELECT id,name FROM users WHERE role='warehouse' AND status='active'"))
