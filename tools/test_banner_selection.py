@@ -1,45 +1,36 @@
-import unittest
+import unittest,sqlite3
 from unittest.mock import patch
 from existing_fixture import ExistingFixture
 from test_commerce import CommerceTests
 from test_p0 import database
 
 class BannerTests(ExistingFixture,CommerceTests):
-    def test_permissions_selection_order_removal_and_demo_rejection(self):
-        import banner_selection,presentation
-        with database(self.app.DB) as db:
-            db.execute('INSERT INTO product_images(product_id,path,confirmed,created_at,evidence,confirmed_by) VALUES(?,?,1,1,?,?)',(self.pid,'/assets/products/uploads/unit.png','Isolated unit fixture',self.accounts['operator'][0]))
-        fields={'banner_'+str(self.pid):'1','position_'+str(self.pid):'2'}
-        for role in ['operator','warehouse','customer']:
-            self.login(role);self.assertEqual(self.post('/admin/categories/banner',**fields)[0],403)
-        self.login('product_admin')
-        with patch.object(presentation,'image_exists',return_value=True):
-            for _ in range(2):self.assertEqual(self.post('/admin/categories/banner',**fields)[0],303)
-            with database(self.app.DB) as db:
-                self.assertEqual(db.execute('SELECT product_id,position FROM home_banner').fetchall(),[(self.pid,2)])
-                self.assertEqual(db.execute("SELECT count(*) FROM admin_audit WHERE action='banner.selection'").fetchone()[0],1)
-            self.assertEqual(self.post('/admin/categories/banner',**{**fields,'position_'+str(self.pid):'-1'})[0],303)
-            with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT position FROM home_banner').fetchone()[0],2)
-            self.assertEqual(self.post('/admin/categories/banner',banner_2='1',position_2='0')[0],303)
-            with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT product_id FROM home_banner').fetchone()[0],self.pid)
-            self.assertEqual(self.post('/admin/categories/banner')[0],303)
-            with database(self.app.DB) as db:self.assertEqual(db.execute('SELECT count(*) FROM home_banner').fetchone()[0],0)
-
-    def test_public_eligibility_and_idempotent_schema(self):
-        import banner_selection,presentation,commerce,sqlite3
+    def test_latest_five_creation_date_and_eligibility(self):
+        import banner_selection,presentation,commerce
         with database(self.app.DB) as db:
             db.row_factory=sqlite3.Row
-            for _ in range(2):banner_selection.migrate(db)
-            db.execute('INSERT INTO home_banner VALUES(?,0,?,1)',(self.pid,self.accounts['product_admin'][0]))
-            db.execute('INSERT INTO product_images(product_id,path,confirmed,created_at,evidence,confirmed_by) VALUES(?,?,1,1,?,?)',(self.pid,'/assets/products/uploads/unit.png','Unit fixture',self.accounts['operator'][0]))
-            def chosen():return banner_selection.selected(db,[commerce.public_product(db,db.execute('SELECT * FROM catalog_products WHERE id=?',(self.pid,)).fetchone())])
+            source=dict(db.execute('SELECT * FROM catalog_products WHERE id=?',(self.pid,)).fetchone());source.pop('id');ids=[]
+            for i in range(6):
+                item={**source,'slug':'auto-banner-'+str(i),'created_at':100+i,'updated_at':100+i}
+                pid=db.execute('INSERT INTO catalog_products('+','.join(item)+') VALUES('+','.join('?' for _ in item)+')',list(item.values())).lastrowid;ids.append(pid)
+                db.execute("INSERT INTO product_images(product_id,path,confirmed,created_at,evidence,confirmed_by) VALUES(?,'/assets/products/uploads/unit.png',1,1,'Unit fixture',?)",(pid,self.accounts['operator'][0]))
+            def result():
+                rows=[commerce.public_product(db,db.execute('SELECT * FROM catalog_products WHERE id=?',(pid,)).fetchone()) for pid in ids]
+                return [p['id'] for p in banner_selection.latest(db,rows)]
             with patch.object(presentation,'image_exists',return_value=True):
-                self.assertEqual(len(chosen()),1)
-                db.execute('UPDATE catalog_products SET active=0 WHERE id=?',(self.pid,));self.assertEqual(chosen(),[])
-                db.execute('UPDATE catalog_products SET active=1 WHERE id=?',(self.pid,))
-                db.execute('UPDATE product_images SET confirmed=0 WHERE product_id=?',(self.pid,));self.assertEqual(chosen(),[])
-                db.execute('UPDATE product_images SET confirmed=1,path=? WHERE product_id=?',('/assets/products/demo/hao-0002.webp',self.pid));self.assertEqual(chosen(),[])
-            self.assertEqual(chosen(),[])
+                self.assertEqual(result(),ids[:0:-1])
+                db.execute("UPDATE catalog_products SET updated_at=999999,name='Edited oldest' WHERE id=?",(ids[0],));self.assertEqual(result(),ids[:0:-1])
+                db.execute('UPDATE catalog_products SET active=0 WHERE id=?',(ids[-1],));self.assertEqual(result(),ids[-2::-1])
+                db.execute('UPDATE product_images SET confirmed=0 WHERE product_id=?',(ids[-2],));self.assertEqual(result(),ids[-3::-1])
+                db.execute("UPDATE product_images SET path='/assets/products/demo/hao-0002.webp' WHERE product_id=?",(ids[-3],));self.assertEqual(result(),ids[-4::-1])
+                with patch.object(presentation,'test_ids',return_value={str(ids[2])}):self.assertEqual(result(),ids[1::-1])
+                db.execute('UPDATE catalog_products SET created_at=100 WHERE id=?',(ids[1],));self.assertEqual(result()[-2:],ids[1::-1])
+            self.assertEqual(result(),[])
+
+    def test_manual_panel_and_endpoint_retired(self):
+        for role in ['operator','warehouse','customer']:
+            self.login(role);self.assertEqual(self.post('/admin/categories/banner',banner_2='1')[0],403)
+        self.login('product_admin');self.assertNotIn('form action="/admin/categories/banner"',self.request('/admin/categories')[1]);self.assertEqual(self.post('/admin/categories/banner',banner_2='1')[0],410)
 
 if __name__=='__main__':
     suite=unittest.TestSuite(BannerTests(n) for n in BannerTests.__dict__ if n.startswith('test_'))

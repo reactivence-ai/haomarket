@@ -66,10 +66,6 @@ def page(h,session,user,path,db_path,attribute_error=None):
         db.row_factory=sqlite3.Row
         cats=db.execute('SELECT * FROM categories ORDER BY name').fetchall()
         if path=='/admin/categories':
-            import banner_selection
-            if params.get('banner_error'):content+='<p role="alert">'+e(params['banner_error'])+'</p>'
-            if params.get('banner_saved'):content+='<p role="status">Banner tanlovi saqlandi.</p>'
-            content+=banner_selection.render(db,token)
             if attribute_error:content+='<p role="alert">Xususiyat saqlanmadi. Quyidagi maydonlarni tekshiring; kiritilgan qiymatlar saqlandi.</p>'
             content+='<h1>Kategoriyalar va xususiyatlar</h1><p>Mahsulot va variant xususiyatlari alohida. Ichki kategoriya ota kategoriya maydonlarini meros oladi.</p>'
             for cat in [None]+cats:
@@ -144,11 +140,7 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
     with sqlite3.connect(db_path) as db:
         db.execute('BEGIN IMMEDIATE');require(db,user,permission)
         if path=='/admin/categories/banner':
-            import banner_selection
-            from urllib.parse import quote
-            try:banner_selection.save(db,form,user['id'],audit)
-            except ValueError as exc:return h.redirect('/admin/categories?banner_error='+quote(str(exc))+'#home-banner')
-            return h.redirect('/admin/categories?banner_saved=1#home-banner')
+            return h.send_error(410,'Banner selection is automatic')
         if path=='/admin/import/preview':
             text=form.get('csv','');rows,errors=commerce.preview_import(db,text)
             session['import_preview']={'rows':rows,'errors':errors,'text':text,'key':secrets.token_urlsafe(24),'expires':time.time()+900}

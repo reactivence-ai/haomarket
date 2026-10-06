@@ -34,7 +34,7 @@ def render(root, database, session, cart_count=0):
         variants={p['id']:[dict(v) for v in db.execute('SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id',(p['id'],))] for p in rows}
         favorites={r[0] for r in db.execute('SELECT product_id FROM favorites WHERE user_id=?',(session.get('user_id'),))}
         import banner_selection
-        banner_rows=banner_selection.selected(db,rows)
+        banner_rows=banner_selection.latest(db,rows)
     names=['Erkaklar kiyimi','Ayollar kiyimi','Bolalar kiyimi','Sport kiyimlari','Aksessuarlar']
     for index,name in enumerate(names,1):
         category=category.replace('https://haomarket.uz/katalog?category='+str(index),'/katalog?category='+quote(name))

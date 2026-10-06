@@ -1,5 +1,13 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: banner — yaratilgan sana bo‘yicha avtomatik oxirgi 5 ta
+
+[Joriy hisobot](BANNER_AUTO_REPORT.md), [desktop/mobil suratlar va video](BANNER_AUTO_GALLERY.html). Qo‘lda banner tanlash bekor qilindi: forma/saqlash kodi olib tashlandi, eski endpoint 410. Eski jadval/tarix saqlandi, saralashda ishlatilmaydi. Asosiy assortimentdagi faol va mos tasdiqlangan suratli mahsulotlar `created_at DESC, id DESC` bo‘yicha eng ko‘pi 5 ta; oddiy tahrir tartibni o‘zgartirmaydi. Ko‘rinish va 5 soniyalik almashish saqlandi.
+
+**Tekshirildi:** 7 avtomatik test; alohida 61680 QA nusxasida yangi mahsulot beshlikka kirishi, eng eskisi chiqishi, tahrir/arxiv/faollashtirish, olti ekran kengligi, desktop/mobilda besh slayd bilan ikki to‘liq aylanish, beshta tugma havolasi va reduced-motion. Sinov yozuvlari dasturiy fixture bilan tayyorlandi; operator yaratish formasi bu safar qayta sinalmadi. Asl baza, 64211 bazasi, hisoblar va Click 0 saqlandi.
+
+**64211:** mos tasdiqlangan haqiqiy surat hali yo‘q, shior/katalog havolasi chiqadi. Surat dalili kelgach keyingi sahifa yuklanishida avtomatik beshlik hisoblanadi; banner tanlash shart emas. Haqiqiy foto bilan vizual qabul va jismoniy telefon sinovi ochiq. Quyidagi qo‘lda tanlash haqidagi qaydlar tarixiy va amaldagi ko‘rsatma emas.
+
 ## 2026-10-06: oldingi uslubdagi fon banneri, faqat admin tanlovi
 
 [Joriy banner hisoboti](BANNER_SELECTION_REPORT.md), [suratlar va 48 soniyalik ekran yozuvi](BANNER_SELECTION_GALLERY.html). Mahsulot nomi/narxi/tavsifi, oq rasm kartasi va ko‘rinadigan boshqaruvlar olib tashlandi. “Uslubingiz. Yangi kayfiyat.” oq-yashil shiori saqlandi. Mavjud kategoriya admini panelida tanlash/chiqarish/tartiblash, server vakolati va audit qo‘shildi. Kategoriya karuseli, kartalar va menyu saqlandi.
