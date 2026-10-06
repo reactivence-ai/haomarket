@@ -1,5 +1,10 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: faqat bosh sahifa eski dizaynga qaytdi
+
+Joriy bosh sahifa: http://127.0.0.1:61460/ ? eski index.html asosidagi oq yumaloq menyu, qora futbolkali banner va rasmli kategoriya karuseli. [Hisobot va 4 surat](HOME_RESTORE_REPORT.md). Edge 10 ekran + menu/search/carousel/link PASS. Boshqa sahifa/admin, barcha baza qatorlari va Click 0 saqlandi. Oldingi minimal bosh sahifa suratlari endi tarixiy. Yangi ilova skrinshot/video bu sessiyada mavjud emas: bevosita solishtirish kutilmoqda.
+
+
 ## 2026-10-06: dd9cea0 ko'rinish qabuli
 
 [Yakuniy ko'rinish va aniq URLlar](VISUAL_REVIEW.md), [16 suratli galereya](VISUAL_GALLERY.html), [ID/nomli haqiqiy surat ro'yxati](MISSING_REAL_PHOTOS.md). Mobil bo'shliqlar/karta rasmlari va mahsulot sarlavhasi ixchamlashtirildi; admin rol nomlari o'zbekchalashtirildi. Edge: 8 sahifa x 5 kenglik = 40, so'ng faqat mahsulot uchun 5 tekshiruv PASS. Buyurtma/Click testlari qayta bajarilmadi. Sinov PID 12444, URL http://127.0.0.1:61460; asl baza va ommaviy sayt saqlandi. Click 0. Haqiqiy surat/biznes maydonlari hamda jismoniy telefon/PWA install ochiq.

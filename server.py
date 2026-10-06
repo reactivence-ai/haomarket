@@ -586,7 +586,8 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/rasmiylashtirish":
             return self.checkout_page(session)
         if path in ("/", "/index.html"):
-            return self.send_html(self.page_shell("HAO Market", self.home_markup(session)), session)
+            import home_restore
+            return self.send_html(home_restore.render(ROOT,DB,session,sum(e['quantity'] for e in cart_entries(session))), session)
         file = PAGES[path]
         if path == "/profil":
             profile_files = {"customer": "profil2.html", "operator": "profil3.html", "warehouse": "profil4.html"}
@@ -772,7 +773,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"home-restored.css", "home-restored.js", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -892,6 +893,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def prepare_page(self, content, session):
+        if urlparse(self.path).path in ('/', '/index.html'):
+            return content  # home_restore owns the sanitized archived home shell only.
         if urlparse(self.path).path.startswith("/admin") or getattr(self,'staff_page',False):
             return content  # These server-rendered pages already use the staff shell.
         # Retain the functional main content, discard archived headers/footers and marketing.

@@ -54,12 +54,10 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  state=snapshot('receipt',edit);assert.equal(state.variants[0].stock,4);assert.equal(state.variants[0].reserved,0);
  await deny('warehouse',`/admin/products/${edit}`,{active:'0'});
  await login('customer');await widths('home','/',true);
- assert(await evaluate("document.querySelector('.home-intro')!==null && document.querySelector('.featured-gallery img').naturalWidth>0"));
- await click('[data-play]');await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await sleep(6800);
- assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-play]');
- await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await click('[data-play]');
- assert(await evaluate("document.querySelector('[data-play]').textContent==='Slaydni boshlash'"));
- await cdp('Emulation.setEmulatedMedia',{features:[]});check('featured play pause reduced motion');
+ assert(await evaluate("document.querySelector('[data-home-carousel]')!==null && document.querySelector('main img').naturalWidth>0"));
+ await click('[data-category-carousel-next]');await sleep(500);
+ assert(await evaluate("document.querySelector('[data-category-carousel-track]').scrollLeft>0"));
+ check('restored home banner and category carousel');
  await widths('catalog','/katalog?q='+encodeURIComponent(name),true);
  const product=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");await widths('product',product,true);
  await click('[data-next]');assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-zoom]');assert(await evaluate("document.querySelector('dialog').open"));await click('[data-close]');

@@ -52,7 +52,20 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--product-layout')){
+  if(process.argv.includes('--home-restored')){
+    await widths('home-restored','/',true);
+    assert(await evaluate("document.querySelector('h1').innerText.includes('Uslubingiz.') && !document.body.innerText.includes('Bepul yetkazib berish') && !document.body.innerText.includes('14 kun qaytarish') && !document.body.innerText.includes('Click orqali')"));
+    assert(await evaluate("!document.querySelector('link[href*=marketplace]') && document.querySelector('main img').naturalWidth>0"));
+    await click('[data-category-carousel-next]');await sleep(500);
+    assert(await evaluate("document.querySelector('[data-category-carousel-track]').scrollLeft>0"));
+    await widths('home-products','/',true,'#tanlangan');
+    await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});await nav('/');
+    stage='home mobile menu';await click('[data-menu-toggle]');assert(await evaluate("document.querySelector('[data-menu-toggle]').getAttribute('aria-expanded')==='true'"));
+    await submit('[data-mobile-menu] form',{q:'butsa'});assert(await evaluate("location.pathname==='/katalog' && new URL(location.href).searchParams.get('q')==='butsa'"));
+    stage='home category link';await nav('/');await click('[data-category-carousel-track] a');await until(()=>evaluate("location.pathname==='/katalog'"));
+    assert(await evaluate("new URL(location.href).searchParams.get('category')==='Erkaklar kiyimi'"));
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'home-restored',layout:results,carousel:true,mobile_menu:true,search:true,category_link:true},null,2));
+  }else if(process.argv.includes('--product-layout')){
     await widths('product','/mahsulot/mahsulot-902eb6a7f676133c-233',true);
     assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('main h1')).fontSize)<=40"));
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'product-layout',layout:results},null,2));
