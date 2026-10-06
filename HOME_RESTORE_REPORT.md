@@ -1,5 +1,7 @@
 # Bosh sahifa dizaynini tiklash — 2026-10-06
 
+Joriy karusel tuzatishi: [fokus/kesh sababini qayta hosil qilish va yangi qabul dalili](CAROUSEL_FIX_REPORT.md), [haqiqiy ekran yozuvi](CAROUSEL_RECORDING.html). Oldingi test tugma bosilgandan keyingi avtomatik davom etishni qamramagan; bu kamchilik yangi tekshiruvda tuzatildi.
+
 Keyingi bosqich: [xaridor sahifalari, avtomatik karusel va suratlar bo‘yicha joriy hisobot](CUSTOMER_RESTORE_REPORT.md). Quyidagi qo‘lda boshqariladigan karusel va faqat bosh sahifaga tegishli ko‘lam oldingi bosqich dalilidir.
 
 URL: http://127.0.0.1:61460/

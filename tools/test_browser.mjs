@@ -22,11 +22,16 @@ if(process.argv.includes('--smoke')||process.argv.includes('--pwa')){
   await new Promise(r=>gateway.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+gateway.address().port;
 }
 const output=path.join(fixture,'browser-'+Date.now());fs.mkdirSync(output);
+const reuseAt=process.argv.indexOf('--reuse-profile');
+const profile=reuseAt<0?path.join(output,'profile'):path.resolve(process.argv[reuseAt+1]);
+assert(profile.startsWith(fixture+path.sep));
+if(fs.existsSync(path.join(profile,'DevToolsActivePort')))fs.unlinkSync(path.join(profile,'DevToolsActivePort'));
 const browser=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',[
   '--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check',
-  '--remote-debugging-port=0','--user-data-dir='+path.join(output,'profile'),'about:blank'
+  '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
 ],{windowsHide:true,stdio:'ignore'});
 let ws,stage='launch',sequence=0;const pending=new Map(),results=[];
+const listeners=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<100;i++){if(await fn())return;await sleep(100);}throw Error('Condition timeout: '+stage);}
 function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{if(pending.delete(id))reject(Error('CDP timeout '+method));},15000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
@@ -45,14 +50,17 @@ const loginTimes=[];
 async function login(role){stage='login '+role;if(loginTimes.length>=10)await sleep(Math.max(0,61000-(Date.now()-loginTimes.at(-10))));loginTimes.push(Date.now());await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
 async function widths(label,route,screenshot=false,focus=null){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,cartImages:[...document.querySelectorAll('.cart-item img')].map(i=>({width:i.getBoundingClientRect().width,height:i.getBoundingClientRect().height,loaded:i.complete&&i.naturalWidth>0})),forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);assert(r.cartImages.every(i=>i.loaded&&i.width<=(width>=640?96:80)+1&&i.height<=(width>=640?96:80)+1),'Cart photo size '+width);if(screenshot&&(width===390||width===1280)){if(focus)await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(focus)});if(el.matches('details'))el.open=true;el.scrollIntoView({block:'start',behavior:'instant'});})()`);else await evaluate("scrollTo({top:0,behavior:'instant'})");await sleep(150);const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
 try{
-  const portFile=path.join(output,'profile','DevToolsActivePort');await until(()=>fs.existsSync(portFile));
+  const portFile=path.join(profile,'DevToolsActivePort');await until(()=>fs.existsSync(portFile));
   const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
   const tabs=await (await fetch('http://127.0.0.1:'+port+'/json')).json();
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
-  ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id)return;const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
+  ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--customer-restored')){
+  if(process.argv.includes('--carousel-diagnose')||process.argv.includes('--carousel-accept')){
+    const result=await (await import('./browser_carousel.mjs')).run({nav,click,evaluate,cdp,sleep,until,output,listeners,diagnose:process.argv.includes('--carousel-diagnose'),mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--customer-restored')){
     const result=await (await import('./browser_customer.mjs')).run({nav,login,widths,click,fill,evaluate,cdp,sleep,until,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'customer-restored',...result,layout:results},null,2));
   }else if(process.argv.includes('--home-restored')){

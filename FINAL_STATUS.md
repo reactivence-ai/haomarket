@@ -1,5 +1,9 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: karusel foydalanuvchi boshqaruvidan keyin qotib qolishi tuzatildi
+
+[Yangi sabab/dalil hisoboti](CAROUSEL_FIX_REPORT.md), [qisqa va real vaqt ekran yozuvi](CAROUSEL_RECORDING.html). Tugmada qolgan pointer fokusi doimiy pauza qilardi; eski JS 24 soatlik disk keshida qolardi. Pauza/taymer qayta ishlanib, JS mazmuniy versiyasi va no-cache qo‘shildi. Eski keshli/workerli Edge profilida oddiy yangilash, desktop va 390px ekranda ikki to‘liq aylanish, ikkala tugma/hover/touchdan keyin qaytish va reduced-motion PASS. Oldingi umumiy «karusel tekshirildi» xulosasi bu holatni qamramagan. Dizayn, barcha baza qatorlari, adminlar va Click saqlandi; jismoniy telefon tekshirilmadi.
+
 ## 2026-10-06: xaridor sahifalari, karusel va namoyish suratlari
 
 Joriy natija: [CUSTOMER_RESTORE_REPORT.md](CUSTOMER_RESTORE_REPORT.md), [16 ekran surati](CUSTOMER_RESTORE_GALLERY.html), [ID/nomli surat inventari](PRESENTATION_PHOTOS.md). Bosh banner saqlandi; karusel 5 soniyada silliq aylanadi. Katalog/mahsulot/savat/kirish/profil eski uslubga qaytdi. Faqat aniq namoyish bazasida 15 test mahsuloti alohida ko‘rinishda, 19 arxiv demo surati ko‘rsatiladi; suratlar haqiqiy deb tasdiqlanmadi. Edge: ikki to‘liq aylanish, hover/reduced-motion/touch, autentifikatsiya/variant/savat/checkout sahifasi va 40 ekran tekshiruvi PASS. 8 regressiya testi PASS. 20 faol mahsulot surati/dalili kutilmoqda. Asl baza, adminlar, ommaviy sayt va Click saqlandi. Quyidagi oldingi ko‘rinish hisobotlari tarixiy; yangi hisobot ularning dizayn holatini almashtiradi, biznes/production/PWA/Click bo‘yicha ochiq bandlarini yopmaydi.

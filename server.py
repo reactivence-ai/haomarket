@@ -785,7 +785,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mimetypes.guess_type(target)[0] or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("Cache-Control", "no-cache" if relative.as_posix()=="home-restored.js" else "public, max-age=86400")
         self.end_headers()
         if not head_only:
             self.wfile.write(data)

@@ -1,5 +1,6 @@
 """Restore the archived home design without restoring data or other pages."""
 import html
+import hashlib
 import re
 import sqlite3
 from urllib.parse import quote
@@ -49,4 +50,5 @@ def render(root, database, session, cart_count=0):
     content=header+'<main class="min-h-[65vh]">'+hero+'<section id="tanlangan" class="container-page py-16 sm:py-24"><div class="home-products-title"><div><p class="eyebrow">Katalogdan</p><h2 class="section-title">Mahsulotlar</h2></div><a href="/katalog" class="btn-secondary">Barchasini ko‘rish →</a></div><div class="home-products">'+''.join(cards)+'</div></section></main><footer class="container-page py-8"><a href="/katalog">Katalog</a> · <a href="/profil">Kabinet</a></footer>'
     content=content.replace('https://haomarket.uz','').replace('src="assets/','src="/assets/')
     content=content.replace('href=""','href="/"').replace('href="/katalog?sort=price_asc"','href="/katalog?sort=new"').replace('Yangi kolleksiya','Yangi mahsulotlar')
-    return '<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'+html.escape(session['csrf'],quote=True)+'"><title>HAOMARKET</title><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/home-restored.css"><link rel="manifest" href="/manifest.webmanifest"><script type="module" src="/assets/original/app.js"></script><script defer src="/assets/home-restored.js"></script><script defer src="/assets/cart-session-fix.js"></script><script defer src="/assets/pwa.js"></script></head><body>'+content+'</body></html>'
+    version=hashlib.sha256((root/'assets/home-restored.js').read_bytes()).hexdigest()[:12]
+    return '<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="'+html.escape(session['csrf'],quote=True)+'"><title>HAOMARKET</title><link rel="stylesheet" href="/assets/original/app.css"><link rel="stylesheet" href="/assets/home-restored.css"><link rel="manifest" href="/manifest.webmanifest"><script type="module" src="/assets/original/app.js"></script><script defer src="/assets/home-restored.js?v='+version+'"></script><script defer src="/assets/cart-session-fix.js"></script><script defer src="/assets/pwa.js"></script></head><body>'+content+'</body></html>'
