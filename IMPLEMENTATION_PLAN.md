@@ -1,5 +1,12 @@
 # Yakuniy katalog bosqichi: 2026-10-06
 
+## 2026-10-06: final katalogni qayta qabul qilish
+
+Alohida nusxada mavjud hisoblar bilan Edge brauzerida kategoriya/xususiyat tahriri, operator mahsuloti, katalog, variantli checkout, aniq omborchiga topshirish va yetkazish oqimi o'tdi. 8 baza checkpointi, 6 server rad javobi, 80 ekran tekshiruvi va 32 surat; tegishli 15 regressiya testi qayta o'tdi. SKU/shtrix-kod izohlari soddalashtirildi. Suratlar sun'iy test fixture: haqiqiy mahsulot/rasm qabuli **ma'lumot kutilmoqda**. Jismoniy telefon/PWA, Click provider va production server/sessiya ochiq qoladi. Asl baza, mavjud hisoblar va butsa saqlandi; Click ikkala flag 0.
+
+Aniq havolalar, bosqichlar, ekran suratlari va cheklovlar: **[ACCEPTANCE_RECHECK.md](ACCEPTANCE_RECHECK.md)**.
+
+
 Worktree `.audit/final-work`, tarmoq `final-catalog-20261006`; ommaviy 59305 serveriga tarqatilmagan. Sinov URL: http://127.0.0.1:61460. Kod commit: `607e702` + `e324df3`.
 
 | Bosqich | Amalga oshirilgan | Tekshiruv / ochiq qism |

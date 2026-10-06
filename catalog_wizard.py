@@ -67,7 +67,9 @@ def render_section(db,product,params,token,cats):
         for v in variants+[None]:
             out+=f'<details {"open" if len(variants)==1 and v else ""}><summary>{e(commerce.variant_label(v) if v else "Yangi variant qo‘shish")}</summary><form method="post" action="/admin/products/{edit}/variants" class="grid gap-3">{token}<input type="hidden" name="id" value="{v["id"] if v else ""}">'
             out+=field('sku','SKU',v['sku'] or '' if v else '',required=True)+field('label','Variant nomi (ixtiyoriy)',v['label'] if v else '')
+            out+='<small>SKU — shu variantning ichki kodi. Masalan: FUTBOLKA-QORA-42. Har variant kodi boshqa bo‘lsin.</small>'
             out+=field('barcode','Shtrix-kod (SKU va MXIKdan alohida)',v['barcode'] if v else '')
+            out+='<small>Shtrix-kod — mahsulot qutisi yoki yorlig‘idagi kod. Bo‘lmasa bo‘sh qoldiring; SKU yoki MXIKni uning o‘rniga ko‘chirmang.</small>'
             out+=attr_fields(db,cid,'variant',json.loads(v['attributes_json']) if v else {})+field('price','Narx (so‘m)',v['price']//100 if v and v['price'] is not None else '',kind='number',required=True)
             out+=f'<label>Sotuv holati<select name="active"><option value="1">Sotiladi</option><option value="0" {"selected" if v and not v["active"] else ""}>Arxiv</option></select></label><button class="btn-primary">Variantni saqlash</button></form></details>'
         out+=f'<a class="btn-secondary" href="{route}&step=5">Kartochkani ko‘rib chiqish</a>'
