@@ -1,3 +1,13 @@
+## 2026-10-06: banner kompozitsiyasi — joriy natija
+
+Sinov: **http://127.0.0.1:51747/**. [Hisobot](BANNER_COMPOSITION_REPORT.md), [5 slayd × 4 kenglik skrinshotlari va video](BANNER_COMPOSITION_GALLERY.html), [AI kompozitsiyalari manbalari/litsenziyalari/promptlari](BANNER_COMPOSITION_ASSETS.md).
+
+**Bajarildi:** tor52%/contain rasm o‘rniga to‘liq maydonni qoplaydigan alohida desktop/mobil banner kadrlari, cover/object-position, chap/past gradient. 360px kesilishi va shiorning mahsulotga tegishi tuzatildi. Menyu, shior, lime rang, kategoriya karuseli va eng yangi5 tartibi saqlandi. Namuna fonlari AI tahrirlangan deb belgilangan; original galereya suratlari tasdiqlanishi yoki mahsulot sanasi o‘zgarmadi. Demo kompozitsiyalar faqat test bazasiga bog‘langan.
+
+**Brauzerda tekshirildi:** 242/241/240/239/238 slaydlarining har biri360/390/675/1280px da ko‘rildi;20 ekran dalili,10 haqiqiy CTA bosishi. Desktop1280 va mobil390 da har birida ikki to‘liq5 soniyalik aylanish PASS; JS exception yo‘q. **Avtomatik:**18 tegishli regressiya testi PASS. Asl14 jadval, manba27 jadval va joriy sinov27 jadval zaxiralar bilan bir xil. Click runtime0/0, mavjud adminlar saqlandi. Oraliq ENOSPC urinishidan keyin vaqtinchalik brauzer keshi tozalanib, yakuniy sinov to‘liq qayta o‘tdi.
+
+**Tekshirilmadi:** jismoniy telefon; Texnoo skrinshotlari bilan bevosita taqqoslash (fayllar mavjud emas). **Ma’lumot kutilmoqda:** haqiqiy SKU uchun tasdiqlangan keng banner fotosuratlari;239 uchun ikkinchi haqiqiy rakurs. AI kadrlar real inventar fotosi deb tasdiqlanmagan. Oldingi production/sessiya/PWA/SMTP, biznes va provider qabul bandlari saqlanadi.
+
 ## 2026-10-06: yetishmayotgan suratlar — so‘nggi natija
 
 Sinov: **http://127.0.0.1:51747/**. [Joriy hisobot](PHOTO_FOLLOWUP_REPORT.md), [desktop/mobil skrinshotlar va yangi banner videosi](PHOTO_FOLLOWUP_GALLERY.html), [manbalar/litsenziyalar](PHOTO_SOURCES.md).

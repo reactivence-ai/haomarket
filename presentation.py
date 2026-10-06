@@ -49,6 +49,20 @@ def photo_credits(db,pid):
     return [sources[r['path']] for r in preview_images(db,pid) if r['path'] in sources]
 
 
+def banner_media(db,product):
+    """Edited demo compositions are confined to the exact local preview/source image."""
+    if not product.get('demo_preview') or str(product['id']) not in preview_ids(db):return {}
+    media=settings(db).get('banner_images',{}).get(str(product['id']),{})
+    if media.get('source')!=product['image']:return {}
+    if not all(image_exists(media.get(key,'')) for key in ('desktop','mobile')):return {}
+    positions={}
+    for key in ('desktop_position','mobile_position'):
+        value=media.get(key,'50% 50%')
+        if not re.fullmatch(r'(?:100|[0-9]{1,2})% (?:100|[0-9]{1,2})%',value):return {}
+        positions[key]=value
+    return {**media,**positions}
+
+
 def test_ids(db):
     """Existing fixture provenance survives DB copies; never classify by name alone."""
     hidden=set(settings(db).get('test_products',{}))

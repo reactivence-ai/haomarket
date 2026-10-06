@@ -12,6 +12,16 @@ import presentation
 
 
 class PresentationTests(unittest.TestCase):
+    def test_banner_composition_is_preview_only_and_bound_to_current_photo(self):
+        product=dict(id=9,image='/assets/source.webp',demo_preview=True)
+        config={'banner_images':{'9':dict(source=product['image'],desktop='/assets/wide.png',mobile='/assets/mobile.png',desktop_position='60% 50%',mobile_position='50% 0%')}}
+        with patch.object(presentation,'preview_ids',return_value={'9'}),patch.object(presentation,'settings',return_value=config),patch.object(presentation,'image_exists',return_value=True):
+            self.assertEqual(presentation.banner_media(None,product)['desktop'], '/assets/wide.png')
+            self.assertEqual(presentation.banner_media(None,{**product,'demo_preview':False}),{})
+            self.assertEqual(presentation.banner_media(None,{**product,'image':'/assets/replaced.webp'}),{})
+            config['banner_images']['9']['desktop_position']='0%;color:red'
+            self.assertEqual(presentation.banner_media(None,product),{})
+
     def test_replaced_demo_photos_stay_excluded_without_sidecar(self):
         db=sqlite3.connect(':memory:')
         db.executescript('CREATE TABLE catalog_products(id INTEGER,slug TEXT,source TEXT);CREATE TABLE admin_audit(entity TEXT,entity_id TEXT,reason TEXT,action TEXT);CREATE TABLE product_images(product_id INTEGER,evidence TEXT);')

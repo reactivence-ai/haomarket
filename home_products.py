@@ -14,7 +14,12 @@ def banner(rows):
     content=''
     for i,p in enumerate(slides):
         badge='<small class="hero-sample">Sinov namunasi</small>' if p.get("demo_preview") else ""
-        content+=f'<article class="hero-background-slide {"is-current" if i==0 else ""}" data-hero-slide data-product-id="{p["id"]}" aria-hidden="{str(i!=0).lower()}" {"inert" if i else ""}><img src="{e(p["image"])}" alt="" draggable="false"><div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a>{badge}</div></article>'
+        media=p.get('banner_media',{})
+        desktop=media.get('desktop',p['image']);mobile=media.get('mobile',desktop)
+        position=f"--hero-desktop:{e(media.get('desktop_position','50% 50%'))};--hero-mobile:{e(media.get('mobile_position','50% 0%'))}"
+        picture=f'<picture><source media="(max-width:700px)" srcset="{e(mobile)}"><img src="{e(desktop)}" alt="" draggable="false"></picture>'
+        if media:badge='<small class="hero-sample">AI kompozitsiyali sinov namunasi</small>'
+        content+=f'<article class="hero-background-slide {"is-current" if i==0 else ""}" data-hero-slide data-product-id="{p["id"]}" style="{position}" aria-hidden="{str(i!=0).lower()}" {"inert" if i else ""}>{picture}<div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a>{badge}</div></article>'
     if not slides:content='<div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="/katalog">Katalogni ko‘rish →</a></div>'
     return '<section class="product-hero hero-background" data-product-hero data-index="0" tabindex="0" role="region" aria-roledescription="karusel" aria-label="Tanlangan mahsulotlar">'+content+'</section>'
 
