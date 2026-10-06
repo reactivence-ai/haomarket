@@ -60,6 +60,9 @@ try{
   if(process.argv.includes('--carousel-diagnose')||process.argv.includes('--carousel-accept')){
     const result=await (await import('./browser_carousel.mjs')).run({nav,click,evaluate,cdp,sleep,until,output,listeners,diagnose:process.argv.includes('--carousel-diagnose'),mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--cart-diagnose')||process.argv.includes('--cart-accept')){
+    const result=await (await import('./browser_cart.mjs')).run({nav,login,click,fill,evaluate,cdp,sleep,until,widths,diagnose:process.argv.includes('--cart-diagnose')});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--customer-restored')){
     const result=await (await import('./browser_customer.mjs')).run({nav,login,widths,click,fill,evaluate,cdp,sleep,until,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'customer-restored',...result,layout:results},null,2));
@@ -136,8 +139,8 @@ try{
       for(const width of [390,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});const shot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(shot.data,'base64'));}
     }
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({mode:'references',references},null,2));
-  }else if(process.argv.includes('--final')){
-    const module=await import('./browser_final.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,credentials,mark:s=>{stage=s;}});
+  }else if(process.argv.includes('--final')||process.argv.includes('--fulfillment')){
+    const module=await import(process.argv.includes('--fulfillment')?'./browser_fulfillment.mjs':'./browser_final.mjs');const result=await module.run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,credentials,listeners,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'final',...result,layout:results},null,2));
     console.log(JSON.stringify({passed:true,mode:'final',output}));
   }else if(process.argv.includes('--wizard-layout')){

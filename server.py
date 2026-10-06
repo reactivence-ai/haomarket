@@ -694,7 +694,7 @@ class Handler(SimpleHTTPRequestHandler):
             rows.append(f'''<article class="cart-item grid gap-4 rounded-[2rem] border border-stone-200 bg-white p-4 sm:p-5" data-cart-item data-unit-price-tiyin="{product['price']}">
                 <img src="{html.escape(image)}" alt="{html.escape(product['name'])}" class="h-32 w-full rounded-2xl object-cover sm:h-28">
                 <div><p class="text-xs font-bold uppercase tracking-wider text-stone-400">HAOMARKET</p><h2 class="mt-1 text-lg font-black">{html.escape(product['name'])}</h2><p class="mt-1 text-xs text-stone-500">{html.escape(commerce.variant_label(variant)) if variant else 'Standart'}</p><p class="mt-3 font-black" data-line-total>{line_total // 100:,} so‘m</p></div>
-                <div class="cart-item-actions flex items-center gap-2"><form action="/savat/{item_id}" method="post" data-cart-quantity-form><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="_method" value="PATCH"><input type="hidden" name="variant_id" value="{variant['id'] if variant else ''}"><button type="button" data-quantity-decrease class="icon-button">−</button><input class="form-input w-16 text-center" name="quantity" value="{quantity}" min="1" max="20" data-cart-quantity><button type="button" data-quantity-increase class="icon-button">+</button><span class="sr-only" data-quantity-status></span></form>
+                <div class="cart-item-actions flex items-center gap-2"><form action="/savat/{item_id}" method="post" data-cart-quantity-form><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="_method" value="PATCH"><input type="hidden" name="variant_id" value="{variant['id'] if variant else ''}"><button type="button" data-quantity-decrease class="icon-button">−</button><input type="number" class="form-input w-16 text-center" name="quantity" value="{quantity}" min="1" max="20" data-cart-quantity><button type="button" data-quantity-increase class="icon-button">+</button><span class="sr-only" data-quantity-status></span></form>
                 <form action="/savat/{item_id}" method="post"><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="_method" value="DELETE"><input type="hidden" name="variant_id" value="{variant['id'] if variant else ''}"><button class="ml-2 text-sm font-bold text-red-600">O‘chirish</button></form></div>
                 <input type="checkbox" checked class="sr-only" data-cart-select></article>''')
         formatted = f"{subtotal // 100:,}".replace(",", " ") + " so‘m"
@@ -722,7 +722,7 @@ class Handler(SimpleHTTPRequestHandler):
         options = []
         for address in addresses:
             key = f"saved:{address['id']}"
-            label = " ? ".join((address["label"], address["recipient_name"], address["region"], address["district"], address["street"]))
+            label = " · ".join((address["label"], address["recipient_name"], address["region"], address["district"], address["street"]))
             options.append(f'<option value="{key}" {"selected" if choice == key else ""}>{html.escape(label)}</option>')
         options.append(f'<option value="new" {"selected" if choice == "new" else ""}>Yangi manzil</option>')
         rows = "".join(f'<li class="flex justify-between gap-4 py-3"><span>{html.escape(e["product"]["name"])} × {e["quantity"]}</span><b>{e["product"]["price"] * e["quantity"] // 100:,} so‘m</b></li>' for e in entries)
@@ -937,6 +937,8 @@ class Handler(SimpleHTTPRequestHandler):
         import home_restore
         shell=re.sub(r'<header class="market-header">.*?</header>',lambda _:home_restore.navigation(ROOT,count,urlparse(self.path).path),shell,flags=re.S)
         shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"></head>')
+        script_version=hashlib.sha256((ROOT/'assets/original/app.js').read_bytes()).hexdigest()[:12]
+        shell=shell.replace('src="/assets/original/app.js"','src="/assets/original/app.js?v='+script_version+'"')
         return shell
 
     def send_html(self, content, session, status=200):

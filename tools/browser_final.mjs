@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
-export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark}){
+export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark,extras={}}){
  const actions=[],checkpoints=[],denials=[];const check=s=>{actions.push(s);mark(s);};
  const snapshot=(label,pid)=>{const state=JSON.parse(execFileSync('python',['-B',path.join(import.meta.dirname,'acceptance_snapshot.py'),fixture,String(pid)],{encoding:'utf8',windowsHide:true}));checkpoints.push({label,...state});return state;};
  async function deny(role,route,data,expected=403){
@@ -13,7 +13,7 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  const name='FINAL synthetic '+Date.now();await login('product_admin');await nav('/admin/categories');
  await submit('form[action="/admin/categories"]',{name});
  mark('new category lookup');
- const cid=await evaluate(`document.querySelector('input[name="name"][value="${name}"]').closest('form').querySelector('input[name="id"]').value`);
+ let cid=await evaluate(`document.querySelector('input[name="name"][value="${name}"]').closest('form').querySelector('input[name="id"]').value`);
  const af=`form[action="/admin/categories/${cid}/attributes"]:not(:has(input[name="id"]))`;
  for(const preset of ['Brend','O‘lcham','Rang']){
   mark('category preset '+preset);
@@ -26,6 +26,7 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await nav('/admin/categories');assert(await evaluate(`!!document.querySelector('input[name="label"][value="Mahsulot brendi"]')`));
  await deny('product_admin','/admin/products',{name:'Denied'});
  check('category presets');await widths('category-admin','/admin/categories',true);
+ if(extras.category)cid=await extras.category({cid,name});
  await login('operator');await nav('/admin/products?edit=new&form_category='+cid);
  const editor='[data-product-editor]';
  await fill(editor,{name});await evaluate(`document.querySelector('${editor} [name=name]').dispatchEvent(new Event('input',{bubbles:true}))`);
@@ -50,9 +51,11 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  let state=snapshot('published',edit);assert.equal(state.active,1);assert.equal(state.images.length,2);assert(state.images.every(i=>i.confirmed&&i.has_evidence));assert.equal(state.variants[0].stock,0);assert.equal(state.variants[0].price,2500000);
  await deny('operator',`/admin/variants/${vid}/stock`,{quantity:'9',kind:'receipt',reason:'Denied'});
  check('photo variant publication');await widths('operator-editor',base,true);await widths('operator-photos',base,true,'#photos');await widths('operator-variants',base,true,'#variants');await widths('operator-codes',base,true,'.code-fields');await widths('operator-orders','/admin?view=operator',true);
+ if(extras.product)await extras.product({edit,base,vid,snapshot});
  await login('warehouse');await nav('/admin?view=warehouse&q='+encodeURIComponent(name));await submit(`form[action="/admin/variants/${vid}/stock"]`,{quantity:'4',reason:'Synthetic receipt'});
  state=snapshot('receipt',edit);assert.equal(state.variants[0].stock,4);assert.equal(state.variants[0].reserved,0);
  await deny('warehouse',`/admin/products/${edit}`,{active:'0'});
+ if(extras.registration)await extras.registration();
  await login('customer');await widths('home','/',true);
  assert(await evaluate("document.querySelector('[data-home-carousel]')!==null && document.querySelector('main img').naturalWidth>0"));
  await click('[data-category-carousel-next]');await sleep(500);
@@ -68,9 +71,12 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await until(()=>evaluate("document.querySelector('[data-position]').textContent==='1 / 2'"));check('gallery next zoom touch');
  await fill('[data-cart-add-form]',{variant_id:vid,quantity:'1'});await click('[data-cart-add-submit]');await until(()=>evaluate("document.querySelector('[data-cart-count]').textContent.trim()==='1'"));
  await widths('cart','/savat',true);
+ if(extras.cart)await extras.cart({edit,vid,product,snapshot});
  assert(await evaluate("[...document.querySelectorAll('.cart-item img')].every(i=>i.getBoundingClientRect().width<=96&&i.getBoundingClientRect().height<=96)"));
  await deny('customer',`/admin/products/${edit}`,{active:'0'});
- await widths('checkout','/rasmiylashtirish',true);await (await import('./browser_delivery.mjs')).confirm({submit,click,evaluate,until},shipping,'Synthetic final checkout');
+ await widths('checkout','/rasmiylashtirish',true);
+ if(extras.checkout)await extras.checkout({shipping,edit,vid,snapshot});
+ else await (await import('./browser_delivery.mjs')).confirm({submit,click,evaluate,until},shipping,'Synthetic final checkout');
  const order=await evaluate('location.pathname'),number=order.split('/').pop();
  state=snapshot('checkout',edit);assert.equal(state.variants[0].reserved,1);assert.equal(state.variants[0].stock,4);assert.equal(state.order.total,4200000);assert.equal(state.order.delivery_fee,1700000);assert.deepEqual(state.order.history,['new']);assert.equal(state.order.items[0].variant_id,Number(vid));
  await login('operator');await nav('/admin?view=operator&q='+number);const statusForm=await evaluate("document.querySelector('form[action$=\"/status\"]').getAttribute('action')");
@@ -80,7 +86,7 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await deny('operator',statusForm,{status:'packing'},422);
  await login('customer');await widths('customer-picking','/profil',true);assert(await evaluate(`document.querySelector('a[href="${order}"]').innerText.includes('Yig‘ilyapti')`));check('handoff customer profile status');
  await login('warehouse');await widths('warehouse','/admin?view=warehouse&q='+number,true);
- for(const next of ['packing','shipped','delivered']){await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${statusForm}"]`,{status:next});state=snapshot(next,edit);assert.equal(state.order.status,next);assert.equal(state.variants[0].stock,next==='packing'?4:3);assert.equal(state.variants[0].reserved,next==='packing'?1:0);assert.equal(state.order.total,4200000);}
+ for(const next of ['packing','shipped','delivered']){await nav('/admin?view=warehouse&q='+number);await submit(`form[action="${statusForm}"]`,{status:next});state=snapshot(next,edit);assert.equal(state.order.status,next);assert.equal(state.variants[0].stock,next==='packing'?4:3);assert.equal(state.variants[0].reserved,next==='packing'?1:0);assert.equal(state.order.total,4200000);if(extras.status)await extras.status({next,order,number,statusForm});}
  assert.deepEqual(state.order.history,['new','warehouse','packing','shipped','delivered']);assert.equal(state.order.payments.length,1);assert.equal(state.order.payments[0].status,'cash_on_delivery');
  await login('customer');await widths('customer-delivered','/profil',true);assert(await evaluate(`document.querySelector('a[href="${order}"]').innerText.includes('Yetkazildi')`));await nav(order);assert(await evaluate("document.body.innerText.includes('Yetkazildi') && document.body.innerText.includes('Naqd to‘lov kutilmoqda')"));check('warehouse delivered payment separate');
  await login('operator');await nav('/admin/products?q='+encodeURIComponent(name));
@@ -91,5 +97,6 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await nav(base);await click(editor+' button[value=publish]');await until(()=>evaluate("document.querySelector('[data-save-status]').textContent==='Saytga chiqarildi.'"));
  state=snapshot('restored',edit);assert.equal(state.active,1);assert.equal(state.order.total,4200000);assert.equal(state.variants[0].reserved,0);check('archive restore preserves history and photos');
  await login('superadmin');await widths('superadmin-audit','/admin/audit',true);await widths('superadmin-rights','/admin/users',true);await widths('reports','/admin/reports',true);
- return {actions,checkpoints,denials,real_product_photo:'awaiting verified owner-supplied photo; synthetic fixtures only',product_id:edit,variant_id:vid,flow:'category -> autosave -> media -> variant -> publish -> stock -> checkout -> assigned warehouse -> delivered'};
+ const additional=extras.finish?await extras.finish({edit,vid,order,number,statusForm,shipping,product,snapshot}):{};
+ return {actions,checkpoints,denials,...additional,real_product_photo:'awaiting verified owner-supplied photo; synthetic fixtures only',product_id:edit,variant_id:vid,flow:'category -> autosave -> media -> variant -> publish -> stock -> checkout -> assigned warehouse -> delivered'};
 }

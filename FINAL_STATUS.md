@@ -1,5 +1,15 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: mahsulotdan yetkazishgacha yangi nusxada qayta qabul
+
+**Joriy funksional dalil:** [FULFILLMENT_RECHECK.md](FULFILLMENT_RECHECK.md), [ekranlar](FULFILLMENT_SCREENSHOTS.html). Sinov **http://127.0.0.1:64211/**; 61460 namoyish bazasining alohida nusxasi. Asl baza, manba nusxa va mavjud hisoblar saqlandi; yangi admin/rol yo‘q, Click 0.
+
+**Bajarildi va brauzerda tekshirildi:** kategoriya/quyi kategoriya/xususiyatlar/meros; mahsulot/surat/variant/tahrir/arxiv; ombor kirimi; mavjud xaridor bilan variant/savat/manzil/buyurtma; operatorning aniq omborchiga yuborishi; profilning barcha statuslari; yetkazish, takroriy so‘rov, qaytarish va bekor; superadmin audit/huquq va eski sessiya 403. Mahsulot **235**, buyurtma **27 / HAO-2691974737** yetkazildi, **28 / HAO-2692726B83** bekor qilindi. Yetkazilgan buyurtma to‘lanmagan holda qoldi. Yakuniy qoldiq 4, rezerv 0, haqiqiy tushum 0.
+
+**Tuzatildi:** savat miqdorini klaviaturada yozish serverga yuborilmas edi (`3` yozilib, reload `1`); endi saqlanadi. Checkout manzil ajratgichidagi `?` tuzatildi. Dizayn saqlandi. To‘liq Edge oqimi **120 viewport / 46 surat / 20 DB checkpoint**, so‘ng faqat savat/checkout qayta qabul qilindi. **14 avtomatik test PASS**; Click testlari ishga tushirilmadi.
+
+**Ma’lumot kutilmoqda:** SMTP/email tasdiqlash (registratsiya nusxada customer yaratdi, xat jo‘natilmadi), haqiqiy mahsulot/rasm huquqi, MXIK/shtrix-kod, tasdiqlangan hudud/tarif va savdo/qaytarish shartlari. **Tekshirilmadi:** jismoniy telefon/PWA install, production server/sessiya/monitoring va Click/provider/fiskal qabul. Oldingi ochiq bandlar yopilmadi. Quyidagi sanali qaydlar tarixiy bosqichlarni ko‘rsatadi.
+
 ## 2026-10-06: karusel foydalanuvchi boshqaruvidan keyin qotib qolishi tuzatildi
 
 [Yangi sabab/dalil hisoboti](CAROUSEL_FIX_REPORT.md), [qisqa va real vaqt ekran yozuvi](CAROUSEL_RECORDING.html). Tugmada qolgan pointer fokusi doimiy pauza qilardi; eski JS 24 soatlik disk keshida qolardi. Pauza/taymer qayta ishlanib, JS mazmuniy versiyasi va no-cache qo‘shildi. Eski keshli/workerli Edge profilida oddiy yangilash, desktop va 390px ekranda ikki to‘liq aylanish, ikkala tugma/hover/touchdan keyin qaytish va reduced-motion PASS. Oldingi umumiy «karusel tekshirildi» xulosasi bu holatni qamramagan. Dizayn, barcha baza qatorlari, adminlar va Click saqlandi; jismoniy telefon tekshirilmadi.
