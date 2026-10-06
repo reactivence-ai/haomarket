@@ -23,6 +23,11 @@ def main():
     if not source.is_relative_to(ROOT/'.audit'):raise ValueError('Only an existing isolated fixture is allowed')
     fixture=ROOT/'.audit'/('action-browser-'+time.strftime('%Y%m%d-%H%M%S'));fixture.mkdir()
     with contextlib.closing(sqlite3.connect((source/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as src,contextlib.closing(sqlite3.connect(fixture/'haomarket.db')) as dst:src.backup(dst)
+    if (source/'presentation.json').is_file():
+        manifest=json.loads((source/'presentation.json').read_text(encoding='utf-8'))
+        if manifest.get('database')==str((source/'haomarket.db').resolve()):
+            manifest['database']=str((fixture/'haomarket.db').resolve())
+            (fixture/'presentation.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     base='http://127.0.0.1:'+str(port)
     old=json.loads((source/'run.json').read_text())

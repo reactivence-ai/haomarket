@@ -57,7 +57,22 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--carousel-diagnose')||process.argv.includes('--carousel-accept')){
+  if(process.argv.includes('--hero-missing')){
+    await widths('catalog-pending','/katalog?q=butsa',true);
+    assert(await evaluate("document.querySelector('.catalog-photo-pending').getBoundingClientRect().height===126 && !document.querySelector('.catalog-photo img')"));
+    const route=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");
+    await widths('product-pending',route,true);assert(await evaluate("!!document.querySelector('.image-pending')&&!document.querySelector('[data-gallery]')"));
+    await nav('/');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:950,deviceScaleFactor:1,mobile:false});
+    await click('[data-hero-pause]');await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});const quiet=await evaluate("document.querySelector('[data-product-hero]').dataset.index");await sleep(5300);assert.equal(await evaluate("document.querySelector('[data-product-hero]').dataset.index"),quiet);
+    await click('[data-hero-pause]');await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});await sleep(5500);assert.notEqual(await evaluate("document.querySelector('[data-product-hero]').dataset.index"),quiet);
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,placeholder:true,explicit_pause_resume:true,product_url:route,layout:results},null,2));
+  }else if(process.argv.includes('--hero-product')){
+    const result=await (await import('./browser_hero_product.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({...result,layout:results},null,2));
+  }else if(process.argv.includes('--hero-layout')||process.argv.includes('--hero-live')||process.argv.includes('--hero-interactions')){
+    const result=await (await import('./browser_hero.mjs')).run({nav,click,evaluate,cdp,sleep,until,output,listeners,live:!process.argv.includes('--hero-layout'),quick:process.argv.includes('--hero-interactions'),mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--carousel-diagnose')||process.argv.includes('--carousel-accept')){
     const result=await (await import('./browser_carousel.mjs')).run({nav,click,evaluate,cdp,sleep,until,output,listeners,diagnose:process.argv.includes('--carousel-diagnose'),mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--cart-diagnose')||process.argv.includes('--cart-accept')){

@@ -1,15 +1,27 @@
 """Build review-only evidence sidecar; no SQLite writes and no name-only deletion."""
 import contextlib,hashlib,html,json,re,sqlite3
+import argparse
 from pathlib import Path
 from urllib.parse import urlsplit
 
 root=Path(__file__).resolve().parent.parent
-fixture=root/'.audit/action-browser-20261006-012021'
+parser=argparse.ArgumentParser();parser.add_argument('--fixture',default=str(root/'.audit/action-browser-20261006-012021'));parser.add_argument('--inherit')
+args=parser.parse_args();fixture=Path(args.fixture).resolve()
+assert fixture.is_relative_to(root/'.audit')
 database=(fixture/'haomarket.db').resolve()
 data={'database':str(database),'media':{},'test_products':{},'test_categories':{}}
 with contextlib.closing(sqlite3.connect(database.as_uri()+'?mode=ro',uri=True)) as db:
     db.row_factory=sqlite3.Row
     products=[dict(p) for p in db.execute('SELECT * FROM catalog_products')]
+    if args.inherit:
+        source=Path(args.inherit).resolve();assert source.is_relative_to(root/'.audit')
+        previous=json.loads((source/'presentation.json').read_text(encoding='utf-8'))
+        assert previous['database']==str(source/'haomarket.db')
+        with contextlib.closing(sqlite3.connect((source/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as original:
+            for cid,proof in previous.get('test_categories',{}).items():
+                before=original.execute('SELECT * FROM categories WHERE id=?',(cid,)).fetchone()
+                after=db.execute('SELECT * FROM categories WHERE id=?',(cid,)).fetchone()
+                if before and after and before==tuple(after):data['test_categories'][cid]=proof
     for p in products:
         audit=[tuple(a) for a in db.execute('SELECT action,reason FROM admin_audit WHERE entity=? AND entity_id=?',('product',str(p['id'])))]
         evidence=[r[0] for r in db.execute('SELECT evidence FROM product_images WHERE product_id=?',(p['id'],))]
@@ -28,7 +40,9 @@ with contextlib.closing(sqlite3.connect(database.as_uri()+'?mode=ro',uri=True)) 
             data['test_categories'][str(c['id'])]='Explicit acceptance reason in creation audit'
         elif not linked and any('FINAL synthetic' in a[2] for a in evidence):
             # Cross-check the precise name against saved browser fixture source/output.
-            stamp=int(c['name'].rsplit(' ',1)[1])
+            match=re.search(r'\b(\d{13})\b',c['name'])
+            if not match:continue
+            stamp=int(match[1])
             if any(c['name'] in p.read_text(encoding='utf-8',errors='replace') or (0<=stamp-int(p.parent.name.split('-')[-1])<30000 and re.search(r'categor(y|ies)',p.read_text(encoding='utf-8',errors='replace').lower())) for p in fixture.glob('browser-*/result.json')):
                 data['test_categories'][str(c['id'])]='Creation audit + exact browser fixture evidence'
     sources=[root/'index.html',*sorted((root/'restored').glob('*.html'))]

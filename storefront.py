@@ -35,7 +35,8 @@ def card(p,variants,favorite_action,csrf,rating,count):
     review=f'<p>★ {rating} ({count} sharh)</p>' if count else '<p class="admin-muted">Hali sharh yo‘q</p>'
     if p.get('presentation_image'):review+='<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p>'
     availability=f'{p["available"]} {e(p.get("unit","dona"))} mavjud' if p['available']>0 else 'Hozir mavjud emas'
-    return f'''<article class="catalog-card">{favorite_action}<a href="/mahsulot/{e(p['slug'])}-{p['id']}" class="catalog-card-link"><div class="catalog-photo"><img src="{e(p['image'])}" alt="{e(p['name'])}" loading="lazy"></div><div class="catalog-card-info"><p>{e(p['category'])}</p><h3>{e(p['name'])}</h3><b>{p['price']//100:,} so‘mdan</b><p>{availability}</p>{review}</div></a><form action="/savat/{p['id']}" method="post" data-cart-add-form class="catalog-card-form"><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><label>Variant<select class="form-input" name="variant_id" required>{options}</select></label><button class="btn-primary" data-cart-add-submit {"disabled" if p['available']<=0 else ""}><span data-button-label>Savatga qo‘shish</span></button></form></article>'''
+    photo=f'<div class="catalog-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="catalog-photo-pending" role="img" aria-label="Surat tayyorlanmoqda">Surat tayyorlanmoqda</div>'
+    return f'''<article class="catalog-card">{favorite_action}<a href="/mahsulot/{e(p['slug'])}-{p['id']}" class="catalog-card-link">{photo}<div class="catalog-card-info"><p>{e(p['category'])}</p><h3>{e(p['name'])}</h3><b>{p['price']//100:,} so‘mdan</b><p>{availability}</p>{review}</div></a><form action="/savat/{p['id']}" method="post" data-cart-add-form class="catalog-card-form"><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><label>Variant<select class="form-input" name="variant_id" required>{options}</select></label><button class="btn-primary" data-cart-add-submit {"disabled" if p['available']<=0 else ""}><span data-button-label>Savatga qo‘shish</span></button></form></article>'''
 def catalog_selection(db, products, params):
     """Database categories (including descendants), optional public attributes."""
     import html
@@ -48,7 +49,7 @@ def catalog_selection(db, products, params):
     settings=presentation.settings(db)
     tests=params.get('collection',[''])[-1]=='tests'
     products=presentation.visible(db,products,tests)
-    hidden=settings.get('test_categories',{})
+    hidden=presentation.test_categories(db)
     categories=[dict(r) for r in db.execute('SELECT * FROM categories WHERE active=1 ORDER BY name') if (str(r['id']) in hidden)==tests]
     if selected.isdigit():
         selected=int(selected);ids={selected}

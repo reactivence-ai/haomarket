@@ -1,5 +1,6 @@
 """Opt-in local presentation evidence; never approves media or changes database rows."""
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -24,5 +25,45 @@ def media(db, product):
 
 
 def visible(db, products, tests=False):
-    hidden=set(settings(db).get('test_products',{}))
+    hidden=test_ids(db)
     return [p for p in products if (str(p['id']) in hidden)==tests]
+
+
+def test_ids(db):
+    """Existing fixture provenance survives DB copies; never classify by name alone."""
+    hidden=set(settings(db).get('test_products',{}))
+    if db is None:return hidden
+    for row in db.execute('''SELECT p.id,p.slug,p.source,
+        EXISTS(SELECT 1 FROM admin_audit a WHERE a.entity='product' AND a.entity_id=CAST(p.id AS TEXT) AND a.reason LIKE '%Browser%'),
+        EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND lower(i.evidence) LIKE '%synthetic%'),
+        EXISTS(SELECT 1 FROM admin_audit a WHERE a.entity='product' AND a.entity_id=CAST(p.id AS TEXT) AND a.action='product.autosave')
+        FROM catalog_products p'''):
+        pid,slug,source,created,synthetic,autosave=row
+        if (source=='Synthetic supplier' and created) or (synthetic and autosave) or (pid in (217,218) and re.fullmatch(r'uitest-(basic|plus)-[0-9a-f]{6}',slug)):
+            hidden.add(str(pid))
+    return hidden
+
+
+def test_categories(db):
+    hidden=set(settings(db).get('test_categories',{}));tests=test_ids(db)
+    cats=[(r[0],r[1]) for r in db.execute('SELECT id,parent_id FROM categories')]
+    products=[(str(r[0]),r[1]) for r in db.execute('SELECT id,category_id FROM catalog_products')]
+    for cid,_ in cats:
+        descendants={cid}
+        while True:
+            more={c for c,p in cats if p in descendants}
+            if more<=descendants:break
+            descendants|=more
+        linked={pid for pid,cat in products if cat in descendants}
+        if linked and linked<=tests:hidden.add(str(cid))
+    return hidden
+
+
+def image_exists(path):
+    """Only local, already stored assets; never substitute another product's photo."""
+    parsed=urlsplit(path)
+    if parsed.scheme or parsed.netloc:return False
+    relative=parsed.path
+    if not relative.startswith('/assets/'):return False
+    target=(ROOT/relative.lstrip('/')).resolve()
+    return target.is_relative_to(ROOT/'assets') and target.is_file()

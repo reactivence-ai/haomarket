@@ -14,3 +14,4 @@ body.customer-original{background:#fafbf8;font-family:Inter,Manrope,ui-sans-seri
 .customer-original .image-notice{font-size:11px}
 .customer-original [data-cart-count].hidden{display:none}
 @media(max-width:600px){.customer-original .catalog-card-info{padding:14px}.customer-original .catalog-card-form{padding:0 14px 14px}.customer-original header .container-page{width:calc(100% - 32px)}}
+.customer-original .catalog-photo-pending{height:126px;display:flex;align-items:center;justify-content:center;padding:12px;background:#eef3e8;color:#65735d;font-size:13px;text-align:center}

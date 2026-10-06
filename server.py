@@ -632,7 +632,7 @@ class Handler(SimpleHTTPRequestHandler):
             rows = [commerce.public_product(db,row) for row in db.execute("SELECT * FROM catalog_products WHERE active=1").fetchall()]
             rows, dynamic_categories, attribute_filters, category_title = storefront.catalog_selection(db,rows,params)
             import presentation
-            demo_mode=bool(presentation.settings(db))
+            demo_mode=bool(presentation.test_ids(db))
             favorite_ids = {row[0] for row in db.execute("SELECT product_id FROM favorites WHERE user_id=?", (user["id"],))} if user else set()
             ratings = {row[0]:(row[1],row[2]) for row in db.execute("SELECT product_id,ROUND(AVG(rating),1),COUNT(*) FROM product_reviews GROUP BY product_id")}
         products = [dict(row) for row in rows]
@@ -776,7 +776,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"home-restored.css", "home-restored.js", "customer-restored.css", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"home-restored.css", "home-restored.js", "product-hero.js", "customer-restored.css", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -973,6 +973,7 @@ class Handler(SimpleHTTPRequestHandler):
         return self.send_html(self.page_shell("Sevimlilar", f'''<main class="container-page py-12"><p class="eyebrow">Shaxsiy tanlov</p><h1 class="text-4xl font-black sm:text-6xl">Sevimlilar</h1><div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{cards}</div></main>'''), session)
 
     def serve_generated_product(self, session, product):
+        import presentation
         image = route_links(product["image"])
         user = self.current_user(session)
         with sqlite3.connect(DB) as db:
@@ -990,7 +991,7 @@ class Handler(SimpleHTTPRequestHandler):
         review_list = "".join(f'<article class="rounded-2xl bg-stone-50 p-5"><div class="flex justify-between"><b>{html.escape(r["name"])}</b><span class="text-amber-500">{"★"*r["rating"]}</span></div><p class="mt-2 text-stone-600">{html.escape(r["body"])}</p></article>' for r in reviews) or '<p class="text-stone-500">Hozircha sharh yo‘q.</p>'
         review_form = f'<form action="/mahsulot/{product["id"]}/sharh" method="post" class="mt-6 grid gap-3 rounded-2xl bg-stone-50 p-5"><input type="hidden" name="_token" value="{session["csrf"]}"><select name="rating" class="form-input"><option value="5">5 — A’lo</option><option value="4">4 — Yaxshi</option><option value="3">3 — Qoniqarli</option><option value="2">2 — Yomon</option><option value="1">1 — Juda yomon</option></select><textarea name="body" minlength="10" maxlength="1000" required class="form-input" placeholder="Fikringiz"></textarea><button class="btn-primary">Sharhni saqlash</button></form>' if purchased else '<p class="mt-5 rounded-2xl bg-lime-50 p-4 text-sm">Sharh qoldirish uchun mahsulot yetkazilgan bo‘lishi kerak.</p>'
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
-        gallery_html=storefront.gallery([row[0] for row in gallery] or ([product['image']] if product.get('presentation_image') else []),product['name'])
+        gallery_html=storefront.gallery([row[0] for row in gallery if presentation.image_exists(row[0])] or ([product['image']] if product.get('presentation_image') else []),product['name'])
         if product.get('presentation_image'):gallery_html='<div>'+gallery_html+'<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p></div>'
         with sqlite3.connect(DB) as db:
             labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}

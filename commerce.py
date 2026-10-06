@@ -108,6 +108,8 @@ def public_product(db, row):
     preview=presentation.media(db,p) if not photo else None
     p['presentation_image']=bool(preview)
     p['image']=photo[0] if photo else preview or '/assets/photo-pending.svg'
+    if not presentation.image_exists(p['image']):
+        p['image']='/assets/photo-pending.svg';p['presentation_image']=False
     return p
 
 

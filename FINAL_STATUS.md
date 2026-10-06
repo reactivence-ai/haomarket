@@ -1,5 +1,17 @@
 # HAO Market — yagona joriy holat
 
+## 2026-10-06: 64211 — mahsulot banneri va asosiy assortiment
+
+Joriy ko‘rinish: **http://127.0.0.1:64211/**. [Batafsil hisobot](HOME_PRODUCTS_REPORT.md), [desktop/mobil suratlar va yozuv](HOME_PRODUCTS_SCREENSHOTS.html), [ID/nomli surat inventari](HOME_PRODUCT_PHOTOS.md). Quyidagi eski statik banner haqidagi qaydlar tarixiy; menyu, ranglar va kategoriya karuseli saqlangan.
+
+**Bajarildi:** faol asosiy assortimentdan suratli banner; 5 soniya, indikator/tugma/touch/klaviatura/reduced-motion; umumiy test filtri; sevimlilar va bevosita yoki variantli xarid; ixcham suratsiz karta. Nusxaga ko‘chmagan namoyish manifesti, `Standart/Asosiy` uchun ortiqcha variant tanlash va touch/mouse pauzasi tuzatildi. Admin/Click funksiyalari o‘zgartirilmadi.
+
+**Brauzerda tekshirildi:** 320/360/390/430/768/1280 px, barcha 19 slaydda ustma-ust tushish va gorizontal chiqish yo‘q; 44 px boshqaruvlar; tugma/touch/hoverdan so‘ng aylanish qaytishi, reduced-motion va klaviatura. Alohida 53679 nusxasida mavjud hisoblar bilan mahsulot **238 / variant 104** yaratilib surat yuklandi, banner/kartada ko‘rindi, nom/narx/asosiy surat tahrirlandi, sevimlilar va ikki turdagi savat amali bajarildi, arxivlangach banner/katalogdan yo‘qoldi. Sinov grafikasi haqiqiy tovar surati deb tasdiqlanmagan. Yakuniy kod bilan desktop va mobilning har birida ikki to‘liq aylanish ekran yozuvida PASS; alohida pauza/boshlash va ixcham placeholder ham PASS.
+
+**Avtomatik tekshirildi:** 13 tegishli test PASS. 64211 dagi 26 jadval va asl bazadagi 14 jadval zaxira bilan aynan teng. Mavjud hisoblar saqlandi, yangi admin/rol yo‘q. Ikkala serverda Click bayroqlari 0.
+
+**Ma’lumot kutilmoqda:** 39 faol asosiy mahsulotning haqiqiy surati/huquqi; 19 arxiv demo alohida belgilandi, 20 tasi “Surat tayyorlanmoqda”. **Tekshirilmadi:** jismoniy telefon; oldingi production/sessiya, biznes tarif/shartlar, PWA install va Click provider bandlari ochiq qoladi.
+
 ## 2026-10-06: mahsulotdan yetkazishgacha yangi nusxada qayta qabul
 
 **Joriy funksional dalil:** [FULFILLMENT_RECHECK.md](FULFILLMENT_RECHECK.md), [ekranlar](FULFILLMENT_SCREENSHOTS.html). Sinov **http://127.0.0.1:64211/**; 61460 namoyish bazasining alohida nusxasi. Asl baza, manba nusxa va mavjud hisoblar saqlandi; yangi admin/rol yo‘q, Click 0.
