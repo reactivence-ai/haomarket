@@ -7,6 +7,16 @@ pot=next(p for p in json.loads((directory/'pots.json').read_text()) if '0264' in
 clean=lambda k:re.sub('<[^>]+>','',m.get(k,{}).get('value',''))
 p=dict(title=pot['title'],url=i['url'],page=i['descriptionurl'],author=clean('Artist'),license=clean('LicenseShortName'),license_url=clean('LicenseUrl'),width=i['width'],height=i['height'])
 selection=[{'pid':236,'photos':[c[0],c[1]]},{'pid':237,'photos':[c[2],c[3]]},{'pid':239,'photos':[p]},{'pid':241,'photos':[c[8],c[9]]},{'pid':242,'photos':[pairs[2],pairs[3]]}]
+# Explicitly reviewed additional series; titles prevent accidental index substitution.
+for pid,file,titles in [(238,'followup-candidates.json',['File:Logitech Z130-8049.jpg','File:Logitech Z130-8051.jpg']),(240,'block-candidates.json',['File:Toy blocks - Snap 2532.JPG','File:Toy blocks - Snap 2534.JPG'])]:
+    if not (directory/file).exists():continue
+    source={row['title']:row for row in json.loads((directory/file).read_text(encoding='utf-8'))}
+    photos=[]
+    for title in titles:
+        info=source[title]['imageinfo'][0];meta=info['extmetadata']
+        value=lambda key:re.sub('<[^>]+>','',meta.get(key,{}).get('value',''))
+        photos.append(dict(title=title,url=info['url'],page=info['descriptionurl'],author=value('Artist'),license=value('LicenseShortName'),license_url=value('LicenseUrl'),width=info['width'],height=info['height']))
+    selection.append(dict(pid=pid,photos=photos))
 headers={'User-Agent':'HAO-Market-local-photo-audit/1.0'}
 for item in selection:
     for index,photo in enumerate(item['photos']):
@@ -43,6 +53,6 @@ for item in selection:
         dest=directory/f"reference-{item['pid']}-{index}.jpg";dest.write_bytes(data)
         photo.update(local=str(dest.resolve()),download_url=url,sha256=hashlib.sha256(data).hexdigest())
 (directory/'selection.json').write_text(json.dumps(selection,ensure_ascii=False,indent=2),encoding='utf-8')
-print(json.dumps({'products':len(selection),'photographs':sum(len(i['photos']) for i in selection),'missing_pair_ids':[238,239,240]}))
+print(json.dumps({'products':len(selection),'photographs':sum(len(i['photos']) for i in selection),'missing_pair_ids':[pid for pid in range(236,243) if len(next((p['photos'] for p in selection if p['pid']==pid),[]))<2]}))
 
 

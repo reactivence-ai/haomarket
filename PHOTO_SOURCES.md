@@ -14,8 +14,13 @@
 | 242 | [File:Spruehflasche 01 (fcm).jpg](https://commons.wikimedia.org/wiki/File:Spruehflasche_01_(fcm).jpg) | Photograph:  Frank C. Müller, Frankfurt am Main | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 960 x 1534 |
 | 242 | [File:Spruehflasche 02 (fcm).jpg](https://commons.wikimedia.org/wiki/File:Spruehflasche_02_(fcm).jpg) | Photograph:  Frank C. Müller, Frankfurt am Main | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 960 x 1324 |
 
+| 238 | [File:Logitech Z130-8049.jpg](https://commons.wikimedia.org/wiki/File:Logitech_Z130-8049.jpg) | Raimond Spekking | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 4796 x 3597 |
+| 238 | [File:Logitech Z130-8051.jpg](https://commons.wikimedia.org/wiki/File:Logitech_Z130-8051.jpg) | Raimond Spekking | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 3546 x 3546 |
+| 240 | [File:Toy blocks - Snap 2532.JPG](https://commons.wikimedia.org/wiki/File:Toy_blocks_-_Snap_2532.JPG) | Rameshng | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | 3648 x 2736 |
+| 240 | [File:Toy blocks - Snap 2534.JPG](https://commons.wikimedia.org/wiki/File:Toy_blocks_-_Snap_2534.JPG) | Rameshng | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | 3648 x 2736 |
+
 The file pages and Wikimedia Commons API metadata were inspected on 2026-10-06. Authors and license links are also shown below the product details on the isolated test site. A source license does not establish a match to actual sale inventory.
 
-Missing: 238 (wired speaker pair), 239 (second angle of exactly the same saucepan), 240 (two views of the same blocks set). The old drawings remain stored but are hidden in this photo-only review.
+Follow-up: 238 now has two views of the same Logitech Z130 speaker set (front and underside); 240 has two views of the same plastic block arrangement, photographed by the same author ten seconds apart. Still missing: 239, a second angle of exactly the same saucepan. Old drawings remain stored but hidden in this photo-only review.
 
 Spray bottle sources used previously fetched reference renditions (960px wide); a later original download returned HTTP 429. No synthetic detail or copied duplicate was introduced.

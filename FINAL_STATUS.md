@@ -1,3 +1,13 @@
+## 2026-10-06: yetishmayotgan suratlar — so‘nggi natija
+
+Sinov: **http://127.0.0.1:51747/**. [Joriy hisobot](PHOTO_FOLLOWUP_REPORT.md), [desktop/mobil skrinshotlar va yangi banner videosi](PHOTO_FOLLOWUP_GALLERY.html), [manbalar/litsenziyalar](PHOTO_SOURCES.md).
+
+**Bajarildi:** 238 karnay va 240 kubiklar jamlanmasi uchun aynan bir mahsulotning ikki rakursi topildi va operatorning haqiqiy formalaridan yuklandi. Jami 13 ta litsenziyali namuna foto, confirmed=0; haqiqiy SKU fotosi sifatida tasdiqlanmadi. Demo chizmalar bannerga qat’iy kirmaydi; yangi beshlik **242, 241, 240, 239, 238**. Dizayn/CSS/menyu saqlandi.
+
+**Brauzerda tekshirildi:** 1280/360/390 px; kichik surat, modal ochish/yopish/Escape, mobil surish; eski ko‘rsatish/yopish va matnli o‘tkazish/kattalashtirish boshqaruvlari yo‘q. Har kenglikda bannerning ikki to‘liq aylanishi; 15 CTA, 13 rasm HTTP 200, JavaScript xatosi yo‘q. Ikki mahsulot qolgan holatda 2 slayd va autoplay ham sinaldi, sozlama qaytarildi. **Avtomatik:** ushbu bosqichda 17 tegishli test PASS. Asl baza, hisoblar, variant/narx/qoldiq/buyurtmalar saqlandi; Click 0/0.
+
+**Tugallanmagan / ma’lumot kutilmoqda:** 239 dagi aynan shu kastryulkaning ikkinchi rakursi topilmadi. Bitta mavjud foto saqlangan. Boshqa idish bilan almashtirilmagan. **Tekshirilmadi:** jismoniy telefon; Uzum jonli karta/galereya/modal/swipe bilan bevosita vizual taqqoslash (oldingi CAPTCHA cheklovi). Oldingi production/sessiya/PWA/SMTP, haqiqiy assortiment, biznes va provider qabul bandlari saqlanadi. Quyidagi 238/240 surat yetishmasligi haqidagi qaydlar tarixiy.
+
 ## 2026-10-06: fotosuratlar, karta va galereya — joriy qabul
 
 Sinov: **http://127.0.0.1:51747/**. [Yagona joriy hisobot](PHOTO_REFRESH_REPORT.md), [desktop/mobil ekranlar va video](PHOTO_REFRESH_GALLERY.html), [surat manbalari/litsenziyalari](PHOTO_SOURCES.md). Quyidagi 51197 va chizma haqidagi qaydlar avvalgi funksional sinov dalili; hozirgi vizual natija emas.
