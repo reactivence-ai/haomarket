@@ -12,6 +12,29 @@ import presentation
 
 
 class PresentationTests(unittest.TestCase):
+    def test_replaced_demo_photos_stay_excluded_without_sidecar(self):
+        db=sqlite3.connect(':memory:')
+        db.executescript('CREATE TABLE catalog_products(id INTEGER,slug TEXT,source TEXT);CREATE TABLE admin_audit(entity TEXT,entity_id TEXT,reason TEXT,action TEXT);CREATE TABLE product_images(product_id INTEGER,evidence TEXT);')
+        db.execute("INSERT INTO catalog_products VALUES(9,'one','')")
+        db.execute("INSERT INTO admin_audit VALUES('product','9','','product.autosave')")
+        db.execute("INSERT INTO product_images VALUES(9,'DEMO licensed photograph; reference only')")
+        with patch.object(presentation,'settings',return_value={}):
+            self.assertEqual(presentation.test_ids(db),{'9'})
+        db.close()
+
+    def test_licensed_preview_hides_drawings_without_changing_rows(self):
+        db=sqlite3.connect(':memory:');db.row_factory=sqlite3.Row
+        db.execute('CREATE TABLE product_images(id INTEGER,product_id INTEGER,path TEXT,position INTEGER,confirmed INTEGER,evidence TEXT)')
+        db.executemany('INSERT INTO product_images VALUES(?,?,?,?,?,?)',[(1,9,'/assets/a.webp',0,0,'DEMO synthetic illustration; front'),(2,9,'/assets/b.webp',1,0,'DEMO licensed photograph; reference'),(3,9,'/assets/c.webp',2,1,'DEMO licensed photograph; confirmed elsewhere')])
+        before=db.execute('SELECT * FROM product_images').fetchall()
+        config={'licensed_photos_only':True,'photo_sources':{'/assets/b.webp':{'author':'Author'}}}
+        with patch.object(presentation,'preview_ids',return_value={'9'}),patch.object(presentation,'settings',return_value=config),patch.object(presentation,'image_exists',return_value=True):
+            self.assertEqual([r['id'] for r in presentation.preview_images(db,9)],[2])
+            self.assertEqual(presentation.photo_credits(db,9),[{'author':'Author'}])
+            self.assertEqual(presentation.photo_credits(db,8),[])
+        self.assertEqual(db.execute('SELECT * FROM product_images').fetchall(),before)
+        db.close()
+
     def test_demo_requires_explicit_local_disabled_payment_environment(self):
         good={'HAO_DEMO_PREVIEW':'1','HAO_BASE_URL':'http://127.0.0.1:51197','HAO_CLICK_ENABLED':'0','HAO_CLICK_HOSTED_ENABLED':'0'}
         config={'demo_preview_ids':[9],'test_products':{'9':'explicit demo ID'}}

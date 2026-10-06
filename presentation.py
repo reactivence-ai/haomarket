@@ -39,7 +39,14 @@ def preview_ids(db):
 
 def preview_images(db,pid):
     if str(pid) not in preview_ids(db):return []
-    return [dict(r) for r in db.execute("SELECT * FROM product_images WHERE product_id=? AND confirmed=0 AND evidence LIKE 'DEMO synthetic illustration;%' ORDER BY position,id",(pid,)) if image_exists(r['path'])]
+    config=settings(db)
+    prefixes=('DEMO licensed photograph;',) if config.get('licensed_photos_only') else ('DEMO licensed photograph;','DEMO synthetic illustration;')
+    return [dict(r) for r in db.execute("SELECT * FROM product_images WHERE product_id=? AND confirmed=0 ORDER BY position,id",(pid,)) if r['evidence'].startswith(prefixes) and image_exists(r['path'])]
+
+def photo_credits(db,pid):
+    """Credits bind to the actual current image, never just a product name."""
+    sources=settings(db).get('photo_sources',{})
+    return [sources[r['path']] for r in preview_images(db,pid) if r['path'] in sources]
 
 
 def test_ids(db):
@@ -48,7 +55,7 @@ def test_ids(db):
     if db is None:return hidden
     for row in db.execute('''SELECT p.id,p.slug,p.source,
         EXISTS(SELECT 1 FROM admin_audit a WHERE a.entity='product' AND a.entity_id=CAST(p.id AS TEXT) AND a.reason LIKE '%Browser%'),
-        EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND lower(i.evidence) LIKE '%synthetic%'),
+        EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND (lower(i.evidence) LIKE '%synthetic%' OR lower(i.evidence) LIKE 'demo licensed photograph;%')),
         EXISTS(SELECT 1 FROM admin_audit a WHERE a.entity='product' AND a.entity_id=CAST(p.id AS TEXT) AND a.action='product.autosave')
         FROM catalog_products p'''):
         pid,slug,source,created,synthetic,autosave=row

@@ -1,3 +1,13 @@
+## 2026-10-06: fotosuratlar, karta va galereya — joriy qabul
+
+Sinov: **http://127.0.0.1:51747/**. [Yagona joriy hisobot](PHOTO_REFRESH_REPORT.md), [desktop/mobil ekranlar va video](PHOTO_REFRESH_GALLERY.html), [surat manbalari/litsenziyalari](PHOTO_SOURCES.md). Quyidagi 51197 va chizma haqidagi qaydlar avvalgi funksional sinov dalili; hozirgi vizual natija emas.
+
+**Bajarildi:** dizaynning umumiy uslubi saqlandi; katta suratli ixcham kartalar, kichik surat → asosiy surat → modal galereya, mobil surish, ikonka/Escape orqali yopish; reyting faqat haqiqiy sharh bo‘lsa. Operator formasidan 9 ta litsenziyali namuna foto, confirmed=0; asosiy surat va tartib qayta saqlandi. Eski fayllar saqlangan. Ommaviy demo cheklovi konfiguratsiyasiz nusxada ham test qaydlarini hisobga oladi.
+
+**Brauzerda tekshirildi:** 1280/360/390 px, 7 mahsulotning variant/sevimlilar/savati; mavjud fotolarning tanlanishi, kattalashtirilishi va mobil surish; 5 mahsulot havolasi barcha kengliklarda; har kenglikda bannerning ikki to‘liq aylanishi. 1280/390 video mavjud. JavaScript xatolari aniqlanmadi; 9 rasm HTTP 200/image-webp. **Avtomatik:** 25 tegishli test PASS. Asl baza 14 jadval, manba nusxa 27 jadval bir xil; mavjud hisob/narx/variant/qoldiq/buyurtma/to‘lovlar saqlandi. Click 0/0.
+
+**Qisman / ma’lumot kutilmoqda:** 236/237/241/242 — ikki rakurs; 239 — bitta, ikkinchisi kerak; 238 simli karnay va 240 kubiklar jamlanmasi — mos juftlik topilmadi, placeholder. Bular namuna fotosuratlar, haqiqiy sotilayotgan SKU fotosi deb tasdiqlanmagan. **Tekshirilmadi:** jismoniy telefon, jonli Uzum mahsulot galereyasi (CAPTCHA), haqiqiy Click/provider. Yangi buyurtma bu bosqichda bajarilmadi; eski #29–35 saqlandi. Oldingi production/sessiya/PWA/SMTP hamda haqiqiy assortiment/biznes ma’lumotlari bo‘yicha ochiq bandlar saqlanadi.
+
 ## 2026-10-06: yetti toifa haqiqiy brauzer formalarida
 
 [Yagona yangi hisobot](SEVEN_CATEGORY_REPORT.md), [ekranlar va banner videosi](SEVEN_CATEGORY_GALLERY.html). Sinov: **http://127.0.0.1:51197/**. Mahsulotlar **236–242**, buyurtmalar **29–35**. Mavjud hisoblar bilan kategoriya → operator mahsulot/surat/variant → ombor kirimi → xaridor savat/buyurtma → operator tayinlash → ombor yetkazish brauzerda PASS. Har mahsulotda 2 turli **tasdiqlanmagan DEMO** surat, 2 variant; qoldiq A/B 4/3, rezerv 0; yetkazilgan buyurtmalar naqd to‘lov kutilmoqda holatida.

@@ -13,7 +13,8 @@ def banner(rows):
     slides=[p for p in rows if p['image']!='/assets/photo-pending.svg' and not p.get('presentation_image')]
     content=''
     for i,p in enumerate(slides):
-        content+=f'<article class="hero-background-slide {"is-current" if i==0 else ""}" data-hero-slide data-product-id="{p["id"]}" aria-hidden="{str(i!=0).lower()}" {"inert" if i else ""}><img src="{e(p["image"])}" alt="" draggable="false"><div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a></div></article>'
+        badge='<small class="hero-sample">Sinov namunasi</small>' if p.get("demo_preview") else ""
+        content+=f'<article class="hero-background-slide {"is-current" if i==0 else ""}" data-hero-slide data-product-id="{p["id"]}" aria-hidden="{str(i!=0).lower()}" {"inert" if i else ""}><img src="{e(p["image"])}" alt="" draggable="false"><div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="{url(p)}">Mahsulotni ko‘rish <span aria-hidden="true">→</span></a>{badge}</div></article>'
     if not slides:content='<div class="hero-background-copy"><h1>Uslubingiz.<br><span>Yangi kayfiyat.</span></h1><a class="btn-primary" href="/katalog">Katalogni ko‘rish →</a></div>'
     return '<section class="product-hero hero-background" data-product-hero data-index="0" tabindex="0" role="region" aria-roledescription="karusel" aria-label="Tanlangan mahsulotlar">'+content+'</section>'
 

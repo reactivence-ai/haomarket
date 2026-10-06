@@ -1,15 +1,28 @@
-/* Confirmed media only; no third-party imagery or per-card autoplay. */
+/* Local gallery: actual thumbnail selection, native modal, keyboard and touch. */
 document.querySelectorAll('[data-gallery]').forEach(root=>{
- const slides=[...root.querySelectorAll('[data-slide]')], thumbs=[...root.querySelectorAll('[data-thumb]')];let index=0,start=0,timer,playing=false;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- function show(n){index=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.hidden=i!==index);thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));root.querySelector('[data-position]').textContent=(index+1)+' / '+slides.length;}
- root.querySelector('[data-prev]')?.addEventListener('click',()=>show(index-1));root.querySelector('[data-next]')?.addEventListener('click',()=>show(index+1));thumbs.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
- root.addEventListener('touchstart',e=>start=e.changedTouches[0].clientX,{passive:true});root.addEventListener('touchend',e=>{const delta=e.changedTouches[0].clientX-start;if(Math.abs(delta)>45)show(index+(delta<0?1:-1));},{passive:true});
- root.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1);});
- const play=root.querySelector('[data-play]');
- function pause(){clearInterval(timer);playing=false;if(play)play.textContent='Slaydni boshlash';}
- play?.addEventListener('click',()=>{if(playing){pause();return;}if(reduced.matches)return;playing=true;play.textContent='To‘xtatish';timer=setInterval(()=>{if(!document.hidden&&!root.matches(':hover')&&(!root.contains(document.activeElement)||document.activeElement===play))show(index+1);},6500);});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});reduced.addEventListener('change',pause);
- const dialog=root.querySelector('dialog');root.querySelector('[data-zoom]')?.addEventListener('click',()=>{dialog.querySelector('img').src=slides[index].querySelector('img').src;dialog.showModal();});root.querySelector('[data-close]')?.addEventListener('click',()=>dialog.close());
+ const slides=[...root.querySelectorAll('[data-slide]')],thumbs=[...root.querySelectorAll('[data-thumb]')];
+ if(!slides.length)return;
+ const dialog=root.querySelector('dialog');let index=0,start=null,suppressUntil=0;
+ function show(n){
+  index=(n+slides.length)%slides.length;root.dataset.galleryIndex=String(index);
+  slides.forEach((s,i)=>s.hidden=i!==index);thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  const position=(index+1)+' / '+slides.length;root.querySelector('[data-position]').textContent=position;
+  if(dialog.open){const source=slides[index].querySelector('img'),target=dialog.querySelector('img');target.src=source.src;target.alt=source.alt;dialog.querySelector('[data-dialog-position]').textContent=position;}
+ }
+ root.querySelectorAll('[data-gallery-open]').forEach(button=>button.addEventListener('click',()=>{
+  if(Date.now()<suppressUntil)return;
+  dialog.showModal();document.documentElement.classList.add('gallery-modal-open');show(index);
+ }));
+ dialog.addEventListener('close',()=>{document.documentElement.classList.remove('gallery-modal-open');slides[index].querySelector('button').focus({preventScroll:true});});
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ root.querySelector('[data-close]').addEventListener('click',()=>dialog.close());
+ root.querySelector('[data-dialog-prev]').addEventListener('click',()=>show(index-1));
+ root.querySelector('[data-dialog-next]').addEventListener('click',()=>show(index+1));
+ thumbs.forEach((b,i)=>b.addEventListener('click',()=>show(i)));
+ root.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();show(e.key==='Home'?0:e.key==='End'?slides.length-1:index+(e.key==='ArrowRight'?1:-1));}});
+ root.addEventListener('touchstart',e=>{const p=e.changedTouches[0];start={x:p.clientX,y:p.clientY};},{passive:true});
+ root.addEventListener('touchend',e=>{if(!start)return;const p=e.changedTouches[0],dx=p.clientX-start.x,dy=p.clientY-start.y;start=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();suppressUntil=Date.now()+500;show(index+(dx<0?1:-1));}},{passive:false});
+ root.addEventListener('touchcancel',()=>start=null,{passive:true});
+ if(slides.length<2){thumbs.forEach(b=>b.hidden=true);root.querySelector('[data-dialog-prev]').hidden=true;root.querySelector('[data-dialog-next]').hidden=true;}
  show(0);
 });

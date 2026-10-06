@@ -57,7 +57,17 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--seven-categories')){
+  if(process.argv.includes('--photo-extra')){
+    const result=await (await import('./browser_photo_extra.mjs')).run({nav,click,evaluate,cdp,sleep,until,output,listeners,fixture,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--photo-refresh')){
+    const result=await (await import('./browser_photo_refresh.mjs')).run({nav,login,submit,fill,click,evaluate,cdp,sleep,until,output,listeners,fixture,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--photo-contact')){
+    const {pathToFileURL}=await import('node:url');const dir=path.join(root,'.audit/photo-research');
+    fs.writeFileSync(path.join(dir,'contact.html'),'<style>body{display:grid;grid-template-columns:1fr 1fr;font:20px Arial}img{width:550px;height:500px;object-fit:contain}</style>'+[0,1,2,3].map(n=>`<figure><img src="pair-${n}.jpg"><figcaption>pair-${n}</figcaption></figure>`).join(''));
+    await cdp('Emulation.setDeviceMetricsOverride',{width:1280,height:1200,deviceScaleFactor:1,mobile:false});await cdp('Page.navigate',{url:pathToFileURL(path.join(dir,'contact.html')).href});await sleep(3000);fs.writeFileSync(path.join(dir,'contact.png'),Buffer.from((await cdp('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  }else if(process.argv.includes('--seven-categories')){
     const result=await (await import('./browser_seven.mjs')).run({nav,login,submit,fill,click,evaluate,cdp,sleep,until,output,listeners,fixture,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--banner-auto')){

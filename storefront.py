@@ -12,13 +12,10 @@ def icon(name):
 
 
 def gallery(paths,name,featured=False):
-    if not paths:return '<div class="image-pending"><img src="/assets/photo-pending.svg" alt=""><p>Rasm tayyorlanmoqda</p></div>'
-    slides=''.join(f'<figure data-slide {"hidden" if i else ""}><img src="{e(path)}" alt="{e(name)} — surat {i+1}" loading="{ "eager" if i==0 else "lazy"}"></figure>' for i,path in enumerate(paths))
+    if not paths:return '<div class="image-pending"><img src="/assets/photo-pending.svg" alt=""><p>Surat tayyorlanmoqda</p></div>'
+    slides=''.join(f'<figure data-slide {"hidden" if i else ""}><button type="button" data-gallery-open aria-label="{e(name)}: suratni katta ochish"><img src="{e(path)}" alt="{e(name)} — surat {i+1}" loading="{ "eager" if i==0 else "lazy"}"></button></figure>' for i,path in enumerate(paths))
     thumbs=''.join(f'<button type="button" data-thumb aria-label="{i+1}-surat" aria-pressed="{str(i==0).lower()}"><img src="{e(path)}" alt="" loading="lazy"></button>' for i,path in enumerate(paths))
-    controls='<button type="button" data-prev aria-label="Oldingi surat">←</button><span data-position aria-live="polite"></span><button type="button" data-next aria-label="Keyingi surat">→</button>'
-    if featured:controls+='<button type="button" data-play>Slaydni boshlash</button>'
-    else:controls+='<button type="button" data-zoom>Kattalashtirish</button>'
-    return f'<section class="media-gallery {"featured-gallery" if featured else ""}" data-gallery tabindex="0" aria-label="{e(name)} suratlari">{slides}<div class="gallery-controls">{controls}</div><div class="gallery-thumbs">{thumbs}</div><dialog><button type="button" data-close>Yopish</button><img alt="{e(name)} kattalashtirilgan"></dialog></section>'
+    return f'<section class="media-gallery" data-gallery tabindex="0" aria-label="{e(name)} suratlari">{slides}<span data-position class="sr-only" aria-live="polite"></span><div class="gallery-thumbs">{thumbs}</div><dialog aria-label="{e(name)}: katta galereya"><button type="button" class="gallery-close" data-close aria-label="Galereyani yopish">×</button><button type="button" class="gallery-dialog-prev" data-dialog-prev aria-label="Oldingi surat">‹</button><img alt="{e(name)}"><button type="button" class="gallery-dialog-next" data-dialog-next aria-label="Keyingi surat">›</button><span data-dialog-position></span></dialog></section>'
 
 
 def featured(db):
@@ -29,15 +26,17 @@ def featured(db):
 
 
 def card(p,variants,favorite_action,csrf,rating,count):
-    options='<option value="" selected disabled>Variantni tanlang</option>'
-    for v in variants:
-        options+=f'<option value="{v["id"]}" {"disabled" if v["stock"]<=v["reserved"] else ""}>{e(commerce.variant_label(v))} · {commerce.price_for(p,v)//100:,} so‘m</option>'
-    review=f'<p>★ {rating} ({count} sharh)</p>' if count else '<p class="admin-muted">Hali sharh yo‘q</p>'
-    if p.get('presentation_image'):review+='<p class="image-notice">Arxivdagi namuna surati; foydalanish huquqi tasdiqlanmagan.</p>'
-    if p.get('demo_preview'):review+='<p class="image-notice">DEMO — faqat lokal sinov</p>'
-    availability=f'{p["available"]} {e(p.get("unit","dona"))} mavjud' if p['available']>0 else 'Hozir mavjud emas'
+    import json
+    path=f"/mahsulot/{e(p['slug'])}-{p['id']}"
+    review=f'<p class="card-rating">★ {rating} ({count})</p>' if count else ''
+    badge='<small class="sample-label">Sinov namunasi</small>' if p.get('demo_preview') else ''
     photo=f'<div class="catalog-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="catalog-photo-pending" role="img" aria-label="Surat tayyorlanmoqda">Surat tayyorlanmoqda</div>'
-    return f'''<article class="catalog-card">{favorite_action}<a href="/mahsulot/{e(p['slug'])}-{p['id']}" class="catalog-card-link">{photo}<div class="catalog-card-info"><p>{e(p['category'])}</p><h3>{e(p['name'])}</h3><b>{p['price']//100:,} so‘mdan</b><p>{availability}</p>{review}</div></a><form action="/savat/{p['id']}" method="post" data-cart-add-form class="catalog-card-form"><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><label>Variant<select class="form-input" name="variant_id" required>{options}</select></label><button class="btn-primary" data-cart-add-submit {"disabled" if p['available']<=0 else ""}><span data-button-label>Savatga qo‘shish</span></button></form></article>'''
+    choice=len(variants)!=1 or any(v['size'] not in ('','Standart') or v['color'] not in ('','Asosiy') or v['label'] not in ('','Standart') or json.loads(v['attributes_json'] or '{}') for v in variants)
+    if p['available']<=0:action='<button class="btn-secondary" disabled>Hozir mavjud emas</button>'
+    elif choice:action=f'<a class="btn-primary card-cart" href="{path}">{icon("cart")}<span>Variant tanlash</span></a>'
+    else:action=f'<form action="/savat/{p["id"]}" method="post" data-cart-add-form><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><input type="hidden" name="variant_id" value="{variants[0]["id"]}"><button class="btn-primary card-cart" data-cart-add-submit>{icon("cart")}<span data-button-label>Savatga</span></button></form>'
+    return f'<article class="catalog-card">{favorite_action}<a href="{path}" class="catalog-card-link">{photo}<div class="catalog-card-info">{badge}<h3>{e(p["name"])}</h3>{review}<b>{p["price"]//100:,} so‘m</b></div></a><div class="catalog-card-form">{action}</div></article>'
+
 def catalog_selection(db, products, params):
     """Database categories (including descendants), optional public attributes."""
     import html
