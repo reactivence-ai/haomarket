@@ -1005,7 +1005,7 @@ class Handler(SimpleHTTPRequestHandler):
         favorite_control = f'<form action="/sevimlilar/{product["id"]}" method="post" class="mt-3"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="next" value="/mahsulot/{html.escape(product["slug"])}-{product["id"]}"><button class="btn-secondary w-full">{"♥ Sevimlilardan olib tashlash" if favorite else "♡ Sevimlilarga qo‘shish"}</button></form>' if user else '<a href="/kirish" class="btn-secondary mt-3 w-full">♡ Sevimlilarga qo‘shish</a>'
         gallery_html=storefront.gallery([row[0] for row in gallery if presentation.image_exists(row[0])] or ([product['image']] if product.get('presentation_image') else []),product['name'])
         with sqlite3.connect(DB) as db:
-            labels={f['key']:f['label'] for f in commerce.fields_for(db,product.get('category_id'),'product')}
+            labels={f['key']:f['label']+(' ('+f['unit']+')' if f.get('unit') else '') for f in commerce.fields_for(db,product.get('category_id'),'product')}
         props=json.loads(product.get('attributes_json','{}'))
         basics={'Birlik':product.get('unit','dona')}
         if not any(k in props for k in ('brand','brend')):basics['Brend']=product.get('brand','')
@@ -1095,6 +1095,9 @@ class Handler(SimpleHTTPRequestHandler):
         role_name={'product_admin':'Admin · Kategoriyalar','operator':'Operator · Mahsulotlar va buyurtmalar','warehouse':'Omborchi','superadmin':'Superadmin · Nazorat'}.get(user['role'],'Boshqaruv')
         header=f'<header class="admin-header"><div class="container-page"><a class="market-logo" href="/admin">HAO Market · Boshqaruv</a><p>{role_name}</p><nav aria-label="Admin bo‘limlari">{nav}</nav><div class="admin-session"><a href="/">Katalogni ochish</a><form method="post" action="/chiqish"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-secondary">Chiqish</button></form></div></div></header>'
         page=self.page_shell(title,content)
+        for asset in ('marketplace.css','admin-catalog.js'):
+            version=hashlib.sha256((ROOT/'assets'/asset).read_bytes()).hexdigest()[:12]
+            page=page.replace('/assets/'+asset+'"','/assets/'+asset+'?v='+version+'"')
         return re.sub(r'<header class="market-header">.*?</header>',lambda _:header,page,flags=re.S)
 
     def serve_staff_page(self, session, user, path):
@@ -1103,7 +1106,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path=="/admin/settings":
             return admin_settings.page(self,session,user,DB)
         if path=='/admin/reports':
-            return admin_reports.page(self,session,user,DB,has_permission(user,'orders.manage'))
+            return admin_reports.page(self,session,user,DB,has_permission(user,'orders.manage'),STATUS_LABELS)
         if path in ("/admin/products","/admin/categories","/admin/import"):
             return admin_catalog.page(self,session,user,path,DB)
         links = [("/admin/products", "Mahsulotlar", "products.manage"), ("/admin/users", "Hisoblar va vakolatlar", "users.manage"),
@@ -1214,6 +1217,7 @@ class Handler(SimpleHTTPRequestHandler):
             brand=form.get('brand',before['brand'] if before else '').strip()
             unit=form.get('unit',before['unit'] if before else 'dona').strip()
             if len(brand)>100 or not 1<=len(unit)<=40:raise ValueError('Brend yoki birlik noto‘g‘ri')
+            commerce.ensure_category_change(db,before,cid)
             submitted={k[5:]:v for k,v in form.items() if k.startswith('attr:')}
             props=commerce.attributes(db,cid,'product',submitted if submitted or 'category_id' in form else json.loads(before['attributes_json']) if before else {})
             properties=json.loads(props)
@@ -1282,7 +1286,7 @@ class Handler(SimpleHTTPRequestHandler):
         content_type = self.headers.get("Content-Type", "application/x-www-form-urlencoded")
         media_type = content_type.split(";", 1)[0].strip().lower()
         if media_type == "application/x-www-form-urlencoded":
-            return {k: v[-1] for k, v in parse_qs(body.decode("utf-8"), keep_blank_values=True, max_num_fields=100).items()}
+            return {k: ", ".join(v) if k.startswith("attr:") else v[-1] for k, v in parse_qs(body.decode("utf-8"), keep_blank_values=True, max_num_fields=100).items()}
         if media_type != "multipart/form-data":
             raise ValueError("So‘rov formati qo‘llab-quvvatlanmaydi.")
         message = BytesParser(policy=policy.default).parsebytes(

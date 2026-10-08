@@ -3,7 +3,7 @@ document.querySelectorAll('form').forEach(form => {
   const preset = form.querySelector('[data-attribute-preset]');
   const kind = form.elements.namedItem('kind');
   const choices = form.querySelector('[data-attribute-choices]');
-  const update = () => { if (choices) choices.hidden = kind.value !== 'choice'; };
+  const update = () => { if (choices) choices.hidden = !['choice','multichoice'].includes(kind.value); };
   kind?.addEventListener('change', update);
   preset?.addEventListener('change', () => {
     const option = preset.selectedOptions[0];

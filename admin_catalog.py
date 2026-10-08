@@ -30,10 +30,13 @@ def attr_fields(db,cid,scope,values):
     content=''
     for item in commerce.fields_for(db,cid,scope):
         key=item['key'];value=values.get(key,'');required='required' if item['required'] else ''
-        if item['kind']=='choice':
-            options='<option value="">Tanlang</option>'+''.join(f'<option {"selected" if v==value else ""}>{e(v)}</option>' for v in json.loads(item['choices']))
-            content+=f'<label>{e(item["label"])}<select class="form-input" name="attr:{e(key)}" {required}>{options}</select></label>'
-        else:content+=field('attr:'+key,item['label'],value,'number' if item['kind']=='number' else 'text',bool(required)).replace('type="number"','type="number" step="any"')
+        label=item['label']+(' ('+item.get('unit','')+')' if item.get('unit') else '')
+        if item['kind'] in ('choice','multichoice'):
+            multiple=item['kind']=='multichoice';selected=value.split(', ') if multiple else [value]
+            options=('' if multiple else '<option value="">Tanlang</option>')+''.join(f'<option {"selected" if v in selected else ""}>{e(v)}</option>' for v in json.loads(item['choices']))
+            content+=f'<label>{e(label)}<select class="form-input" name="attr:{e(key)}" {"multiple size=4" if multiple else ""} {required}>{options}</select></label>'
+            if multiple:content+='<small>Bir nechta javob tanlash mumkin. Kompyuterda Ctrl/Cmd bilan, telefonda tanlov oynasidan belgilang.</small>'
+        else:content+=field('attr:'+key,label,value,'number' if item['kind']=='number' else 'text',bool(required)).replace('type="number"','type="number" step="any"')
     return content
 
 
@@ -52,15 +55,17 @@ def attribute_editor(cid,item,token,failed=None):
     if not item:content+='<label>Tayyor xususiyatdan tanlash<select class="form-input" data-attribute-preset><option value="">O‘zim nomlayman</option>'+''.join(f'<option value="{e(name)}" data-kind="{kind}" data-scope="{scope}">{e(name)}</option>' for name,kind,scope in PRESETS)+'</select></label>'
     content+=hint('_form')+f'<input type="hidden" name="key" value="{e(values["key"])}">'+hint('key')
     content+=field('label','Xususiyat nomi',values['label'],required=True)+'<small>Masalan: Brend. Siz maydonni belgilaysiz; Nike, 42, qora kabi mahsulot qiymatlarini operator kiritadi. Ichki kalit avtomatik yaratiladi.</small>'+hint('label')
-    content+=select('kind','Javob turi',[('text','Matn'),('number','Son'),('choice','Ro‘yxatdan tanlash')])+select('scope','Nimaga tegishli?',[('product','Barcha variantlar uchun umumiy ma’lumot'),('variant','Har bir variant uchun alohida ma’lumot')])
+    content+=select('kind','Javob turi',[('text','Matn'),('number','Son'),('choice','Bitta javob tanlash'),('multichoice','Bir nechta javob tanlash')])+select('scope','Nimaga tegishli?',[('product','Barcha variantlar uchun umumiy ma’lumot'),('variant','Har bir variant uchun alohida ma’lumot')])
+    content+=field('unit','Xususiyat birligi (ixtiyoriy)',values.get('unit',''))+'<small>Masalan: kg, ml, cm. Raqamni operator kiritadi; birlik avtomatik taxmin qilinmaydi.</small>'+hint('unit')
     content+=f'<label><input type="checkbox" name="required" value="1" {"checked" if values["required"] else ""}>Operator to‘ldirishi shart</label>'
-    content+=f'<div data-attribute-choices {"hidden" if values["kind"]!="choice" else ""}>'+field('choices','Ruxsat etilgan javoblar (vergul bilan)',values['choices'])+'<small>Bu ro‘yxatdagi mumkin bo‘lgan javoblar; mahsulot uchun javobni operator tanlaydi.</small>'+hint('choices')+'</div>'
+    content+=f'<div data-attribute-choices {"hidden" if values["kind"] not in ("choice","multichoice") else ""}>'+field('choices','Ruxsat etilgan javoblar (vergul bilan)',values['choices'])+'<small>Bu ro‘yxatdagi mumkin bo‘lgan javoblar; mahsulot uchun javobni operator tanlaydi.</small>'+hint('choices')+'</div>'
     content+=field('reason','Izoh (ixtiyoriy)',values.get('reason',''))+hint('reason')+f'<button class="btn-secondary">{"Xususiyatni saqlash" if item else "Xususiyat qo‘shish"}</button></form>'
     return f'<details {"open" if errors else ""}><summary>{e(values["label"])} — tahrirlash</summary>{content}</details>' if item else content
 
 
-def page(h,session,user,path,db_path,attribute_error=None):
+def page(h,session,user,path,db_path,attribute_error=None,variant_error=None):
     params=query(h);token=f'<input type="hidden" name="_token" value="{session["csrf"]}">'
+    if variant_error:params.update(edit=str(variant_error['pid']),variant_error=variant_error)
     content='<main class="container-page admin-main"><script src="/assets/admin-catalog.js" defer></script>'
     with sqlite3.connect(db_path) as db:
         db.row_factory=sqlite3.Row
@@ -111,13 +116,17 @@ def page(h,session,user,path,db_path,attribute_error=None):
                 from catalog_wizard import render
                 content+=render(db,product,params,token,cats)
         content+='</main>'
-    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session,status=422 if attribute_error else 200)
+    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session,status=422 if attribute_error or variant_error else 200)
 
 
 def handle(h,session,user,path,form,db_path,require,audit,sync):
     match=re.fullmatch(r'/admin/categories/(\d+)/attributes',path)
     try:return handle_write(h,session,user,path,form,db_path,require,audit,sync)
     except (ValueError,sqlite3.IntegrityError) as exc:
+        variant=re.fullmatch(r'/admin/products/(\d+)/variants',path)
+        if variant:
+            message='Bu SKU boshqa variantda mavjud. Noyob SKU kiriting.' if isinstance(exc,sqlite3.IntegrityError) else str(exc)
+            return page(h,session,user,'/admin/products',db_path,variant_error={'pid':int(variant[1]),'values':form,'message':message})
         if not match:raise
         errors=getattr(exc,'errors',{'_form':str(exc)})
         if isinstance(exc,sqlite3.IntegrityError):errors={'key':'Bu kategoriya va doirada bunday kalit mavjud. Boshqa kalit tanlang yoki mavjud xususiyatni tahrirlang.'}
@@ -186,9 +195,12 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             if not db.execute('SELECT 1 FROM categories WHERE id=?',(cid,)).fetchone():errors['_form']='Kategoriya topilmadi. Kategoriyalar ro‘yxatini yangilang.'
             if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',key):errors['key']='Kalitni kichik lotin harfi bilan boshlang; faqat a–z, 0–9 va _ (1–40 belgi). Misol: brend.'
             if not 1<=len(label)<=100:errors['label']='Xususiyat nomini kiriting (1–100 belgi). Misol: Brend.'
-            if kind not in ('text','number','choice'):errors['kind']='Turdan Matn, Son yoki Tanlovni tanlang.'
+            if kind not in ('text','number','choice','multichoice'):errors['kind']='Matn, Son, Bitta yoki Bir nechta javob turini tanlang.'
             if scope not in ('product','variant'):errors['scope']='Nimaga tegishli maydonidan umumiy yoki variant ma’lumotini tanlang.'
-            if len(choices)>50 or (kind=='choice' and not choices):errors['choices']='Tanlov uchun 1–50 ta qiymatni vergul bilan ajratib kiriting.'
+            if len(choices)>50 or (kind in ('choice','multichoice') and not choices):errors['choices']='Tanlov uchun 1–50 ta qiymatni vergul bilan ajratib kiriting.'
+            if len(choices)!=len(set(choices)):errors['choices']='Tanlov javoblari takrorlanmasin.'
+            unit=form.get('unit',old['unit'] if old else '').strip()
+            if len(unit)>40:errors['unit']='Birlik 40 belgidan oshmasin.'
             if db.execute('SELECT 1 FROM category_attributes WHERE category_id=? AND key=? AND scope=? AND id!=?',(cid,key,scope,int(form['id']) if form.get('id','').isdigit() else -1)).fetchone():errors['key']='Bu kategoriya va doirada bunday kalit mavjud. Mavjud xususiyatni tahrirlang yoki boshqa kalit kiriting.'
             for existing_scope in ('product','variant'):
                 for existing in commerce.fields_for(db,cid,existing_scope):
@@ -201,6 +213,7 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             values=(key,label,kind,scope,int(form.get('required')=='1'),json.dumps(choices,ensure_ascii=False))
             if aid:db.execute('UPDATE category_attributes SET key=?,label=?,kind=?,scope=?,required=?,choices=? WHERE id=?',(*values,aid))
             else:aid=db.execute('INSERT INTO category_attributes(category_id,key,label,kind,scope,required,choices) VALUES(?,?,?,?,?,?,?)',(cid,*values)).lastrowid
+            db.execute('UPDATE category_attributes SET unit=? WHERE id=?',(unit,aid))
             commerce.validate_live_attributes(db)
             audit(db,user['id'],'attribute.update' if old else 'attribute.create','attribute',aid,dict(old) if old else None,dict(db.execute('SELECT * FROM category_attributes WHERE id=?',(aid,)).fetchone()),reason)
             return h.redirect('/admin/categories')
@@ -227,6 +240,8 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
         pid=int(match[1]);product=db.execute('SELECT * FROM catalog_products WHERE id=?',(pid,)).fetchone()
         if not product:raise ValueError('Mahsulot topilmadi')
         if match[2]=='variants':
+            if form.get('active','1') not in ('0','1'):raise ValueError('Sotuv holatini tanlang.')
+            if form.get('price') and not re.fullmatch(r'[0-9]+',form['price']):raise ValueError('Narxni butun so‘mda, faqat raqam bilan kiriting.')
             vid=int(form['id']) if form.get('id','').isdigit() else None;sku=form.get('sku','').strip();label=form.get('label','').strip();active=int(form.get('active','1'));price=int(form['price'])*100 if form.get('price') else None
             props=commerce.attributes(db,product['category_id'],'variant',{k[5:]:v for k,v in form.items() if k.startswith('attr:')})
             label=label or ' / '.join(json.loads(props).values()) or 'Standart'
@@ -239,10 +254,15 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             barcode=form.get('barcode',old['barcode'] if old else '').strip()
             if barcode and not re.fullmatch(r'[A-Za-z0-9.-]{4,64}',barcode):raise ValueError('Shtrix-kod 4–64 harf/raqamdan iborat bo‘lsin.')
             db.execute('UPDATE product_variants SET barcode=? WHERE id=?',(barcode,vid))
-            audit(db,user['id'],'variant.save','variant',vid,dict(old) if old else None,{'sku':sku,'label':label,'price':price,'active':active,'attributes':json.loads(props)},reason)
+            audit(db,user['id'],'variant.save','variant',vid,dict(old) if old else None,{'sku':sku,'barcode':barcode,'label':label,'price':price,'active':active,'attributes':json.loads(props)},reason)
         elif match[3]:
             iid=int(match[3]);old=db.execute('SELECT * FROM product_images WHERE id=? AND product_id=?',(iid,pid)).fetchone()
             if not old:raise ValueError('Rasm topilmadi')
+            if form.get('remove')=='1':
+                if product['active']:raise ValueError('Suratni olib tashlashdan oldin mahsulotni qoralamaga o‘tkazing.')
+                db.execute('DELETE FROM product_images WHERE id=?',(iid,))
+                audit(db,user['id'],'image.remove','image',iid,dict(old),None,reason)
+                return h.redirect('/admin/products?edit='+str(pid)+'#photos')
             position=int(form.get('position','0'));confirmed=int(form.get('confirmed')=='1' and upload is None)
             if not 0<=position<=1000:raise ValueError('Rasm tartibi noto‘g‘ri')
             evidence=form.get('evidence',old['evidence']).strip()

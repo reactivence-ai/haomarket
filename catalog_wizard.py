@@ -62,17 +62,26 @@ def render_section(db,product,params,token,cats):
         for img in photos:
             if img['id']==primary:out+='<p><strong>Asosiy surat</strong></p>'
             out+=f'<article class="admin-card"><img src="{e(img["path"])}" alt="Surat ko‘rinishi" width="160" height="160"><form method="post" enctype="multipart/form-data" action="/admin/products/{edit}/images/{img["id"]}">{token}<label>Suratni almashtirish (ixtiyoriy)<input type="file" name="image_file" accept="image/png,image/jpeg,image/webp"></label><small>Almashtirilganda tasdiq bekor qilinadi; eski fayl saqlanadi.</small>{field("position","Tartib",img["position"],"number")}{field("evidence","Manba va foydalanish huquqi",img["evidence"])}<label><input type="checkbox" name="confirmed" value="1" {"checked" if img["confirmed"] else ""}>Mosligi va foydalanish huquqi tasdiqlangan</label><label><input type="checkbox" name="primary" value="1">Asosiy surat</label><button class="btn-secondary">Suratni saqlash</button></form></article>'
+            if not p['active']:out+=f'<form method="post" action="/admin/products/{edit}/images/{img["id"]}">{token}<button class="btn-secondary" name="remove" value="1">Galereyadan olib tashlash</button><small>Fayl va amallar tarixi saqlanadi.</small></form>'
         out+=f'<form action="/admin/products/{edit}/images" method="post" enctype="multipart/form-data">{token}<label>JPEG / PNG / WebP, 8 MB gacha<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="btn-primary">Surat yuklash</button></form><a class="btn-secondary" href="{route}&step=4">Variantlar va narxga o‘tish</a>'
     elif step==4:
         out+='<p>Rang, o‘lcham va boshqa farqlarni har bir variantda kiriting. Har variantga noyob SKU va narx bering. Qoldiqni omborchi kiritadi.</p>'
         variants=db.execute('SELECT * FROM product_variants WHERE product_id=? ORDER BY id',(p['id'],)).fetchall()
+        failed=params.get('variant_error')
+        if failed:out+='<p role="alert">Variant saqlanmadi: '+e(failed['message'])+' Kiritilgan qiymatlar saqlandi.</p>'
         for v in variants+[None]:
-            out+=f'<details {"open" if len(variants)==1 and v else ""}><summary>{e(commerce.variant_label(v) if v else "Yangi variant qo‘shish")}</summary><form method="post" action="/admin/products/{edit}/variants" class="grid gap-3">{token}<input type="hidden" name="id" value="{v["id"] if v else ""}">'
+            retry=bool(failed and str(v['id'] if v else '')==failed['values'].get('id',''))
+            if retry:
+                values=failed['values'];v={**(dict(v) if v else {'id':'','size':'','color':''}),**values,'attributes_json':json.dumps({k[5:]:val for k,val in values.items() if k.startswith('attr:')})}
+                v['price']=int(values['price'])*100 if values.get('price','').isdigit() else None
+                v['active']=values.get('active')=='1'
+            out+=f'<details {"open" if retry or len(variants)==1 and v else ""}><summary>{e(commerce.variant_label(v) if v else "Yangi variant qo‘shish")}</summary><form method="post" action="/admin/products/{edit}/variants" class="grid gap-3">{token}<input type="hidden" name="id" value="{v["id"] if v else ""}">'
             out+=field('sku','SKU',v['sku'] or '' if v else '',required=True)+field('label','Variant nomi (ixtiyoriy)',v['label'] if v else '')
             out+='<small>SKU — shu variantning ichki kodi. Masalan: FUTBOLKA-QORA-42. Har variant kodi boshqa bo‘lsin.</small>'
             out+=field('barcode','Shtrix-kod (SKU va MXIKdan alohida)',v['barcode'] if v else '')
             out+='<small>Shtrix-kod — mahsulot qutisi yoki yorlig‘idagi kod. Bo‘lmasa bo‘sh qoldiring; SKU yoki MXIKni uning o‘rniga ko‘chirmang.</small>'
-            out+=attr_fields(db,cid,'variant',json.loads(v['attributes_json']) if v else {})+field('price','Narx (so‘m)',v['price']//100 if v and v['price'] is not None else '',kind='number',required=True)
+            price_value=failed['values'].get('price','') if retry else v['price']//100 if v and v['price'] is not None else ''
+            out+=attr_fields(db,cid,'variant',json.loads(v['attributes_json']) if v else {})+field('price','Narx (so‘m)',price_value,kind='text' if retry and price_value and not str(price_value).isdigit() else 'number',required=True)
             out+=f'<label>Sotuv holati<select name="active"><option value="1">Sotiladi</option><option value="0" {"selected" if v and not v["active"] else ""}>Arxiv</option></select></label><button class="btn-primary">Variantni saqlash</button></form></details>'
         out+=f'<a class="btn-secondary" href="{route}&step=5">Kartochkani ko‘rib chiqish</a>'
     else:

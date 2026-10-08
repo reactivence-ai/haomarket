@@ -19,12 +19,16 @@ def render(db,product,params,token,cats):
     options='<option value="">Kategoriyani tanlang</option>'+''.join(f'<option value="{c["id"]}" {"selected" if c["id"]==cid else ""}>{e(c["name"])}</option>' for c in cats if c['active'])
     out='<nav class="editor-jumps" aria-label="Mahsulot bo‘limlari"><a href="#basics">Ma’lumotlar</a><a href="#photos">Suratlar</a><a href="#variants">Variantlar</a><a href="#review">Oldindan ko‘rish</a></nav>'
     out+=f'<section class="admin-card" id="basics"><h2>Mahsulot kartochkasi</h2><p>Yetishmagan ma’lumot bilan qoralama saqlanadi. Majburiy maydonlar saytga chiqarishda tekshiriladi.</p><form method="get" data-category-select><input type="hidden" name="edit" value="{edit}"><label>Kategoriya<select class="form-input" name="form_category">{options}</select></label><button class="btn-secondary">Kategoriya maydonlarini ochish</button></form>'
-    if not cid:return out+'<p>Avval admin tayyorlagan kategoriyani tanlang.</p></section>'
+    if not cid and not product:return out+'<p>Avval admin tayyorlagan kategoriyani tanlang.</p></section>'
+    if not cid:out+='<p>Eski kartochka uchun admin tayyorlagan kategoriyani tanlang. Mavjud variant va suratlar saqlangan.</p>'
     route='/admin/products'+('/'+edit if product else '')
     out+=f'<form method="post" action="{route}" data-product-editor data-draft="{int(not p["active"])}">{token}<input name="unified" type="hidden" value="1"><input name="revision" type="hidden" value="{p["revision"]}"><input name="category_id" type="hidden" value="{cid}"><input name="draft_key" type="hidden" value="{secrets.token_hex(16)}"><p role="status" data-save-status></p><div role="alert" data-form-errors></div>'
     for k,label in [('name','Mahsulot nomi'),('unit','Sotish birligi'),('source','Manba / yetkazib beruvchi')]:out+=field(k,label,p[k])+f'<small data-error-for="{k}"></small>'
     out+=f'<label>Tavsif<textarea class="form-input" name="description">{e(p["description"])}</textarea></label><small data-error-for="description"></small>'
     props=json.loads(p['attributes_json']);known={f['key'] for f in commerce.fields_for(db,cid,'product')}
+    if product and cid!=p['category_id']:
+        out+='<p role="status">Kategoriya hali o‘zgarmadi. Mos kelmaydigan eski xususiyatlar bo‘lsa, saqlash rad etiladi; qiymatlar o‘chirilmaydi.</p>'
+        if props:out+='<details><summary>Saqlangan oldingi xususiyatlar</summary><dl>'+''.join('<dt>'+e(k)+'</dt><dd>'+e(v)+'</dd>' for k,v in props.items())+'</dl></details>'
     schema_html=attr_fields(db,cid,'product',{k:v for k,v in props.items() if k in known}).replace(' required','')
     for f in commerce.fields_for(db,cid,'product'):
         pattern=r'(<label>.*?name="attr:'+re.escape(f['key'])+r'".*?</label>)'
@@ -37,7 +41,7 @@ def render(db,product,params,token,cats):
     out+='</details><div class="editor-actions"><button name="intent" value="draft" class="btn-primary">Qoralamani saqlash</button><button name="intent" value="preview" class="btn-secondary">Oldindan ko‘rish</button><button name="intent" value="publish" class="btn-primary">Saytga chiqarish</button></div></form></section><div class="editor-extras">'
     if product:
         for step,anchor in [(3,'photos'),(4,'variants'),(5,'review')]:
-            section=render_section(db,product,{'step':str(step)},token,cats)
+            section=render_section(db,product,{**params,'step':str(step)},token,cats)
             section=re.sub(r'^<nav.*?</nav>','',section,flags=re.S)
             out+=f'<div id="{anchor}">'+section+'</div>'
     else:out+='<p>Qoralama saqlangach shu yerda surat va variant bo‘limlari ochiladi.</p>'
@@ -57,6 +61,7 @@ def save(h,session,user,form,pid,db_path,require,audit,sync):
             if form.get('autosave')=='1' and old and old['active']:return h.send_json(409,{'errors':{'_form':'Sotuvdagi kartochkani qo‘lda saqlang.'}})
             cid=int(form.get('category_id') or 0);cat=db.execute('SELECT * FROM categories WHERE id=? AND active=1',(cid,)).fetchone()
             if not cat:errors['category_id']='Faol kategoriyani tanlang.'
+            if cat:commerce.ensure_category_change(db,old,cid)
             name=form.get('name','').strip();description=form.get('description','').strip();unit=form.get('unit','').strip()
             if len(name)>200:errors['name']='Nom 200 belgidan oshmasin.'
             if intent=='publish' and len(name)<3:errors['name']='Mahsulot nomini to‘ldiring (kamida 3 belgi).'

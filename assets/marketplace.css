@@ -78,3 +78,7 @@
   .catalog-card-info h3{min-height:0}
 }
 main:has(.product-specs) h1{font-size:clamp(26px,3vw,40px)!important;line-height:1.15;overflow-wrap:anywhere}
+/* File picker intrinsic width must not overflow a narrow nested product card. */
+.admin-main input[type=file]{width:100%;min-width:0;box-sizing:border-box}
+.admin-filters select{max-width:100%;min-width:0}
+.admin-card[data-order-summary] dl{grid-template-columns:minmax(0,2fr) minmax(0,1fr);max-width:480px}

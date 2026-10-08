@@ -30,6 +30,8 @@ def migrate(db):
     db.execute('CREATE UNIQUE INDEX IF NOT EXISTS variant_sku_unique ON product_variants(sku) WHERE sku IS NOT NULL')
     db.execute('''CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL,parent_id INTEGER REFERENCES categories(id),active INTEGER NOT NULL DEFAULT 1)''')
     db.execute('''CREATE TABLE IF NOT EXISTS category_attributes(id INTEGER PRIMARY KEY,category_id INTEGER NOT NULL REFERENCES categories(id),key TEXT NOT NULL,label TEXT NOT NULL,kind TEXT NOT NULL,scope TEXT NOT NULL,required INTEGER NOT NULL DEFAULT 0,choices TEXT NOT NULL DEFAULT '[]',UNIQUE(category_id,key,scope))''')
+    if 'unit' not in {r[1] for r in db.execute('PRAGMA table_info(category_attributes)')}:
+        db.execute("ALTER TABLE category_attributes ADD COLUMN unit TEXT NOT NULL DEFAULT ''")
     db.execute('''CREATE TABLE IF NOT EXISTS product_images(id INTEGER PRIMARY KEY,product_id INTEGER NOT NULL,path TEXT NOT NULL,position INTEGER NOT NULL DEFAULT 0,confirmed INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL)''')
     image_columns={r[1] for r in db.execute('PRAGMA table_info(product_images)')}
     for key,definition in {'evidence':"TEXT NOT NULL DEFAULT ''",'confirmed_by':'INTEGER','confirmed_at':'INTEGER'}.items():
@@ -50,8 +52,8 @@ def fields_for(db, category_id, scope):
         chain.append(row[0]);category_id=row[1]
     fields={}
     for cid in reversed(chain):
-        for r in db.execute('SELECT key,label,kind,required,choices FROM category_attributes WHERE category_id=? AND scope=?',(cid,scope)):
-            fields[r[0]]=dict(zip(('key','label','kind','required','choices'),r))
+        for r in db.execute('SELECT key,label,kind,required,choices,unit FROM category_attributes WHERE category_id=? AND scope=?',(cid,scope)):
+            fields[r[0]]=dict(zip(('key','label','kind','required','choices','unit'),r))
     return list(fields.values())
 
 
@@ -71,8 +73,22 @@ def attributes(db, category_id, scope, values, partial=False):
             except ValueError:raise ValueError(field['label']+' son bo‘lishi kerak')
             if not math.isfinite(number):raise ValueError('Cheksiz son qabul qilinmaydi')
         if field['kind']=='choice' and value not in json.loads(field['choices']):raise ValueError(field['label']+' tanlovi noto‘g‘ri')
+        if field['kind']=='multichoice':
+            selected=[v.strip() for v in value.split(',') if v.strip()]
+            allowed=json.loads(field['choices'])
+            if not selected or len(selected)!=len(set(selected)) or any(v not in allowed for v in selected):raise ValueError(field['label']+' tanlovlari noto‘g‘ri')
+            value=', '.join(v for v in allowed if v in selected)
         result[field['key']]=value
     return json.dumps(result,ensure_ascii=False,sort_keys=True)
+
+
+def ensure_category_change(db,old,cid):
+    """Reject destructive remapping; never silently discard persisted properties."""
+    if not old or old['category_id']==cid:return
+    pairs=[('product',old['attributes_json'])]+[('variant',r[0]) for r in db.execute('SELECT attributes_json FROM product_variants WHERE product_id=?',(old['id'],))]
+    for scope,raw in pairs:
+        try:attributes(db,cid,scope,json.loads(raw or '{}'),partial=True)
+        except ValueError as exc:raise ValueError('Kategoriya almashtirilmadi: eski mahsulot yoki variant xususiyatlari yangi bo‘limga mos emas. Eski qiymatlar saqlandi. Avval ularni tekshiring. '+str(exc))
 
 
 def variant_label(row):
