@@ -1,3 +1,29 @@
+## 2026-10-08: to‘rt bosqich — yakuniy mahalliy qabul
+
+**Sinov: http://127.0.0.1:55600/**. [Yagona hisobot](STAGES_REPORT.md), [desktop/360/390 ekranlari](STAGES_GALLERY.html). Ishchi o‘zgarishlar saqlandi; mavjud hisoblar ishlatildi, yangi hisob/rol yaratilmagan. Asl baza va 89 eski rasm fayli o‘zgarmagan, Click 0/0.
+
+**Bajarildi va tekshirildi:** ko‘p tanlov, birlik, kategoriya himoyasi, qoralama/qayta ochish, variant xatosida qiymatlarni saqlash, surat yuklash/asosiy/tartib/almashtirish/olish. Mobil file-input chiqishi va eski admin asset keshi tuzatildi. **31 avtomatik test PASS.** Haqiqiy Edge formalari: #244 blanka; #250 mahsulot, #37 yetkazish/qaytarish, #38 bekor qilish; server vakolatlari va eski sessiyada huquq bekor qilinishi. Yangi hisobot filtrlari va #37/#38 raqamlari bazaga teng: tushum 0, to‘lanmagan 42 000 so‘m, qaytarilgan pul 0. Yetkazish to‘lovni tasdiqlamadi. Naqd to‘lov/pul qaytarishning musbat holati avtomatik sinovda, brauzerda esa to‘lanmagan tovarni qaytarish sinaldi.
+
+**Nusxada tiklash PASS:** `.audit/stages-restore-1791450352/result.json`; ikki migratsiya, eski ID/yozuv/narx/tarix/hisob/rol/parollar va media saqlandi. Asl bazaga migratsiya qo‘llanmadi. Mavjud 51747 preview ham saqlandi.
+
+**Tekshirilmadi / kutilmoqda:** jismoniy telefon, production servis/sessiya/HTTPS/SMTP/PWA qabul, haqiqiy mahsulot fotosi/hujjati va biznes rekvizit/tarif/shartlar; Click/fiskal provider qabuli; asl hisoblar bilan productionga o‘tish. Banner uzoq aylanishi bu bosqichda qayta sinalmagan, uning kodi/dizayni o‘zgarmadi. To‘liq ro‘yxat va test chegaralari [hisobotda](STAGES_REPORT.md).
+
+Quyidagi 2026-10-08 qaydlari bosqichma-bosqich tarix; ulardagi «kutilmoqda» bandlarining joriy natijasi yuqorida va yagona hisobotda.
+
+## 2026-10-08: to‘rt bosqich — oraliq tekshiruv
+
+Sinov nusxasi: **http://127.0.0.1:55600/**, `.audit/action-browser-20261006-155842/haomarket.db`. Asl baza va oldingi 51747 nusxasi saqlanadi. Zaxira: `.audit/stages-backup-1791284316/` (asl baza, manba nusxa, yuklangan fayllar); har server yangilashidan oldin nusxa ichida `before-upgrade-*.db` olinadi. Yangi hisob/rol yo‘q; Click 0/0.
+
+**1-bosqich, qisman yakunlandi:** ko‘p tanlov va o‘lchov birligi, meros maydonlar, kategoriya almashtirishda eski qiymatlarni saqlash himoyasi; variant validatsiyasida 422 bilan forma va qiymatlar qaytadi. Eski matnli kategoriyali kartochkaning variant/suratlari tahrir oynasida saqlanadi. To‘rtta avtomatik test PASS (`.audit/actions-afa3e4a98e69`). Mavjud admin/operator bilan haqiqiy Edge formalari PASS (`.audit/action-browser-20261006-155842/browser-1791449127098/result.json`, mahsulot #244): ko‘p tanlov, kg, qoralama, MXIK xatosi, takroriy SKU, kategoriya himoyasi. 320/360/390/768/1280 kengliklar o‘lchandi, 390/1280 ekranlari saqlandi. Jismoniy telefon tekshirilmadi.
+
+**Qolgan ishlar:** suratni olib tashlash amali va to‘liq oqimni brauzerda yakunlash; vakolat/buyurtma/ombor regressiyasi; hisobot filtrlari va bazaga solishtirish; nusxadan tiklash dalili; rasmiy savdo/soliq manbalari va yakuniy hisobot. Avvalgi production, sessiya, PWA jismoniy qabul, SMTP, haqiqiy mahsulot/surat/rekvizit va Click provider bandlari ochiq.
+
+**2–3-bosqich avtomatik qabul:** 25 test PASS: mavjud rollar va taqiqlangan endpointlar, eski sessiyada huquq bekor qilinishi, oxirgi superadmin, aniq omborchiga tayinlash/begona buyurtma, parallel handoff/jo‘natish/kirim, oxirgi dona uchun ikkita parallel so‘rov, rezerv/rollback/bekor/qaytarish/to‘lov, eski tarix va import saqlanishi. Dalil: `.audit/actions-c2e55f6b6436`, `actions-2e92e8b202c6`, `actions-5787723df818`, `actions-c5f5511588b5`. Oxirgi dona testi mavjud bir xaridorning ikki mustaqil sessiyasida bajarildi; yangi hisob yaratilmagan. To‘liq brauzer qabulining yakuniy natijasi hali kutilmoqda.
+
+**4-bosqich kod va avtomatik test:** kategoriya/mahsulot filtri, buyurtmaga mas’ul omborchi filtri, statuslar jamlanmasi, to‘langan/to‘lanmagan/qaytarilgan pul va yetkazish haqili buyurtma summalari. Mahsulot tushumi va umumiy buyurtma summasi aniq ajratilgan. Omborchi boshqa xodim filtrini yuborsa ham o‘ziga biriktirilgan buyurtmalarni ko‘radi; moliya summalari berilmaydi. 6 yangi test PASS (`.audit/actions-514898503c20`); brauzer filtrlari tekshiruvi kutilmoqda.
+
+**Saqlash/tiklash dalili:** `.audit/stages-restore-1791449675/result.json`: asl 14 jadval va oldingi preview o‘zgarmagan; nusxada migratsiya 26 jadvalga o‘tdi, eski ustunlar/ID/qiymatlar saqlandi, ikkinchi migratsiya yozuvlarni takrorlamadi; alohida `restored.db` zaxiraga teng. Asl bazaga migratsiya qo‘llanmagan.
+
 ## 2026-10-06: xaridor surat yozuvlari — joriy natija
 
 Sinov: **http://127.0.0.1:51747/**. [Surat manbalari](http://127.0.0.1:51747/surat-manbalari), [hisobot](PHOTO_ATTRIBUTION_REPORT.md), [22 desktop/mobil skrinshot](PHOTO_ATTRIBUTION_GALLERY.html).

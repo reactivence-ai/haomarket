@@ -22,3 +22,10 @@ Kategoriya admini kiyim/elektronika/oziq-ovqat/kosmetika/o‘yinchoq/uy-ro‘zg�
 | Nazorat | Superadmin barcha buyurtma/mahsulot/omborni, topshiriqdagi biriktirilgan mas'ulni va `/admin/audit` orqali kim/qachon/nimani o'zgartirganini ko'radi. `/admin/users` da mavjud xodim rolini yoki holatini o'zgartiring: oldin/keyin auditlanadi, eski sessiya bekor bo'ladi. Oxirgi faol superadmin himoyalangan. “Hozir faol” kuzatuvi yo'q; topshiriq va amallar tarixi ko'rsatiladi. |
 
 Tafsilot va namuna: PRODUCT_ADMIN_GUIDE.md, examples/product-import.csv, DELIVERY_GUIDE.md. Faqat nusxada mashq qiling. Noma'lum biznes sharti yoki tarif o'rniga taxminiy qiymat kiritmang.
+# 2026-10-08 qo‘shimcha: xususiyat, surat va hisobot
+
+- Admin xususiyatda **Bir nechta javob tanlash** turini tanlashi, javoblarni vergul bilan yozishi va ixtiyoriy birlikni (kg/ml/cm) belgilashi mumkin. Quyi kategoriya maydonlarni meros oladi. Mahsulotning haqiqiy javoblarini operator kiritadi.
+- Operator kompyuterda Ctrl/Cmd bilan bir nechta javob tanlaydi; telefonda brauzerning tanlov oynasidan foydalanadi. Qoralama qayta ochilganda tanlovlar saqlanadi. Kategoriya eski qiymatlarga mos bo‘lmasa, saqlash rad etiladi; eski kartochka buzilmaydi.
+- Variantdagi takroriy SKU xatosi shu formaning o‘zida chiqadi. SKU ichki kod; shtrix-kod va MXIK alohida, noma’lum bo‘lsa bo‘sh qoldiriladi.
+- Suratni almashtirish tasdiqni bekor qiladi. **Galereyadan olib tashlash** faqat qoralama/arxiv kartochkada bor; eski fayl va audit saqlanadi. Saytdagi mahsulotni avval qoralamaga/arxivga o‘tkazing. Namuna suratini tasdiqlangan haqiqiy SKU fotosi deb belgilamang.
+- Hisobotdagi kategoriya va mahsulot filtri ikkala jamlanmaga ta’sir qiladi. Mas’ul omborchi filtri faqat buyurtma/to‘lov bo‘limiga tegishli. Mahsulot qoldig‘i umumiy va joriy; sana uni tarixiy qoldiqqa aylantirmaydi. Yuqoridagi buyurtma summasi yetkazish haqini o‘z ichiga oladi; pastdagi mahsulot summasi olmaydi. Qaytarilgan tovar va amalda qaytarilgan pul alohida.

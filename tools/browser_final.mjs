@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark,extras={}}){
  const actions=[],checkpoints=[],denials=[];const check=s=>{actions.push(s);mark(s);};
+ const safe=process.argv.includes('--safe-stage-demo'),configPath=path.join(fixture,'presentation.json');
+ const demoConfig=()=>JSON.parse(fs.readFileSync(configPath,'utf8'));
+ const saveDemo=config=>fs.writeFileSync(configPath,JSON.stringify(config,null,2));
  const snapshot=(label,pid)=>{const state=JSON.parse(execFileSync('python',['-B',path.join(import.meta.dirname,'acceptance_snapshot.py'),fixture,String(pid)],{encoding:'utf8',windowsHide:true}));checkpoints.push({label,...state});return state;};
  async function deny(role,route,data,expected=403){
   const status=await evaluate(`(async()=>{const token=(await(await fetch('/sessiya-tokeni')).json()).csrf;return (await fetch(${JSON.stringify(route)},{method:'POST',body:new URLSearchParams({_token:token,...${JSON.stringify(data)}})})).status;})()`);
@@ -33,22 +36,24 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  await until(()=>evaluate("Number(document.querySelector('[name=revision]').value)>0"));
  const edit=await evaluate('new URL(location.href).searchParams.get("edit")');assert(edit);const base='/admin/products?edit='+edit;
  assert.equal(snapshot('draft',edit).active,0);
+ if(safe){const config=demoConfig();config.demo_preview_ids.push(Number(edit));saveDemo(config);}
  await deny('operator','/admin/categories',{name:'Denied'});
  check('partial autosave');await nav(base);
- await fill(editor,{description:'Synthetic workflow product, not a real offer',unit:'dona','attr:brend':'TEST',trade_state:'allowed',trade_evidence:'Synthetic only; not approved for real commerce'});
+ await fill(editor,{description:'Sinov uchun litsenziyali namuna fotosuratli karnay. Haqiqiy savdo taklifi emas.',unit:'dona','attr:brend':'TEST',trade_state:safe?'review':'allowed',trade_evidence:'Synthetic only; not approved for real commerce'});
  let revision=await evaluate("document.querySelector('[name=revision]').value");
  await click(editor+' button[value=draft]');await until(()=>evaluate(`document.querySelector('[name=revision]').value!==${JSON.stringify(revision)}`));
  for(let i=0;i<2;i++){
-  mark('photo '+i);const doc=await cdp('DOM.getDocument');const input=await cdp('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'input[type="file"]'});
-  await cdp('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[path.join(fixture,'final-test-'+i+'.png')]});await submit(`form[action="/admin/products/${edit}/images"]`);
-  const photos=await evaluate("[...document.querySelectorAll('form[action*=\"/images/\"]')].map(f=>f.getAttribute('action'))");
-  await submit(`form[action="${photos.at(-1)}"]`,{confirmed:true,primary:i===0,evidence:'Locally generated synthetic image; use only with this synthetic test product'});
+  mark('photo '+i);const doc=await cdp('DOM.getDocument');const input=await cdp('DOM.querySelector',{nodeId:doc.root.nodeId,selector:`form[action="/admin/products/${edit}/images"] input[type="file"]`});
+  await cdp('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[path.join(fixture,safe?'stage-photo-'+i+'.webp':'final-test-'+i+'.png')]});await submit(`form[action="/admin/products/${edit}/images"]`);
+  const photos=await evaluate("[...document.querySelectorAll('form[action*=\"/images/\"][enctype]')].map(f=>f.getAttribute('action'))");
+  await submit(`form[action="${photos.at(-1)}"][enctype]`,{confirmed:!safe,primary:i===0,evidence:safe?'DEMO licensed photograph; reference photo, not verified inventory; see photo sources':'Locally generated synthetic image; use only with this synthetic test product'});
+  if(safe){const config=demoConfig(),state=snapshot('photo provenance',edit),credits=JSON.parse(fs.readFileSync(path.join(fixture,'stage-photo-sources.json'),'utf8'));config.photo_sources[state.images.find(x=>x.id===Number(photos.at(-1).split('/').pop())).path]=credits[i];saveDemo(config);}
  }
  const vf=`form[action="/admin/products/${edit}/variants"]`;const vid=await evaluate(`document.querySelector(${JSON.stringify(vf)}).elements.namedItem('id').value`);
  assert(await evaluate(`document.querySelector('[name=mxik]')!==null && document.querySelector(${JSON.stringify(vf)}+' [name=barcode]')!==null && document.body.innerText.includes('SKU — shu variantning ichki kodi')`));
- await submit(vf,{sku:'FINAL-'+edit,barcode:'TEST-'+edit,'attr:olcham':'42','attr:rang':'qora',price:'25000',active:'1'});
+ await submit(vf,{sku:'FINAL-'+edit,barcode:safe?'':'TEST-'+edit,'attr:olcham':'42','attr:rang':'qora',price:'25000',active:'1'});
  await click(editor+' button[value=publish]');await until(()=>evaluate("document.querySelector('[data-save-status]').textContent==='Saytga chiqarildi.'"));
- let state=snapshot('published',edit);assert.equal(state.active,1);assert.equal(state.images.length,2);assert(state.images.every(i=>i.confirmed&&i.has_evidence));assert.equal(state.variants[0].stock,0);assert.equal(state.variants[0].price,2500000);
+ let state=snapshot('published',edit);assert.equal(state.active,1);assert.equal(state.images.length,2);assert(state.images.every(i=>(safe?!i.confirmed:i.confirmed)&&i.has_evidence));assert.equal(state.variants[0].stock,0);assert.equal(state.variants[0].price,2500000);
  await deny('operator',`/admin/variants/${vid}/stock`,{quantity:'9',kind:'receipt',reason:'Denied'});
  check('photo variant publication');await widths('operator-editor',base,true);await widths('operator-photos',base,true,'#photos');await widths('operator-variants',base,true,'#variants');await widths('operator-codes',base,true,'.code-fields');await widths('operator-orders','/admin?view=operator',true);
  if(extras.product)await extras.product({edit,base,vid,snapshot});
@@ -63,7 +68,7 @@ export async function run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,
  check('restored home banner and category carousel');
  await widths('catalog','/katalog?q='+encodeURIComponent(name),true);
  const product=await evaluate("document.querySelector('.catalog-card-link').getAttribute('href')");await widths('product',product,true);
- await click('[data-next]');assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-zoom]');assert(await evaluate("document.querySelector('dialog').open"));await click('[data-close]');
+ await click('[data-thumb]:nth-child(2)');assert(await evaluate("document.querySelector('[data-position]').textContent==='2 / 2'"));await click('[data-slide]:not([hidden]) [data-gallery-open]');assert(await evaluate("document.querySelector('dialog').open"));await click('[data-close]');
  await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
  await evaluate("document.querySelector('[data-gallery]').scrollIntoView({block:'center',behavior:'instant'})");
  const box=await evaluate("(()=>{const r=document.querySelector('[data-gallery]').getBoundingClientRect();return {x:r.x+200,y:Math.max(100,r.y+60)};})()");

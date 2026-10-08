@@ -34,6 +34,7 @@ export async function run(o){
    const s=snapshot('edited required fields',edit);assert.equal(s.mxik,'');evidence.product_edit=true;
   },
   async registration(){
+   if(process.argv.includes('--safe-stage-demo')){evidence.registration='Existing customer reused; no account created';return;}
    mark('public registration mail boundary');await cdp('Network.clearBrowserCookies');await nav('/registratsiya');
    const suffix=String(Date.now()),password='Test9-'+crypto.randomUUID();
    await submit('form[action="/registratsiya"]',{name:'Sinov xaridori',email:'acceptance-'+suffix+'@example.invalid',phone:'+99890'+suffix.slice(-7),password,password_confirmation:password,terms:true});

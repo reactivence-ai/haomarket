@@ -1,4 +1,12 @@
-# Savdo va fiskal tayyorgarlik — 2026-10-06
+# Savdo va fiskal tayyorgarlik — 2026-10-08
+
+## Ushbu bosqichdagi rasmiy manbalar tekshiruvi
+
+Soliq qo‘mitasining [MXIK va o‘lchov birligi haqidagi xabari](https://gov.uz/oz/soliq/news/view/19440) noto‘g‘ri kod/birlik aylanma va tannarx ma’lumotlarini buzishini qayd etadi. [Chek tuzatish yo‘riqnomasi](https://gov.uz/oz/soliq/news/view/32233) MXIK, birlik, miqdor, komitent STIRi, to‘lov turi va QQS ma’lumotlarini ajratadi. Bu xabarlar barcha tovarlarga bitta QQS stavkasi qo‘llash yoki kodni taxmin qilish uchun asos emas. SKU/shtrix-kod/MXIK alohida qoldi; namuna mahsulotlarda rasmiy kod va soliq stavkasi o‘ylab topilmadi.
+
+[O‘RQ-792 sahifasi](https://lex.uz/uz/docs/-6213382) ochildi, ammo 08.10.2026 sanasiga cheklangan versiya vositada ochilmadi; sahifada 12.12.2026 kelajak tahriri ham bor. Shu sabab bu qayd aniq sanaga oid to‘liq huquqiy qabul hisoblanmaydi. Quyidagi jadvaldagi aniq moddalar va mahsulotga tatbiq masalasi ishga tushirishdan oldingi mas’ul tekshiruvda qoladi.
+
+**Kutilayotgan aniq ma’lumotlar:** yuridik nom/STIR/manzil/aloqa, soliq maqomi va tegishli stavka/imtiyoz, har haqiqiy mahsulotning rasmiy MXIK nomi va birligi, kerak bo‘lsa shtrix-kod/markirovka/sertifikat, tasdiqlangan oferta/kafolat/qaytarish shartlari, fiskal xizmat rekvizitlari va qabul sinovi. Bularning bo‘shligi kod bilan avtomatik to‘ldirilmaydi.
 
 Bu texnik tekshiruv jadvali; barcha mahsulotlar qonuniy tasdiqlangan degani emas. Uzum yo‘riqnomasi platforma tajribasi, davlat qonuni emas. Lex sahifalarida kelajak tahrirlari ham bor; ishga tushirish sanasidagi tahrir va aniq assortiment bo‘yicha mas’ul tekshiruvi zarur. Sana bilan cheklangan Lex havolalarini olish vositasi bu safar ochmadi.
 

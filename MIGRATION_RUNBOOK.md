@@ -1,5 +1,11 @@
 # Asl ma'lumotdan release nusxasiga o'tish va tiklash
 
+## 2026-10-08: birlik ustuni va qayta bajarish dalili
+
+`python -B tools/verify_stage_preservation.py` faqat zaxiraning yangi nusxasiga migratsiya qo‘llaydi; asl bazani read-only solishtiradi. `category_attributes.unit` bo‘lmasa bo‘sh ustun qo‘shiladi; eski JSON qiymatlar va ichki kalitlar qayta yozilmaydi. Ikki migratsiya, eski ustun/ID/narx/tarix/hisoblar tengligi, yangi `restored.db` ning zaxiraga tengligi tekshirildi. Dastlabki dalil: `.audit/stages-restore-1791449675/result.json`.
+
+Zaxira `.audit/stages-backup-1791284316/`: `original.db`, `preview.db`, `uploaded-files.zip`; yangi sinov serveri esa `.audit/action-browser-20261006-155842/haomarket.db`. Har restart oldidan `before-upgrade-*.db` olinadi. Originalga migratsiya yoki sinov yozuvlarini ko‘chirish bajarilmagan. Tiklashda avval faqat tanlangan sinov serverini to‘xtating, uning joriy bazasini yangi backupga oling; eski backupni **yangi papkadagi yangi DBga SQLite backup API bilan** tiklang va shu davr kod/env bilan ulang. Ishlayotgan DB yoki eski WAL fayli ustidan nusxa bosmang. Repetitsiya skripti serverni o‘zi almashtirmaydi; asl login va production almashtirish qabuli quyidagi ochiq bandlarda qoladi.
+
 **Hozir originalga migratsiya qo'llanmagan.** Migratsiya — yangi kod sxemasini original ma'lumotning nusxasiga qo'llash; sinov bazasini productionga ko'chirish emas. `.audit/manual-*`, `action-browser-*`, `actions-*` va `*-login.db` fayllari production manbasi bo'la olmaydi.
 
 ## Nusxada bajarilgan repetitsiya

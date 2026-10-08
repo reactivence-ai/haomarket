@@ -31,7 +31,8 @@ const browser=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
   '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'
 ],{windowsHide:true,stdio:'ignore'});
 let ws,stage='launch',sequence=0;const pending=new Map(),results=[];
-const listeners=[];
+const listeners=[],browserErrors=[];
+listeners.push(event=>{if(event.method==='Runtime.exceptionThrown')browserErrors.push({type:'javascript'});if(event.method==='Network.responseReceived'&&event.params.response.status>=500)browserErrors.push({type:'http',status:event.params.response.status});});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn){for(let i=0;i<100;i++){if(await fn())return;await sleep(100);}throw Error('Condition timeout: '+stage);}
 function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{if(pending.delete(id))reject(Error('CDP timeout '+method));},15000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
@@ -48,16 +49,30 @@ async function submit(form,fields={}){await fill(form,fields);assert(await evalu
 function credentials(role){const file=process.argv.includes('--migration')?'restored-LOGIN.txt':role==='customer'?'LOGIN.txt':'ADMIN_LOGIN.txt';const text=fs.readFileSync(path.join(fixture,file),'utf8').replaceAll('\r','');const part=role==='customer'?text:text.split('Role: '+role+'\n')[1];assert(part,'Existing role missing');return {email:part.match(/Email: (.+)/)[1].trim(),password:part.match(/Password: (.+)/)[1].trim()};}
 const loginTimes=[];
 async function login(role){stage='login '+role;if(loginTimes.length>=10)await sleep(Math.max(0,61000-(Date.now()-loginTimes.at(-10))));loginTimes.push(Date.now());await cdp('Network.clearBrowserCookies');await nav('/kirish');await submit('form[action="/kirish"]',credentials(role));assert(!await evaluate("location.pathname==='/kirish'"),'Login failed');}
-async function widths(label,route,screenshot=false,focus=null){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,cartImages:[...document.querySelectorAll('.cart-item img')].map(i=>({width:i.getBoundingClientRect().width,height:i.getBoundingClientRect().height,loaded:i.complete&&i.naturalWidth>0})),forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);assert(r.cartImages.every(i=>i.loaded&&i.width<=(width>=640?96:80)+1&&i.height<=(width>=640?96:80)+1),'Cart photo size '+width);if(screenshot&&(width===390||width===1280)){if(focus)await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(focus)});if(el.matches('details'))el.open=true;el.scrollIntoView({block:'start',behavior:'instant'});})()`);else await evaluate("scrollTo({top:0,behavior:'instant'})");await sleep(150);const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
+async function widths(label,route,screenshot=false,focus=null){stage='layout '+label;await nav(route);for(const width of [320,360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await sleep(120);const r=await evaluate(`({viewport:innerWidth,scroll:document.documentElement.scrollWidth,cartImages:[...document.querySelectorAll('.cart-item img')].map(i=>({width:i.getBoundingClientRect().width,height:i.getBoundingClientRect().height,loaded:i.complete&&i.naturalWidth>0})),forms:[...document.querySelectorAll('.admin-actions button')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=44})})`);results.push({label,width,...r});assert(r.scroll<=width+1,'Horizontal overflow '+label+' '+width);assert(r.forms.every(Boolean),'Action control clipped '+label);assert(r.cartImages.every(i=>i.loaded&&i.width<=(width>=640?96:80)+1&&i.height<=(width>=640?96:80)+1),'Cart photo size '+width);if(screenshot&&(width===360||width===390||width===1280)){if(focus)await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(focus)});if(el.matches('details'))el.open=true;el.scrollIntoView({block:'start',behavior:'instant'});})()`);else await evaluate("scrollTo({top:0,behavior:'instant'})");await sleep(150);const snap=await cdp('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}}
 try{
   const portFile=path.join(profile,'DevToolsActivePort');await until(()=>fs.existsSync(portFile));
   const port=fs.readFileSync(portFile,'utf8').split('\n')[0];
   const tabs=await (await fetch('http://127.0.0.1:'+port+'/json')).json();
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
-  await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');
+  await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--photo-sources')){
+  if(process.argv.includes('--inspect-product')){
+    await login('operator');await nav('/admin/products?edit='+process.argv[process.argv.indexOf('--inspect-product')+1]);
+    await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});
+    const overflow=await evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>({tag:e.tagName,cls:e.className,name:e.name,text:e.tagName==='BUTTON'?e.innerText:'',width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right}))");
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({overflow},null,2));
+  }else if(process.argv.includes('--stage-reports')){
+    const result=await (await import('./browser_stage_reports.mjs')).run({login,nav,submit,evaluate,fixture,widths});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--stage-review')){
+    const result=await (await import('./browser_stage_review.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--stage-catalog')){
+    const result=await (await import('./browser_stage_catalog.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--photo-sources')){
     const result=await (await import('./browser_photo_sources.mjs')).run({nav,click,fill,evaluate,cdp,sleep,until,output,listeners,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--banner-composition')){
@@ -331,4 +346,4 @@ try{
   console.log(JSON.stringify({passed:true,layout_checks:results.length,output,flow:'product variant receipt catalog cart checkout fulfill cash return refund report',product_id:pid}));
   }
 }catch(e){fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,stage,message:e.message,diagnostic:ws?await evaluate("({path:location.pathname,title:document.title,controlled:!!navigator.serviceWorker?.controller,online:navigator.onLine})").catch(()=>null):null,results},null,2));console.error(JSON.stringify({passed:false,stage,message:e.message,output}));process.exitCode=1;}
-finally{if(ws){try{await cdp('Browser.close');}catch{}ws.close();}browser.kill();if(gateway){gateway.closeAllConnections();gateway.close();}}
+finally{fs.writeFileSync(path.join(output,'browser-errors.json'),JSON.stringify(browserErrors,null,2));if(ws){try{await cdp('Browser.close');}catch{}ws.close();}browser.kill();if(gateway){gateway.closeAllConnections();gateway.close();}}

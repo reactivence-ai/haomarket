@@ -157,3 +157,8 @@ Hisobotda Toshkent UTC+5 davri (ikkala sana kiradi): sotilgan dona paid_at bo'yi
 ## Keyingi davom ettirish
 
 Avval ushbu jadval va REVIEW_REPORT.md boshidagi yakuniy dalillarni o'qing. Sinov serverini `python -B tools/restart_manual_review.py .audit/manual-20260930-144940-597a` bilan qayta ishga tushiring; mavjud hisoblar saqlanadi. Yangi --staff launcherini qayta ishlatib hisob nusxalarini yaratmang. Asl bazaga migratsiya yoki ommaviy deploy bu ish doirasida bajarilmaydi.
+## 2026-10-08 — mahsulotdan hisobotgacha qabul
+
+Joriy dalil: [STAGES_REPORT.md](STAGES_REPORT.md), [FINAL_STATUS.md](FINAL_STATUS.md). Ko‘p tanlov/birlik, kategoriya himoyasi, variant validatsiyasi, qoralama suratini olib tashlash, mobil fayl inputi va admin asset versiyasi yakunlandi. Mavjud rol/ombor oqimi qayta yaratilmadi; 31 regressiya va haqiqiy brauzer formalari bilan tekshirildi. Hisobotda kategoriya/mahsulot va buyurtma mas’uli filtrlari, holat/to‘lov/qaytarish jamlanmasi bor; DB/UI solishtirildi. Migratsiya/tiklash faqat nusxada tekshirildi.
+
+Ochiq: haqiqiy assortiment/surat huquqi (239 ikkinchi rakursi ham), aniq biznes va soliq rekvizitlari, hudud/tarif/muddat/oferta/qaytarish, production servis va sessiya qabul, asl login bilan reliz nusxasi qabuli, SMTP, jismoniy telefon/PWA, HTTPS/Click/fiskal provider. Click 0/0; test ma’lumotlari asl bazaga ko‘chirilmaydi. Tafsilotdagi eski bajarilmagan bandlarni yuqoridagi dalilsiz yopmang.
