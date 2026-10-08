@@ -1,3 +1,14 @@
+## 2026-10-08: naqd to‘lov, sessiya va PWA — joriy qabul
+
+**Joriy sinov: http://127.0.0.1:63472/**. [Yagona yangi hisobot va PASS/FAIL/TEKSHIRILMAGAN jadvali](REMAINING_ACCEPTANCE_REPORT.md), [desktop/mobil ekran dalillari](REMAINING_ACCEPTANCE_GALLERY.html). Boshlang‘ich `929ab32`/`43abec9` ishlari takroran yaratilmagan.
+
+**PASS:** mavjud hisoblar bilan Edge formalarida #40 yetkazish→naqd pul→qisman/to‘liq tovar va pul qaytarish; takroriy so‘rovlar, taqiqlangan endpointlar, rol/bloklash eski/yangi sessiyada, oxirgi superadmin, DB/hisobot/audit tengligi. 50 000 so‘m qabul, 25 000+25 000 qaytarildi; yakuniy stock2/reserved0. Qisman refund summasi va bir soniyali statuslar ko‘rinish tartibi tuzatildi. **6 tegishli avtomatik test PASS**; brauzerda 360/390/768/1280 xarid amallari PASS. PWA real tarmoq uzilishi, private cache0 va v5→v6 yangilanish PASS; installability xatosi yo‘q.
+
+**TEKSHIRILMAGAN:** OS darajasida PWA o‘rnatish/qayta ochish, jismoniy telefon, production servis/HTTPS/SMTP/sessiya qabuli, noldan katta yetkazish haqini refund qilish. **Ma’lumot kutilmoqda:** haqiqiy mahsulot/surat/hujjatlar, biznes tarif/shart/rekvizitlari, Click/fiskal provider qabuli. Oldingi ochiq bandlar yangi hisobotda saqlangan. Click 0/0; asl baza, oldingi 55600 nusxasi va 89 eski rasm o‘zgarmagan. Test hisoblari to‘liq tiklangan; yangi hisob/rol yaratilmagan.
+
+Quyidagi sanali hisobotlar tarixiy; joriy natija yuqoridagi yagona hisobotda.
+
+
 ## 2026-10-08: to‘rt bosqich — yakuniy mahalliy qabul
 
 **Sinov: http://127.0.0.1:55600/**. [Yagona hisobot](STAGES_REPORT.md), [desktop/360/390 ekranlari](STAGES_GALLERY.html). Ishchi o‘zgarishlar saqlandi; mavjud hisoblar ishlatildi, yangi hisob/rol yaratilmagan. Asl baza va 89 eski rasm fayli o‘zgarmagan, Click 0/0.

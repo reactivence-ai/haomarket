@@ -1028,8 +1028,14 @@ class Handler(SimpleHTTPRequestHandler):
             if user['role']=='warehouse' and not db.execute('SELECT 1 FROM warehouse_tasks WHERE order_id=? AND assigned_to=?',(order['id'],user['id'])).fetchone():
                 return self.send_error(404, "Buyurtma topilmadi")
             items = db.execute("SELECT * FROM order_items WHERE order_id=?", (order["id"],)).fetchall()
-            history = db.execute("SELECT * FROM order_status_history WHERE order_id=? ORDER BY created_at DESC", (order["id"],)).fetchall()
+            history = db.execute("SELECT * FROM order_status_history WHERE order_id=? ORDER BY created_at DESC,id DESC", (order["id"],)).fetchall()
             payment = db.execute("SELECT * FROM payments WHERE order_id=? ORDER BY id DESC LIMIT 1", (order["id"],)).fetchone()
+            refunded_amount=db.execute("SELECT COALESCE(SUM(amount),0) FROM payment_events WHERE payment_id=? AND new_status='refunded'",(payment['id'],)).fetchone()[0] if payment else 0
+        payment_display=status_label(payment['status'] if payment else 'pending')
+        refund_summary=''
+        if payment and refunded_amount:
+            if 0<refunded_amount<payment['amount']:payment_display='Qisman pul qaytarilgan'
+            refund_summary=f'<p data-refund-summary>Qaytarilgan pul: {refunded_amount//100:,} so‘m. Qaytarilmagan to‘lov: {(payment["amount"]-refunded_amount)//100:,} so‘m.</p>'
         item_html = "".join(f'<div class="flex justify-between border-t border-stone-100 py-4"><span><b>{html.escape(i["product_name"])}</b><small class="block text-stone-500">{html.escape(i['variant_label'] or ((i['size'] or '')+' / '+(i['color'] or '')))} · {i["quantity"]} dona</small></span><b>{i["unit_price"]*i["quantity"]//100:,} so‘m</b></div>' for i in items)
         history_html = "".join(f'<div class="border-l-2 border-lime-400 py-2 pl-5"><b>{html.escape(STATUS_LABELS.get(h["new_status"],h["new_status"]))}</b><p class="text-xs text-stone-500">{time.strftime("%d.%m.%Y %H:%M",time.localtime(h["created_at"]))}</p></div>' for h in history)
         payment_test = ""
@@ -1041,7 +1047,7 @@ class Handler(SimpleHTTPRequestHandler):
                 and order['reserve_expires_at'] and order['reserve_expires_at']>int(time.time())
                 and order['status'] in ('new','confirmed','warehouse')):
             payment_test+=f'<form action="/tolov/{html.escape(order["number"])}/click" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><button class="btn-primary">Click to‘loviga o‘tish</button></form><p>To‘lov tasdig‘i Click javobidan keyin yangilanadi.</p>'
-        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{provider_label(payment['provider'] if payment else 'cash')} · {status_label(payment['status'] if payment else 'pending')}</p><p>Fiskal chek: sozlash talab etiladi.</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
+        content = f'''<main class="container-page py-14"><p class="eyebrow">Buyurtma tafsiloti</p><h1 class="text-4xl font-black">Buyurtma #{html.escape(order['number'])}</h1><section class="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]"><div class="space-y-6"><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Mahsulotlar</h2>{item_html}</div><div class="rounded-[2rem] border border-stone-200 bg-white p-7"><h2 class="text-xl font-black">Holat tarixi</h2><div class="mt-4 space-y-2">{history_html}</div></div></div><aside class="rounded-[2rem] bg-stone-950 p-7 text-white"><p class="text-sm text-stone-400">Jami</p><b class="text-3xl">{order['total']//100:,} so‘m</b><p class="mt-5 text-sm text-stone-400">To‘lov</p><p>{provider_label(payment['provider'] if payment else 'cash')} · {payment_display}</p>{refund_summary}<p>Fiskal chek: sozlash talab etiladi.</p>{payment_test}{cancel_button}<p class="mt-5 text-sm text-stone-400">Manzil</p><p>{html.escape(order['address_text'] or '')}</p><a href="/profil#buyurtmalar" class="btn-primary mt-6 w-full">Profilga qaytish</a></aside></section></main>'''
         controls=f'<p class="admin-card">Joriy holat: {html.escape(STATUS_LABELS.get(order["status"],order["status"]))}</p>'
         def payment_form(action,label):
             return f'<form class="admin-card admin-actions" action="{action}" method="post"><input type="hidden" name="_token" value="{session["csrf"]}"><input type="hidden" name="key" value="{secrets.token_urlsafe(24)}"><label>Pul qabul/qaytarish dalili<input name="reason" required maxlength="500" class="form-input"></label><button class="btn-primary">{label}</button></form>'
@@ -1062,7 +1068,7 @@ class Handler(SimpleHTTPRequestHandler):
                         controls+=payment_form(f'/admin/returns/{r["id"]}/refund',f'{r["quantity"]} dona uchun naqd pul qaytarilganini qayd etish')
             controls+='<h2>To‘lov tarixi</h2>'
             for event in db.execute('SELECT pe.* FROM payment_events pe JOIN payments p ON p.id=pe.payment_id WHERE p.order_id=? ORDER BY pe.id',(order['id'],)):
-                controls+=f'<p>{html.escape(event["new_status"])} · {event["amount"]//100:,} so‘m · {time.strftime("%Y-%m-%d %H:%M",time.localtime(event["created_at"]))}</p>'
+                controls+=f'<p>{html.escape(status_label(event["new_status"]))} · {event["amount"]//100:,} so‘m · {time.strftime("%Y-%m-%d %H:%M",time.localtime(event["created_at"]))}</p>'
         if has_permission(user,'orders.read'):
                 from admin_workflow import packing_list
                 controls=packing_list(db,order)+controls

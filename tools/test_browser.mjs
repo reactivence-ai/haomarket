@@ -58,7 +58,16 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--inspect-product')){
+  if(process.argv.includes('--cash-review')){
+    const result=await (await import('./browser_cash_review.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,output,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--sessions')){
+    const result=await (await import('./browser_sessions.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,credentials,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({...result,layout:results},null,2));
+  }else if(process.argv.includes('--cash')){
+    const result=await (await import('./browser_cash.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,widths,credentials,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({...result,layout:results},null,2));
+  }else if(process.argv.includes('--inspect-product')){
     await login('operator');await nav('/admin/products?edit='+process.argv[process.argv.indexOf('--inspect-product')+1]);
     await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});
     const overflow=await evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth).map(e=>({tag:e.tagName,cls:e.className,name:e.name,text:e.tagName==='BUTTON'?e.innerText:'',width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right}))");
@@ -233,32 +242,8 @@ try{
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:process.argv.includes('--product')?'product':process.argv.includes('--remaining')?'remaining':'actions',...result},null,2));
     console.log(JSON.stringify({passed:true,mode:'actions',count:result.actions.length,output}));
   }else if(process.argv.includes('--pwa')){
-    stage='legacy worker';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
-    await until(()=>evaluate('!!navigator.serviceWorker.controller'));
-    assert(await evaluate("caches.has('hao-public-v5')"));
-    await evaluate("caches.open('unrelated-audit').then(c=>c.put('/preserve',new Response('marker')))");
-    await login('superadmin');await nav('/admin/audit?q=no-such-event');await nav('/profil');
-    legacyWorker=false;stage='service worker upgrade';await evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)');
-    await until(()=>evaluate('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)'));
-    await cdp('Page.navigate',{url:'about:blank'});await sleep(500);await nav('/katalog');
-    await until(()=>evaluate("caches.has('hao-public-v5').then(v=>!v)"));
-    assert(await evaluate("caches.has('hao-public-v6')"));assert(await evaluate("caches.has('unrelated-audit')"));
-    const paths=await evaluate("caches.open('hao-public-v6').then(async c=>(await c.keys()).map(r=>new URL(r.url).pathname))");
-    assert(paths.every(p=>p==='/offline.html'||p.startsWith('/assets/')));
-    stage='upgraded offline';gatewayOnline=false;await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
-    for(const route of ['/admin','/profil','/buyurtma/nonexistent']){
-      await cdp('Page.navigate',{url:base+route});await until(()=>evaluate("document.title==='HAO Market - Offline'"));
-    }
-    gatewayOnline=true;await cdp('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});await nav('/katalog');
-    stage='PWA install';let install={status:'blocked'};
-    try{
-      const manifest=await cdp('Page.getAppManifest');assert(manifest.url);assert(!manifest.errors.length);
-      const manifestId=base+'/';await cdp('PWA.install',{manifestId,installUrlOrBundleUrl:base+'/katalog'});
-      const state=await cdp('PWA.getOsAppState',{manifestId});install={status:'installed',state};
-      await cdp('PWA.uninstall',{manifestId});install.cleanup='uninstalled from isolated test profile';
-    }catch(e){install={status:'blocked',reason:e.message};}
-    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,mode:'pwa',legacy:'hao-public-v5',current:'hao-public-v6',unrelated_cache_preserved:true,private_cache_entries:0,offline_routes:3,install},null,2));
-    console.log(JSON.stringify({passed:true,mode:'pwa',output,install}));
+    const result=await (await import('./browser_pwa_acceptance.mjs')).run({nav,login,submit,fill,click,evaluate,cdp,until,sleep,fixture,output,base,setLegacy:v=>{legacyWorker=v;},setOnline:v=>{gatewayOnline=v;},mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--smoke')){
     await login('superadmin');await widths('audit-export','/admin/audit?q=browser-no-match');await widths('settings-final','/admin/settings');
     stage='real browser offline';await nav('/katalog');await evaluate('navigator.serviceWorker.ready.then(()=>true)');await nav('/katalog');
