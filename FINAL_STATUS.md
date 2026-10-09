@@ -1,3 +1,9 @@
+## 2026-10-09: bannerga moslik filtri — eng oxirgi qoida
+
+Avval moslik, keyin yaratilgan vaqt bo‘yicha eng yangi5tagacha. Hozir **19 Paxtali beysbolka,18 Klassik charm kamar,17 Minimalistik bel sumkasi**. Paypoq faqat bannerdan chiqarildi; katalogda qolgan. Sharf va eski tik kiyim suratlari keng kesilishga mos emas; son3ta bo‘lgani uchun nomos mahsulot qo‘shilmadi. Qo‘lda tanlash jarayoni yo‘q.
+
+6 tegishli avtomatik test PASS; LAN1280/390px barcha3 slayd/6 CTA/avtomatik qaytish tekshirildi. [Mezonlar va dalillar](BANNER_ELIGIBILITY_REPORT.md), [desktop/mobil skrinshotlar](BANNER_ELIGIBILITY_GALLERY.html). Dizayn, boshqa bo‘limlar, baza, original rasmlar va Click saqlandi. Jismoniy telefon tekshirilmagan.
+
 ## 2026-10-09: hero to‘liq maydonni qoplaydi — oxirgi talab
 
 Faqat hero `picture/img` qatlamlari to‘liq kenglik/balandlik va `cover`ga o‘tkazildi; desktop/mobil fokuslari moslandi. Oldingi hero uchun `contain` talabi shu yangi topshiriq bilan almashtirildi; kartalarning `contain` holati saqlandi. 350/420px balandlik, menyu, kategoriya va karusel JS o‘zgarmadi.

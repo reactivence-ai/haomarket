@@ -7,12 +7,12 @@ export async function run({nav,evaluate,cdp,until,output}){
  for(const width of [1280,390]){
   await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<700});await nav('/');
   await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
-  for(let index=0;index<5;index++){
+  for(let index=0;index<3;index++){
    await until(()=>evaluate(`Number(document.querySelector('[data-product-hero]').dataset.index)===${index}`));
    await until(()=>evaluate("document.querySelector('[data-hero-slide].is-current img').complete"));
    await new Promise(resolve=>setTimeout(resolve,900));
    const sample=await evaluate(`(()=>{const h=document.querySelector('[data-product-hero]'),s=h.querySelector('.is-current'),i=s.querySelector('img'),p=s.querySelector('picture'),a=s.querySelector('a');const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}};return {id:Number(s.dataset.productId),hero:box(h),picture:box(p),image:box(i),fit:getComputedStyle(i).objectFit,position:getComputedStyle(i).objectPosition,src:i.currentSrc,loaded:i.naturalWidth>0,url:a.getAttribute('href'),cta:box(a),gradient:getComputedStyle(s,'::after').backgroundImage,overflow:document.documentElement.scrollWidth>innerWidth}})()`);
-   assert.equal(sample.id,[22,20,19,18,17][index]);assert(sample.loaded&&!sample.overflow);assert.equal(sample.fit,'cover');
+   assert.equal(sample.id,[19,18,17][index]);assert(sample.loaded&&!sample.overflow);assert.equal(sample.fit,'cover');
    for(const b of [sample.picture,sample.image])for(const k of ['x','y','width','height'])assert(Math.abs(b[k]-sample.hero[k])<1,'Image does not fill hero');
    assert.equal(sample.hero.height,width<700?350:420);assert(sample.src.includes('/responsive/'));assert(sample.url.endsWith('-'+sample.id));
    // Real CTA Ctrl-click, inspect the opened tab URL rather than the href alone.
@@ -26,5 +26,7 @@ export async function run({nav,evaluate,cdp,until,output}){
   }
   await until(()=>evaluate("document.querySelector('[data-product-hero]').dataset.index==='0'"));
  }
- result.passed=true;return result;
+ await nav('/katalog');
+ assert(await evaluate("!!document.querySelector('[data-product-id=\"22\"]')"));
+ result.sock_still_in_catalog=true;result.passed=true;return result;
 }

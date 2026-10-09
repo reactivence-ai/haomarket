@@ -13,7 +13,7 @@ class BannerTests(ExistingFixture,CommerceTests):
             p={**original,'active':1,'presentation_image':True,'image':'/assets/products/archive.webp'}
             config={'media':{str(self.pid):{'original_path':original['image'],'path':p['image']}}}
             before=[tuple(r) for r in db.execute('SELECT * FROM product_images')]
-            with patch.object(presentation,'settings',return_value=config),patch.object(presentation,'test_ids',return_value=set()),patch.object(presentation,'image_exists',return_value=True),patch.object(presentation,'local_preview',return_value=True):
+            with patch.object(presentation,'settings',return_value=config),patch.object(presentation,'test_ids',return_value=set()),patch.object(presentation,'image_exists',return_value=True),patch.object(presentation,'local_preview',return_value=True),patch.object(banner_selection,'composition_eligible',return_value=True):
                 self.assertTrue(banner_selection.eligible(db,p))
                 self.assertIn('data-hero-slide',home_products.banner(banner_selection.latest(db,[p])))
                 with patch.object(presentation,'local_preview',return_value=False):self.assertFalse(banner_selection.eligible(db,p))
@@ -52,7 +52,7 @@ class BannerTests(ExistingFixture,CommerceTests):
             def result():
                 rows=[commerce.public_product(db,db.execute('SELECT * FROM catalog_products WHERE id=?',(pid,)).fetchone()) for pid in ids]
                 return [p['id'] for p in banner_selection.latest(db,rows)]
-            with patch.object(presentation,'image_exists',return_value=True):
+            with patch.object(presentation,'image_exists',return_value=True),patch.object(banner_selection,'composition_eligible',return_value=True):
                 self.assertEqual(result(),ids[:0:-1])
                 db.execute("UPDATE catalog_products SET updated_at=999999,name='Edited oldest' WHERE id=?",(ids[0],));self.assertEqual(result(),ids[:0:-1])
                 db.execute('UPDATE catalog_products SET active=0 WHERE id=?',(ids[-1],));self.assertEqual(result(),ids[-2::-1])
