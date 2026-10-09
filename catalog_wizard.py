@@ -58,6 +58,7 @@ def render_section(db,product,params,token,cats):
     elif step==3:
         out+='<p>Mahsulotning haqiqiy suratini yuklang. Demo avtomatik tasdiqlanmaydi; manba va foydalanish huquqini qayd eting.</p>'
         photos=db.execute('SELECT * FROM product_images WHERE product_id=? ORDER BY position,id',(p['id'],)).fetchall()
+        if not any(img['confirmed'] for img in photos):out+='<p role="status" class="admin-card">Surat kerak: mahsulotga mos rasm va foydalanish huquqini tekshiring. Saqlangan eski yoki namuna rasm avtomatik tasdiqlanmaydi.</p>'
         primary=next((img['id'] for img in photos if img['confirmed']),None)
         for img in photos:
             if img['id']==primary:out+='<p><strong>Asosiy surat</strong></p>'

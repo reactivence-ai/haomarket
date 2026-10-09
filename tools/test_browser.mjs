@@ -8,7 +8,7 @@ const root=path.resolve(import.meta.dirname,'..');
 const fixture=path.resolve(process.argv[2]||'');
 assert(fixture.startsWith(path.join(root,'.audit')+path.sep));
 const meta=JSON.parse(fs.readFileSync(path.join(fixture,'run.json'),'utf8'));
-let base=meta.base;let gateway,gatewayOnline=true;let legacyWorker=process.argv.includes('--pwa');
+let base=process.argv.includes("--lan")?"http://192.168.19.100:63473":meta.base;let gateway,gatewayOnline=true;let legacyWorker=process.argv.includes('--pwa');
 const oldWorker=legacyWorker?execFileSync('git',['show','39efcf3^:sw.js'],{cwd:root,encoding:'utf8'}):'';
 if(process.argv.includes('--smoke')||process.argv.includes('--pwa')){
   // A loopback proxy lets us disconnect service-worker fetches too. CDP page-only
@@ -22,6 +22,8 @@ if(process.argv.includes('--smoke')||process.argv.includes('--pwa')){
   await new Promise(r=>gateway.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+gateway.address().port;
 }
 const output=path.join(fixture,'browser-'+Date.now());fs.mkdirSync(output);
+const provenance=path.join(output,'created-records-before.json');
+execFileSync('python',['-B',path.join(root,'tools/browser_provenance.py'),fixture,provenance,'begin']);
 const reuseAt=process.argv.indexOf('--reuse-profile');
 const profile=reuseAt<0?path.join(output,'profile'):path.resolve(process.argv[reuseAt+1]);
 assert(profile.startsWith(fixture+path.sep));
@@ -58,7 +60,13 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--cash-review')){
+  if(process.argv.includes('--hero-engine')){
+    const result=await (await import('./browser_hero_engine.mjs')).run({nav,evaluate,cdp,sleep,fixture,until,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--customer-cleanup')){
+    const result=await (await import('./browser_customer_cleanup.mjs')).run({nav,login,click,fill,submit,evaluate,cdp,until,sleep,output,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--cash-review')){
     const result=await (await import('./browser_cash_review.mjs')).run({login,nav,submit,fill,click,evaluate,cdp,until,sleep,fixture,output,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--sessions')){
@@ -331,4 +339,4 @@ try{
   console.log(JSON.stringify({passed:true,layout_checks:results.length,output,flow:'product variant receipt catalog cart checkout fulfill cash return refund report',product_id:pid}));
   }
 }catch(e){fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:false,stage,message:e.message,diagnostic:ws?await evaluate("({path:location.pathname,title:document.title,controlled:!!navigator.serviceWorker?.controller,online:navigator.onLine})").catch(()=>null):null,results},null,2));console.error(JSON.stringify({passed:false,stage,message:e.message,output}));process.exitCode=1;}
-finally{fs.writeFileSync(path.join(output,'browser-errors.json'),JSON.stringify(browserErrors,null,2));if(ws){try{await cdp('Browser.close');}catch{}ws.close();}browser.kill();if(gateway){gateway.closeAllConnections();gateway.close();}}
+finally{execFileSync('python',['-B',path.join(root,'tools/browser_provenance.py'),fixture,provenance,'finish']);fs.writeFileSync(path.join(output,'browser-errors.json'),JSON.stringify(browserErrors,null,2));if(ws){try{await cdp('Browser.close');}catch{}ws.close();}browser.kill();if(gateway){gateway.closeAllConnections();gateway.close();}}

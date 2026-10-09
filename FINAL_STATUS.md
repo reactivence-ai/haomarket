@@ -1,3 +1,16 @@
+## 2026-10-09: xaridor ko‘rinishi — joriy natija
+
+LAN: **http://192.168.19.100:63473/**. [Sabablar va har band dalili](CUSTOMER_CLEANUP_REPORT.md), [48 sinov yozuvi inventari](CUSTOMER_TEST_INVENTORY.md), [desktop/mobil ekranlar](CUSTOMER_CLEANUP_GALLERY.html).
+
+**PASS:** sinov kolleksiyasini asosiy assortimentdan ajratish; avtomatik brauzer yangi IDlarini qayd qilish; umumiy karta shabloni va teng rasm maydoni; #22 paypoqning mavjud arxiv fayli; sevimlilar,360/390/640/768/1280px variant→savat va hisoblagich; variantsiz sinov kartasi, qoldiqsiz225, admin rasm ogohlantirishi.16 avtomatik test PASS. Mahsulot/kategoriya/variant/rasm/hisob/buyurtma jadvallari saqlangan, Click0/0.
+
+**Hero — surat kutilmoqda:** eski250/249/248/247/246 turli IDlar bo‘lsa ham aynan bir xil rasmni ko‘rsatgan. Endi testlar chiqarilgan; asosiy assortimentda tasdiqlangan mos banner surati0. Oddiy sahifadagi ikki aylanish PASS emas. JSning o‘zi alohida nazorat DOM namunasida1280/390px, ikki to‘liq aylanishdan o‘tdi. Jismoniy telefon va uchta foydalanuvchi skrinshoti bilan bevosita taqqoslash tekshirilmadi. Oldingi tashqi ma’lumot/PWA/production bandlari ochiq.
+
+
+## 2026-10-08: telefon sinoviga tayyor
+
+LAN: http://192.168.19.100:63473/ ? [tarmoq, firewall, PWA cheklovi va stop tartibi](PHONE_ACCEPTANCE_READY.md). Tayyorgarlik PASS; haqiqiy telefon qabuli **TEKSHIRILMAGAN**. Yangi alohida nusxa, mavjud hisoblar, Click0/0; dizayn va asl ma’lumotlar saqlandi. Oldingi 63472 serveri hozir ishlamaydi.
+
 ## 2026-10-08: naqd to‘lov, sessiya va PWA — joriy qabul
 
 **Joriy sinov: http://127.0.0.1:63472/**. [Yagona yangi hisobot va PASS/FAIL/TEKSHIRILMAGAN jadvali](REMAINING_ACCEPTANCE_REPORT.md), [desktop/mobil ekran dalillari](REMAINING_ACCEPTANCE_GALLERY.html). Boshlang‘ich `929ab32`/`43abec9` ishlari takroran yaratilmagan.

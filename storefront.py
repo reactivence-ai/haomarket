@@ -19,7 +19,9 @@ def gallery(paths,name,featured=False):
 
 
 def featured(db):
-    row=db.execute('SELECT p.* FROM catalog_products p WHERE active=1 AND EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND confirmed=1) ORDER BY p.id DESC LIMIT 1').fetchone()
+    import presentation
+    rows=presentation.visible(db,[dict(r) for r in db.execute('SELECT p.* FROM catalog_products p WHERE active=1 AND EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND confirmed=1) ORDER BY p.created_at DESC,p.id DESC')])
+    row=rows[0] if rows else None
     if not row:return ''
     images=[r[0] for r in db.execute('SELECT path FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 6',(row['id'],))]
     return '<section class="home-feature"><div><p class="eyebrow">Katalogdan tanlov</p><h2>'+e(row['name'])+'</h2><a class="btn-secondary" href="/mahsulot/'+e(row['slug'])+'-'+str(row['id'])+'">Mahsulotni ko‘rish</a></div>'+gallery(images,row['name'],True)+'</section>'
@@ -34,7 +36,7 @@ def card(p,variants,favorite_action,csrf,rating,count):
     if p['available']<=0:action='<button class="btn-secondary" disabled>Hozir mavjud emas</button>'
     elif choice:action=f'<a class="btn-primary card-cart" href="{path}">{icon("cart")}<span>Variant tanlash</span></a>'
     else:action=f'<form action="/savat/{p["id"]}" method="post" data-cart-add-form><input type="hidden" name="_token" value="{csrf}"><input type="hidden" name="quantity" value="1"><input type="hidden" name="variant_id" value="{variants[0]["id"]}"><button class="btn-primary card-cart" data-cart-add-submit>{icon("cart")}<span data-button-label>Savatga</span></button></form>'
-    return f'<article class="catalog-card">{favorite_action}<a href="{path}" class="catalog-card-link">{photo}<div class="catalog-card-info"><h3>{e(p["name"])}</h3>{review}<b>{p["price"]//100:,} so‘m</b></div></a><div class="catalog-card-form">{action}</div></article>'
+    return f'<article class="catalog-card" data-product-id="{p["id"]}">{favorite_action}<a href="{path}" class="catalog-card-link">{photo}<div class="catalog-card-info"><h3>{e(p["name"])}</h3>{review}<b>{p["price"]//100:,} so‘m</b></div></a><div class="catalog-card-form">{action}</div></article>'
 
 def catalog_selection(db, products, params):
     """Database categories (including descendants), optional public attributes."""

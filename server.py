@@ -642,7 +642,7 @@ class Handler(SimpleHTTPRequestHandler):
             products = [p for p in products if category.lower() in p["category"].lower()]
         if sort == "price_asc": products.sort(key=lambda p:p["price"])
         elif sort == "price_desc": products.sort(key=lambda p:p["price"], reverse=True)
-        else: products.sort(key=lambda p:p["id"], reverse=True)
+        else: products.sort(key=lambda p:(p["created_at"],p["id"]), reverse=True)
         categories = ["Barchasi"]+sorted({p["category"] for p in rows if not p['category_id']})
         chips = dynamic_categories + "".join(f'<a class="btn-secondary" href="/katalog?{html.escape(urlencode({"q": query,"category": name,"sort": sort}),quote=True)}">{html.escape(name)}</a>' for name in categories if name!='Barchasi')
         catalog_count=len(products)
@@ -656,7 +656,7 @@ class Handler(SimpleHTTPRequestHandler):
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")
             rating, review_count = ratings.get(product["id"], (0, 0))
             favorite = "♥" if product["id"] in favorite_ids else "♡"
-            favorite_action = f'''<form action="/sevimlilar/{product['id']}" method="post" class="absolute left-4 top-4 z-10"><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="next" value="/katalog"><button class="grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow" aria-label="Sevimlilarga qo‘shish">{favorite}</button></form>''' if user else '<a href="/kirish?next=/katalog" class="absolute left-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow">♡</a>'
+            favorite_action = f'''<form action="/sevimlilar/{product['id']}" method="post" class="absolute left-4 top-4 z-10"><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="next" value="/katalog"><button class="grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow" aria-label="Sevimlilarga qo‘shish">{favorite}</button></form>''' if user else '<a href="/kirish?next=/katalog" aria-label="Sevimlilarga qo‘shish uchun kirish" class="absolute left-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-xl shadow">♡</a>'
             with sqlite3.connect(DB) as db:
                 db.row_factory=sqlite3.Row
                 variants=db.execute('SELECT * FROM product_variants WHERE product_id=? AND active=1 ORDER BY id',(product['id'],)).fetchall()
@@ -776,7 +776,7 @@ class Handler(SimpleHTTPRequestHandler):
         relative = Path(*parts[2:])
         images = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif"}
         permitted = (
-            relative.as_posix() in {"home-restored.css", "home-restored.js", "product-hero.js", "customer-restored.css", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
+            relative.as_posix() in {"product-cards.css", "home-restored.css", "home-restored.js", "product-hero.js", "customer-restored.css", "marketplace.css", "admin-catalog.js", "gallery.js", "cart-session-fix.js", "original/app.css", "original/app.js", "photo-pending.svg", "icon.svg", "icon-192.png", "icon-512.png", "pwa.js"}
             or (relative.parts and relative.parts[0] in {"products", "market"} and target.suffix.lower() in images)
         )
         if not permitted or asset_root not in target.parents or not target.is_file():
@@ -944,7 +944,7 @@ class Handler(SimpleHTTPRequestHandler):
         shell = shell.replace('data-cart-count>0', f'data-cart-count>{count}')
         import home_restore
         shell=re.sub(r'<header class="market-header">.*?</header>',lambda _:home_restore.navigation(ROOT,count,urlparse(self.path).path),shell,flags=re.S)
-        shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"></head>')
+        shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"><link rel="stylesheet" href="/assets/product-cards.css?v=3"></head>')
         script_version=hashlib.sha256((ROOT/'assets/original/app.js').read_bytes()).hexdigest()[:12]
         shell=shell.replace('src="/assets/original/app.js"','src="/assets/original/app.js?v='+script_version+'"')
         for asset in ('gallery.js','customer-restored.css'):

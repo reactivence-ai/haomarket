@@ -27,8 +27,12 @@ def media(db, product):
 
 def visible(db, products, tests=False):
     hidden=test_ids(db)
-    preview=preview_ids(db)
-    return [p for p in products if (str(p['id']) in hidden)==tests or (not tests and str(p['id']) in preview)]
+    seen=set()
+    result=[]
+    for p in products:
+        if p['id'] not in seen and (str(p['id']) in hidden)==tests:
+            result.append(p);seen.add(p['id'])
+    return result
 
 def preview_ids(db):
     """Explicit local-only allowlist. Never turns a demo image into an approval."""
@@ -65,8 +69,12 @@ def banner_media(db,product):
 
 def test_ids(db):
     """Existing fixture provenance survives DB copies; never classify by name alone."""
-    hidden=set(settings(db).get('test_products',{}))
+    config=settings(db)
+    hidden=set(config.get('test_products',{})) | {str(pid) for pid in config.get('demo_preview_ids',[])}
     if db is None:return hidden
+    # Exact seed provenance, not a product-name or shared-photo guess.
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='inventory_movements'").fetchone():
+        hidden.update(str(r[0]) for r in db.execute("SELECT DISTINCT product_id FROM inventory_movements WHERE reference='catalog_expansion' AND reason='initial_stock' AND product_id BETWEEN 201 AND 216"))
     for row in db.execute('''SELECT p.id,p.slug,p.source,
         EXISTS(SELECT 1 FROM admin_audit a WHERE a.entity='product' AND a.entity_id=CAST(p.id AS TEXT) AND a.reason LIKE '%Browser%'),
         EXISTS(SELECT 1 FROM product_images i WHERE i.product_id=p.id AND (lower(i.evidence) LIKE '%synthetic%' OR lower(i.evidence) LIKE 'demo licensed photograph;%')),
@@ -89,8 +97,6 @@ def test_categories(db):
             if more<=descendants:break
             descendants|=more
         linked={pid for pid,cat in products if cat in descendants}
-        if linked & preview_ids(db):
-            hidden.discard(str(cid));continue
         if linked and linked<=tests:hidden.add(str(cid))
     return hidden
 

@@ -12,6 +12,19 @@ import presentation
 
 
 class PresentationTests(unittest.TestCase):
+    def test_public_partition_deduplicates_ids_not_names_or_photos(self):
+        rows=[{'id':1,'name':'Same','image':'same.png'},{'id':1,'name':'Same','image':'same.png'},{'id':2,'name':'Same','image':'same.png'},{'id':9}]
+        with patch.object(presentation,'settings',return_value={'demo_preview_ids':[9]}):
+            self.assertEqual([p['id'] for p in presentation.visible(None,rows)],[1,2])
+            self.assertEqual([p['id'] for p in presentation.visible(None,rows,True)],[9])
+
+    def test_empty_explicit_test_category_and_preview_category_stay_hidden(self):
+        db=sqlite3.connect(':memory:')
+        db.executescript('CREATE TABLE categories(id INTEGER,parent_id INTEGER);CREATE TABLE catalog_products(id INTEGER,category_id INTEGER);INSERT INTO categories VALUES(1,NULL),(2,NULL),(3,NULL);INSERT INTO catalog_products VALUES(9,2),(10,3);')
+        with patch.object(presentation,'settings',return_value={'test_categories':{'1':'exact test ID'}}),patch.object(presentation,'test_ids',return_value={'9'}),patch.object(presentation,'preview_ids',return_value={'9'}):
+            self.assertEqual(presentation.test_categories(db),{'1','2'})
+        db.close()
+
     def test_banner_composition_is_preview_only_and_bound_to_current_photo(self):
         product=dict(id=9,image='/assets/source.webp',demo_preview=True)
         config={'banner_images':{'9':dict(source=product['image'],desktop='/assets/wide.png',mobile='/assets/mobile.png',desktop_position='60% 50%',mobile_position='50% 0%')}}
@@ -50,7 +63,8 @@ class PresentationTests(unittest.TestCase):
         config={'demo_preview_ids':[9],'test_products':{'9':'explicit demo ID'}}
         with patch.object(presentation,'settings',return_value=config),patch.dict('os.environ',good):
             self.assertEqual(presentation.preview_ids(None),{'9'})
-            self.assertEqual(presentation.visible(None,[{'id':9}]),[{'id':9}])
+            self.assertEqual(presentation.visible(None,[{'id':9}]),[])
+            self.assertEqual(presentation.visible(None,[{'id':9}],tests=True),[{'id':9}])
             for key,value in [('HAO_DEMO_PREVIEW','0'),('HAO_BASE_URL','https://haomarket.uz'),('HAO_CLICK_ENABLED','1'),('HAO_CLICK_HOSTED_ENABLED','1'),('HAO_BASE_URL','')]:
                 with patch.dict('os.environ',{key:value}):
                     self.assertFalse(presentation.preview_ids(None))

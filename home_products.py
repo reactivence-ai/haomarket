@@ -24,11 +24,6 @@ def banner(rows):
 
 def card(p,variants,token,favorite=False,authenticated=False):
     path=url(p);pid=p['id']
-    photo=f'<div class="home-product-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="home-photo-pending" role="img" aria-label="Mahsulot surati tayyorlanmoqda"><span aria-hidden="true">▧</span>Surat tayyorlanmoqda</div>'
     heart=f'<form action="/sevimlilar/{pid}" method="post"><input type="hidden" name="_token" value="{e(token)}"><input type="hidden" name="next" value="/#tanlangan"><button class="home-favorite" aria-label="{e(p["name"])}: sevimlilar" aria-pressed="{str(favorite).lower()}">{"♥" if favorite else "♡"}</button></form>' if authenticated else '<a class="home-favorite" href="/kirish?next=/sevimlilar" aria-label="Sevimlilarga qo‘shish uchun kirish">♡</a>'
-    # The existing editor stores Standart/Asosiy for a product without choices.
-    choice=len(variants)!=1 or any(v['size'] not in ('','Standart') or v['color'] not in ('','Asosiy') or v['label'] not in ('','Standart') or json.loads(v['attributes_json'] or '{}') for v in variants)
-    if p['available']<=0:action='<button class="btn-secondary" disabled>Hozir mavjud emas</button>'
-    elif choice:action=f'<a class="btn-primary" href="{path}">Variantni tanlash</a>'
-    else:action=f'<form action="/savat/{pid}" method="post" data-cart-add-form><input type="hidden" name="_token" value="{e(token)}"><input type="hidden" name="variant_id" value="{variants[0]["id"]}"><input type="hidden" name="quantity" value="1"><button class="btn-primary" data-cart-add-submit><span data-button-label>Savatga qo‘shish</span></button></form>'
-    return f'<article class="home-product" data-product-id="{pid}">{heart}<a class="home-product-link" href="{path}">{photo}<div class="home-product-copy"><p>{e(p["category"])}</p><h3>{e(p["name"])}</h3><b>{p["price"]//100:,} so‘m</b></div></a><div class="home-product-actions">{action}</div></article>'
+    import storefront
+    return storefront.card(p,variants,heart,token,0,0)
