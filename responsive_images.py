@@ -76,5 +76,5 @@ def store_upload(root,target,raw,normalized):
     prepare('/'+target.relative_to(root).as_posix(),root)
 
 CARD_SIZES='(max-width:640px) calc((100vw - 42px) / 2), (max-width:1000px) calc((100vw - 64px) / 3), (min-width:1480px) 335px, calc((100vw - 120px) / 4)'
-HERO_SIZES='(max-width:700px) calc((100vw - 32px) * .48), (min-width:1480px) 756px, calc((100vw - 80px) * .54)'
+HERO_SIZES='(max-width:700px) calc(100vw - 32px), (min-width:1480px) 1400px, calc(100vw - 80px)'
 GALLERY_SIZES='(max-width:768px) calc(100vw - 56px), 640px'

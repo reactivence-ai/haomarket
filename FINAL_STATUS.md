@@ -1,3 +1,9 @@
+## 2026-10-09: hero to‘liq maydonni qoplaydi — oxirgi talab
+
+Faqat hero `picture/img` qatlamlari to‘liq kenglik/balandlik va `cover`ga o‘tkazildi; desktop/mobil fokuslari moslandi. Oldingi hero uchun `contain` talabi shu yangi topshiriq bilan almashtirildi; kartalarning `contain` holati saqlandi. 350/420px balandlik, menyu, kategoriya va karusel JS o‘zgarmadi.
+
+**PASS:** haqiqiy LANda1280/390px, barcha5 slayd, 10 haqiqiy CTA bosishi, rasm yuklanishi/to‘liq qoplash va avtomatik boshiga qaytish. JavaScript/HTTP500 xatosi0. [Hisobot](HERO_COVER_REPORT.md), [10 skrinshot](HERO_COVER_GALLERY.html). **TEKSHIRILMAGAN:** jismoniy telefon. Asl baza/rasmlar va Click sozlamalariga tegilmadi.
+
 ## 2026-10-09: rasmlar avtomatik moslashuvi — joriy natija
 
 LAN: **http://192.168.19.100:63473/**. [Bajarilgan ishlar, test va chegaralar](RESPONSIVE_IMAGES_REPORT.md), [oldin/keyin desktop va mobil ekranlar](RESPONSIVE_IMAGES_GALLERY.html).

@@ -54,16 +54,16 @@
  .hero-background-copy h1{font-size:clamp(34px,9.6vw,58px);line-height:1.03;margin-bottom:24px}
  .hero-sample{margin-top:10px}
 }
-/* Fixed geometry, independent of image dimensions. Preserve the whole product. */
+/* Compact geometry; full-bleed hero only. Cards keep their contain layout. */
 .hero-background{height:420px;min-height:420px}
-.hero-background-slide>picture{inset:16px 24px 88px auto;width:54%;height:auto}
-.hero-background-slide>picture>img{object-fit:contain;object-position:center}
-.hero-background-slide::after{background:linear-gradient(90deg,rgba(12,10,9,.5),transparent 52%)}
+.hero-background-slide>picture{position:absolute;inset:0;width:100%;height:100%;max-width:none;padding:0}
+.hero-background-slide>picture>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;padding:0;object-fit:cover;object-position:var(--hero-cover-desktop,50% 50%)}
+.hero-background-slide::after{background:linear-gradient(90deg,rgba(12,10,9,.64),rgba(12,10,9,.3) 34%,transparent 68%)}
 .hero-background-copy{left:44px;right:auto;top:42%;bottom:auto;transform:translateY(-50%);max-width:38%}
 .hero-background-copy h1{font-size:clamp(32px,3.7vw,52px);margin-bottom:22px;line-height:1.06}
 @media(max-width:700px){
  .hero-background{height:350px;min-height:350px}
- .hero-background-slide>picture{inset:12px 8px 88px auto;width:48%;height:auto}
+ .hero-background-slide>picture>img{object-position:var(--hero-cover-mobile,50% 50%)}
  .hero-background-copy{left:18px;right:auto;top:39%;bottom:auto;max-width:44%}
  .hero-background-copy h1{font-size:clamp(25px,5.9vw,38px);margin-bottom:18px}
  .hero-background-copy .btn-primary{font-size:11px;padding:10px;min-height:44px;white-space:normal}
@@ -71,3 +71,10 @@
 }
 @media(max-height:500px){.hero-background{height:360px;min-height:360px}}
 @media(max-width:700px) and (max-height:500px){.hero-background{height:320px;min-height:320px}}
+
+/* Focus points for current photos; no product/photo records are changed. */
+.hero-background-slide[data-product-id="22"]{--hero-cover-desktop:50% 90%;--hero-cover-mobile:50% 55%}
+.hero-background-slide[data-product-id="20"]{--hero-cover-desktop:50% 58%;--hero-cover-mobile:50% 50%}
+.hero-background-slide[data-product-id="19"]{--hero-cover-desktop:50% 62%;--hero-cover-mobile:50% 55%}
+.hero-background-slide[data-product-id="18"]{--hero-cover-desktop:50% 58%;--hero-cover-mobile:50% 50%}
+.hero-background-slide[data-product-id="17"]{--hero-cover-desktop:50% 55%;--hero-cover-mobile:50% 50%}
