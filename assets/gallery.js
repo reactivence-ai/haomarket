@@ -7,7 +7,7 @@ document.querySelectorAll('[data-gallery]').forEach(root=>{
   index=(n+slides.length)%slides.length;root.dataset.galleryIndex=String(index);
   slides.forEach((s,i)=>s.hidden=i!==index);thumbs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
   const position=(index+1)+' / '+slides.length;root.querySelector('[data-position]').textContent=position;
-  if(dialog.open){const source=slides[index].querySelector('img'),target=dialog.querySelector('img');target.src=source.src;target.alt=source.alt;dialog.querySelector('[data-dialog-position]').textContent=position;}
+  if(dialog.open){const source=slides[index].querySelector('img'),target=dialog.querySelector('img');target.src=source.src;target.srcset=source.srcset;target.sizes="(max-width:768px) 90vw, 1000px";target.alt=source.alt;dialog.querySelector('[data-dialog-position]').textContent=position;}
  }
  root.querySelectorAll('[data-gallery-open]').forEach(button=>button.addEventListener('click',()=>{
   if(Date.now()<suppressUntil)return;

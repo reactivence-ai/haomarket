@@ -279,7 +279,9 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             new_path=old['path'];replacement=None
             if upload is not None:
                 directory=Path(h.root_path)/'assets/products/uploads';directory.mkdir(parents=True,exist_ok=True)
-                replacement=directory/(secrets.token_hex(20)+'.webp');replacement.write_bytes(upload)
+                replacement=directory/(secrets.token_hex(20)+'.webp')
+                import responsive_images
+                responsive_images.store_upload(h.root_path,replacement,form['image_file'],upload)
                 new_path='/assets/products/uploads/'+replacement.name
             try:
                 db.execute('UPDATE product_images SET path=?,position=?,confirmed=?,evidence=?,confirmed_at=?,confirmed_by=? WHERE id=?',(new_path,position,confirmed,evidence,when,actor,iid))
@@ -293,7 +295,8 @@ def handle_write(h,session,user,path,form,db_path,require,audit,sync):
             if db.execute('SELECT COUNT(*) FROM product_images WHERE product_id=?',(pid,)).fetchone()[0]>=20:raise ValueError('Mahsulotga 20 tagacha rasm')
             directory=Path(h.root_path)/'assets/products/uploads';directory.mkdir(parents=True,exist_ok=True)
             filename=secrets.token_hex(20)+'.webp';target=directory/filename
-            target.write_bytes(upload)
+            import responsive_images
+            responsive_images.store_upload(h.root_path,target,form['image_file'],upload)
             try:
                 iid=db.execute('INSERT INTO product_images(product_id,path,position,created_at) VALUES(?,?,?,?)',(pid,'/assets/products/uploads/'+filename,100,int(time.time()))).lastrowid
                 audit(db,user['id'],'image.upload','image',iid,None,{'product_id':pid,'confirmed':0},reason)

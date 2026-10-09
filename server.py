@@ -944,7 +944,7 @@ class Handler(SimpleHTTPRequestHandler):
         shell = shell.replace('data-cart-count>0', f'data-cart-count>{count}')
         import home_restore
         shell=re.sub(r'<header class="market-header">.*?</header>',lambda _:home_restore.navigation(ROOT,count,urlparse(self.path).path),shell,flags=re.S)
-        shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"><link rel="stylesheet" href="/assets/product-cards.css?v=3"></head>')
+        shell=shell.replace('<body>','<body class="customer-original">').replace('</head>','<link rel="stylesheet" href="/assets/customer-restored.css"><link rel="stylesheet" href="/assets/product-cards.css?v=4"></head>')
         script_version=hashlib.sha256((ROOT/'assets/original/app.js').read_bytes()).hexdigest()[:12]
         shell=shell.replace('src="/assets/original/app.js"','src="/assets/original/app.js?v='+script_version+'"')
         for asset in ('gallery.js','customer-restored.css'):

@@ -23,3 +23,5 @@ view-source_*.html
 
 # Runtime uploaded photos are backed up with runtime data
 assets/products/uploads/
+.media-originals/
+assets/products/responsive/

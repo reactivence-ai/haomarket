@@ -1,7 +1,7 @@
 /* Shared home/catalogue card, including absent-photo geometry. */
 .home-products>.catalog-card,.customer-original .catalog-card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid #e7e5e4;border-radius:20px;overflow:hidden;background:white}
 .home-products .catalog-card-link,.customer-original .catalog-card-link{display:block;color:inherit;text-decoration:none}
-.home-products .catalog-photo,.home-products .catalog-photo-pending,.customer-original .catalog-photo,.customer-original .catalog-photo-pending{width:100%;height:auto;aspect-ratio:3/4;background:#f2f2ef;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0}
+.home-products .catalog-photo,.home-products .catalog-photo-pending,.customer-original .catalog-photo,.customer-original .catalog-photo-pending{width:100%;height:auto;aspect-ratio:4/5;background:#f2f2ef;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0}
 .home-products .catalog-photo img,.customer-original .catalog-photo img{width:100%;height:100%;object-fit:contain;display:block}
 .home-products .catalog-photo-pending,.customer-original .catalog-photo-pending{font-size:13px;text-align:center;color:#65735d;padding:12px;box-sizing:border-box}
 .home-products .catalog-card-info,.customer-original .catalog-card-info{padding:12px 14px 8px}

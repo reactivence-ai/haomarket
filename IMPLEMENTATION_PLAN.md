@@ -1,3 +1,7 @@
+## 2026-10-09: rasmlar moslashuvi yakunlandi
+
+Originalni saqlaydigan avtomatik WebP nusxalar, responsive hero/karta/galereya, ixcham350/420px banner va4:5 kartalar amalga oshirildi. LAN brauzerida besh kenglik, Network/DPR, ikki aylanish, havolalar, variant→savat; alohida nusxada mavjud operator upload/almashtirish tekshirildi. [Aniq PASS dalillari va chegaralar](RESPONSIVE_IMAGES_REPORT.md), [oldin/keyin](RESPONSIVE_IMAGES_GALLERY.html). Jismoniy telefon qabuli va oldingi tashqi ma’lumot/production/Click/PWA bandlari ochiq. Keyingi paket avtomatik boshlanmadi.
+
 ## 2026-10-09: uchta xaridor muammosi — tuzatish va haqiqiy LAN qabuli
 
 **http://192.168.19.100:63473/** — [joriy sabab/tuzatish/dalil](LAN_THREE_FIXES_REPORT.md), [desktop/tor ekranlar](LAN_THREE_FIXES_GALLERY.html).

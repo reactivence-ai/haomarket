@@ -1,3 +1,11 @@
+## 2026-10-09: rasmlar avtomatik moslashuvi — joriy natija
+
+LAN: **http://192.168.19.100:63473/**. [Bajarilgan ishlar, test va chegaralar](RESPONSIVE_IMAGES_REPORT.md), [oldin/keyin desktop va mobil ekranlar](RESPONSIVE_IMAGES_GALLERY.html).
+
+**PASS:** original uploadni saqlash, EXIF/alfa, kattalashtirmasdan 320/640/960/1280/1600 nusxalar; 116 oldingi fayl hashlarining saqlanishi; responsive hero/karta/galereya. Edge brauzerida 360/390/640/1280/1920 px va DPR1/2 Network dalili; hero350/420px, qisqa ekranda320/360px; 4:5 kartalar. Mavjud5 mahsulotda ikki aylanish, 10 haqiqiy havola bosishi, #22 variant43→savat1. Alohida DB nusxasida mavjud operator formasi bilan upload/almashtirish PASS. **20 tegishli avtomatik test PASS**; bu to‘liq loyiha suite’i qayta qabul qilindi degani emas.
+
+Asl baza, mavjud mahsulot/rasm/tasdiq/hisoblar saqlandi; Click0/0. **TEKSHIRILMAGAN:** jismoniy telefon. **Kutilmoqda:** #23 va#225 mos suratlari, oldingi biznes/production/PWA/Click tashqi qabul bandlari. Ular ushbu rasm vazifasida yopilmadi.
+
 ## 2026-10-09: uchta xaridor muammosi — tuzatish va haqiqiy LAN qabuli
 
 **http://192.168.19.100:63473/** — [joriy sabab/tuzatish/dalil](LAN_THREE_FIXES_REPORT.md), [desktop/tor ekranlar](LAN_THREE_FIXES_GALLERY.html).

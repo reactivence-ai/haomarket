@@ -1,4 +1,5 @@
 """Catalogue cards using current variant prices and verified media only."""
+import responsive_images as ri
 import html
 import commerce
 e=lambda x:html.escape(str(x),quote=True)
@@ -13,8 +14,8 @@ def icon(name):
 
 def gallery(paths,name,featured=False):
     if not paths:return '<div class="image-pending"><img src="/assets/photo-pending.svg" alt=""><p>Surat tayyorlanmoqda</p></div>'
-    slides=''.join(f'<figure data-slide {"hidden" if i else ""}><button type="button" data-gallery-open aria-label="{e(name)}: suratni katta ochish"><img src="{e(path)}" alt="{e(name)} — surat {i+1}" loading="{ "eager" if i==0 else "lazy"}"></button></figure>' for i,path in enumerate(paths))
-    thumbs=''.join(f'<button type="button" data-thumb aria-label="{i+1}-surat" aria-pressed="{str(i==0).lower()}"><img src="{e(path)}" alt="" loading="lazy"></button>' for i,path in enumerate(paths))
+    slides=''.join(f'<figure data-slide {"hidden" if i else ""}><button type="button" data-gallery-open aria-label="{e(name)}: suratni katta ochish"><img src="{e(path)}" {ri.attributes(path,ri.GALLERY_SIZES)} alt="{e(name)} — surat {i+1}" loading="{ "eager" if i==0 else "lazy"}"></button></figure>' for i,path in enumerate(paths))
+    thumbs=''.join(f'<button type="button" data-thumb aria-label="{i+1}-surat" aria-pressed="{str(i==0).lower()}"><img src="{e(path)}" {ri.attributes(path,"64px")} alt="" loading="lazy"></button>' for i,path in enumerate(paths))
     return f'<section class="media-gallery" data-gallery tabindex="0" aria-label="{e(name)} suratlari">{slides}<span data-position class="sr-only" aria-live="polite"></span><div class="gallery-thumbs">{thumbs}</div><dialog aria-label="{e(name)}: katta galereya"><button type="button" class="gallery-close" data-close aria-label="Galereyani yopish">×</button><button type="button" class="gallery-dialog-prev" data-dialog-prev aria-label="Oldingi surat">‹</button><img alt="{e(name)}"><button type="button" class="gallery-dialog-next" data-dialog-next aria-label="Keyingi surat">›</button><span data-dialog-position></span></dialog></section>'
 
 
@@ -31,7 +32,7 @@ def card(p,variants,favorite_action,csrf,rating,count):
     import json
     path=f"/mahsulot/{e(p['slug'])}-{p['id']}"
     review=f'<p class="card-rating">★ {rating} ({count})</p>' if count else ''
-    photo=f'<div class="catalog-photo"><img src="{e(p["image"])}" alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="catalog-photo-pending" role="img" aria-label="Surat tayyorlanmoqda">Surat tayyorlanmoqda</div>'
+    photo=f'<div class="catalog-photo"><img src="{e(p["image"])}" {ri.attributes(p["image"],ri.CARD_SIZES)} alt="{e(p["name"])}" loading="lazy"></div>' if p['image']!='/assets/photo-pending.svg' else '<div class="catalog-photo-pending" role="img" aria-label="Surat tayyorlanmoqda">Surat tayyorlanmoqda</div>'
     choice=len(variants)!=1 or any(v['size'] not in ('','Standart') or v['color'] not in ('','Asosiy') or v['label'] not in ('','Standart') or json.loads(v['attributes_json'] or '{}') for v in variants)
     if p['available']<=0:action='<button class="btn-secondary" disabled>Hozir mavjud emas</button>'
     elif choice:action=f'<a class="btn-primary card-cart" href="{path}">{icon("cart")}<span>Variant tanlash</span></a>'

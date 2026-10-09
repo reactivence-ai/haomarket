@@ -155,7 +155,8 @@ def normalize_image(data):
             warnings.simplefilter('error',Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(data)) as image:
                 if image.format not in ('JPEG','PNG','WEBP') or getattr(image,'n_frames',1)!=1 or image.width*image.height>20_000_000:raise ValueError('Faqat JPEG/PNG/WebP, 20 MP gacha')
-                image.load();image=image.convert('RGB');image.thumbnail((2000,2000))
+                import responsive_images
+                image.load();image=responsive_images.oriented(image);image.thumbnail((2000,2000))
                 output=io.BytesIO();image.save(output,format='WEBP',quality=88)
                 return output.getvalue()
     except (UnidentifiedImageError,OSError,Image.DecompressionBombError,Image.DecompressionBombWarning):raise ValueError('Rasm fayli buzilgan yoki ruxsat etilmagan')
