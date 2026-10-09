@@ -5,6 +5,25 @@ from test_commerce import CommerceTests
 from test_p0 import database
 
 class BannerTests(ExistingFixture,CommerceTests):
+    def test_existing_card_photo_can_render_hero_only_in_bound_local_preview(self):
+        import banner_selection,presentation,home_products
+        with database(self.app.DB) as db:
+            db.row_factory=sqlite3.Row
+            original=dict(db.execute('SELECT * FROM catalog_products WHERE id=?',(self.pid,)).fetchone())
+            p={**original,'active':1,'presentation_image':True,'image':'/assets/products/archive.webp'}
+            config={'media':{str(self.pid):{'original_path':original['image'],'path':p['image']}}}
+            before=[tuple(r) for r in db.execute('SELECT * FROM product_images')]
+            with patch.object(presentation,'settings',return_value=config),patch.object(presentation,'test_ids',return_value=set()),patch.object(presentation,'image_exists',return_value=True),patch.object(presentation,'local_preview',return_value=True):
+                self.assertTrue(banner_selection.eligible(db,p))
+                self.assertIn('data-hero-slide',home_products.banner(banner_selection.latest(db,[p])))
+                with patch.object(presentation,'local_preview',return_value=False):self.assertFalse(banner_selection.eligible(db,p))
+                with patch.object(presentation,'test_ids',return_value={str(self.pid)}):self.assertFalse(banner_selection.eligible(db,p))
+                with patch.object(presentation,'image_exists',return_value=False):self.assertFalse(banner_selection.eligible(db,p))
+                self.assertFalse(banner_selection.eligible(db,{**p,'active':0}))
+                config['media'][str(self.pid)]['original_path']='stale'
+                self.assertFalse(banner_selection.eligible(db,p))
+            self.assertEqual(before,[tuple(r) for r in db.execute('SELECT * FROM product_images')])
+
     def test_preview_does_not_approve_trade_or_bypass_explicit_block(self):
         import catalog_wizard,presentation
         with database(self.app.DB) as db:

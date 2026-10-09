@@ -650,7 +650,7 @@ class Handler(SimpleHTTPRequestHandler):
         products=products[offset:offset+24]
         notice=admin_settings.public_text(DB,'catalog_notice')
         catalog_notice='<div class="catalog-notice">'+notice+'</div>' if notice else ''
-        if demo_mode:catalog_notice+='<p class="catalog-notice"><a href="/katalog?collection=tests">Sinov yozuvlari</a> · <a href="/katalog">Asosiy assortiment</a></p>'
+        if demo_mode and params.get('collection',[''])[-1]=='tests':catalog_notice+='<p class="catalog-notice">Alohida sinov yozuvlari · <a href="/katalog">Asosiy assortiment</a></p>'
         cards = []
         for product in products:
             image = route_links(product["image"] or "/assets/products/demo/hao-0001.webp")

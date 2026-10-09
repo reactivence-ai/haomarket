@@ -60,7 +60,10 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--hero-engine')){
+  if(process.argv.includes('--lan-three-fixes')){
+    const result=await (await import('./browser_lan_three_fixes.mjs')).run({nav,click,fill,evaluate,cdp,sleep,until,output,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--hero-engine')){
     const result=await (await import('./browser_hero_engine.mjs')).run({nav,evaluate,cdp,sleep,fixture,until,mark:s=>{stage=s;}});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--customer-cleanup')){

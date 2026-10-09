@@ -1,3 +1,5 @@
+> 2026-10-09: [New actual LAN acceptance](LAN_THREE_FIXES_REPORT.md). The earlier empty-hero blocker below is resolved for local preview.
+
 # Xaridor ko‘rinishi — 2026-10-09
 
 **Amaldagi LAN:** http://192.168.19.100:63473/

@@ -34,11 +34,15 @@ def visible(db, products, tests=False):
             result.append(p);seen.add(p['id'])
     return result
 
+def local_preview():
+    return (os.environ.get('HAO_DEMO_PREVIEW')=='1'
+        and urlsplit(os.environ.get('HAO_BASE_URL','')).hostname in ('127.0.0.1','localhost','::1')
+        and all(os.environ.get(k)=='0' for k in ('HAO_CLICK_ENABLED','HAO_CLICK_HOSTED_ENABLED')))
+
+
 def preview_ids(db):
     """Explicit local-only allowlist. Never turns a demo image into an approval."""
-    if os.environ.get('HAO_DEMO_PREVIEW')!='1':return set()
-    if urlsplit(os.environ.get('HAO_BASE_URL','')).hostname not in ('127.0.0.1','localhost','::1'):return set()
-    if any(os.environ.get(k)!='0' for k in ('HAO_CLICK_ENABLED','HAO_CLICK_HOSTED_ENABLED')):return set()
+    if not local_preview():return set()
     return {str(pid) for pid in settings(db).get('demo_preview_ids',[]) if str(pid).isdigit()}
 
 def preview_images(db,pid):

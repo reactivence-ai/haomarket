@@ -10,7 +10,7 @@ def url(p):return '/mahsulot/'+quote(p['slug'])+'-'+str(p['id'])
 
 
 def banner(rows):
-    slides=[p for p in rows if p['image']!='/assets/photo-pending.svg' and not p.get('presentation_image')]
+    slides=[p for p in rows if p['image']!='/assets/photo-pending.svg']
     content=''
     for i,p in enumerate(slides):
         media=p.get('banner_media',{})

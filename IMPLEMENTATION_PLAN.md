@@ -1,3 +1,12 @@
+## 2026-10-09: uchta xaridor muammosi — tuzatish va haqiqiy LAN qabuli
+
+**http://192.168.19.100:63473/** — [joriy sabab/tuzatish/dalil](LAN_THREE_FIXES_REPORT.md), [desktop/tor ekranlar](LAN_THREE_FIXES_GALLERY.html).
+
+**PASS:** hero22/20/19/18/17, besh xil mavjud surat;1280 va360px da ikki to‘liq aylanish va10 haqiqiy CTA bosishi. Oddiy home/catalog/menu sinov kolleksiyasini ochmaydi; FINAL/Acceptance faqat `collection=tests` da. #1 oq ko‘ylakning mos arxiv rasmi tiklandi; #22 variant43→savat→hisoblagich1.13 tegishli avtomatik test PASS. Tasdiqlash holatlari, asl DB/rasmlar/hisoblar saqlandi; Click0/0.
+
+Oldingi “hero uchun0ta mos surat / bloklangan” qaydi bu lokal preview uchun **bartaraf etildi**: karta suratini hero’da namoyish qilishga ortiqcha to‘sqinlik qilgan ikkita kod sharti tuzatildi. Bu suratlarni haqiqiy sotuv uchun tasdiqlash emas. #23 hudi va#225 butsa suratlari kutilmoqda; rasmsiz kartalar tartibli placeholder bilan ishlaydi. Haqiqiy telefon sinovi tekshirilmadi. Faqat shu uch muammo ustida ishlandi.
+
+
 ## 2026-10-09: xaridor ko‘rinishi — joriy natija
 
 LAN: **http://192.168.19.100:63473/**. [Sabablar va har band dalili](CUSTOMER_CLEANUP_REPORT.md), [48 sinov yozuvi inventari](CUSTOMER_TEST_INVENTORY.md), [desktop/mobil ekranlar](CUSTOMER_CLEANUP_GALLERY.html).

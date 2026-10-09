@@ -57,6 +57,5 @@ Aniq ID va yaratilish dalili bilan ajratilgan. Yozuvlar saqlangan.
 
 | ID | Nomi |
 |---|---|
-| 1 | Klassik oq ko‘ylak |
 | 23 | Sinov premium hudisi |
 | 225 | butsa |
