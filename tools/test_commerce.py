@@ -66,7 +66,7 @@ class CommerceTests(AdminTests):
         from PIL import Image
         out=io.BytesIO();Image.new('RGB',(32,32),'green').save(out,format='PNG')
         self.login('customer');self.assertEqual(self.image_upload(out.getvalue())[0],403)
-        self.login('operator');self.assertEqual(self.image_upload(b'not an image')[0],409)
+        self.login('operator');self.assertEqual(self.image_upload(b'not an image')[0],422)
         self.assertEqual(self.image_upload(out.getvalue(),'../../escape.php')[0],303)
         with database(self.app.DB) as db:photo=db.execute('SELECT id,path,confirmed FROM product_images WHERE product_id=?',(self.pid,)).fetchone()
         self.assertEqual(photo[2],0);self.assertTrue(photo[1].startswith('/assets/products/uploads/'));self.assertTrue(photo[1].endswith('.webp'))

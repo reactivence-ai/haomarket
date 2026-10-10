@@ -1,3 +1,13 @@
+## 2026-10-10: mahsulot kartalari va operator orqali kiritish
+
+**PASS:** 23 asosiy mahsulot havolasi; yangi nusxada 22 qoldiqli mahsulot → variant/savat, #225 stock0 cheklovi. Mavjud admin/operator/omborchi bilan haqiqiy formalarda kategoriya42 → mahsulot251 → ikki turli surat/asosiy/tartib → ikki variant/narx → har variantga5 kirim → qayta tahrirlash → xaridor galereya → M×2=50000 so‘m. Sinov IDlari oddiy katalogdan ajratilgan. 1280/390px dalillar; haqiqiy telefon tekshirilmadi.
+
+**Tuzatildi:** buzilgan rasm almashtirish formani yo‘qotardi; endi422 forma ichida, tartib/manba/checkbox qiymatlari saqlanadi, eski rasm DBda qoladi. Fayl qayta tanlanadi. 3 tegishli avtomatik regressiya PASS; ikki yakuniy browser-run errors0. Bosh sahifa/dizayn/Click saqlandi.
+
+**MA’LUMOT KUTILMOQDA:** #23 hudiga mos surat va kelib chiqish maqomi; #225 butsa suratlari/model/tavsif/variant/kirim miqdori. Barcha23 uchun tavsif/SKU/tuzilmali kategoriya va haqiqiy kontent tasdig‘i ro‘yxatlangan. Mahsulotlar yashirilmadi. Oldingi production/sessiya, real telefon/PWA, biznes shartlari va Click provider qabuli ochiq; bu safar qayta tekshirilmagan.
+
+[Hisobot va aniq URLlar](CATALOG_ENTRY_ACCEPTANCE_REPORT.md) · [yagona materiallar ro‘yxati](CATALOG_MISSING_MATERIALS.md) · [desktop/mobil ekranlar](CATALOG_ENTRY_GALLERY.html).
+
 ## 2026-10-10: desktop header — HAO + MARKET
 
 LAN63473 → mavjud origin56514. `home_restore.navigation()` har so‘rovda `index.html` headerini o‘qiydi. Undagi desktop span `HAOMARKET` → `MARKET`; yashil HAO, CSS va mobil yashirish qoidasi o‘zgarmadi. Oldingi HTTP javobida eski matn bor edi (`Cache-Control: no-store`); kesh deb taxmin qilinmadi. Server restarti kerak bo‘lmadi.

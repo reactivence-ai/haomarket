@@ -63,9 +63,10 @@ def attribute_editor(cid,item,token,failed=None):
     return f'<details {"open" if errors else ""}><summary>{e(values["label"])} — tahrirlash</summary>{content}</details>' if item else content
 
 
-def page(h,session,user,path,db_path,attribute_error=None,variant_error=None):
+def page(h,session,user,path,db_path,attribute_error=None,variant_error=None,media_error=None):
     params=query(h);token=f'<input type="hidden" name="_token" value="{session["csrf"]}">'
     if variant_error:params.update(edit=str(variant_error['pid']),variant_error=variant_error)
+    if media_error:params.update(edit=str(media_error['pid']),media_error=media_error)
     content='<main class="container-page admin-main"><script src="/assets/admin-catalog.js" defer></script>'
     with sqlite3.connect(db_path) as db:
         db.row_factory=sqlite3.Row
@@ -116,13 +117,17 @@ def page(h,session,user,path,db_path,attribute_error=None,variant_error=None):
                 from catalog_wizard import render
                 content+=render(db,product,params,token,cats)
         content+='</main>'
-    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session,status=422 if attribute_error or variant_error else 200)
+    return h.send_html(h.admin_shell('Katalog boshqaruvi',content,user,session),session,status=422 if attribute_error or variant_error or media_error else 200)
 
 
 def handle(h,session,user,path,form,db_path,require,audit,sync):
     match=re.fullmatch(r'/admin/categories/(\d+)/attributes',path)
     try:return handle_write(h,session,user,path,form,db_path,require,audit,sync)
     except (ValueError,sqlite3.IntegrityError) as exc:
+        media=re.fullmatch(r'/admin/products/(\d+)/images(?:/(\d+))?',path)
+        if media:
+            values={key:form.get(key,'') for key in ('position','evidence','confirmed','primary')}
+            return page(h,session,user,'/admin/products',db_path,media_error={'pid':int(media[1]),'iid':media[2],'values':values,'message':str(exc) if isinstance(exc,ValueError) else 'Surat ma’lumotini saqlab bo‘lmadi.'})
         variant=re.fullmatch(r'/admin/products/(\d+)/variants',path)
         if variant:
             message='Bu SKU boshqa variantda mavjud. Noyob SKU kiriting.' if isinstance(exc,sqlite3.IntegrityError) else str(exc)
