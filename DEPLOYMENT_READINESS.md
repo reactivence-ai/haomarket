@@ -1,5 +1,7 @@
 # Hosting, HTTPS va email qabuli
 
+**2026-10-10 yangilanishi:** sessiya/savat va rate-limit uchun private SQLite saqlash, managed konfiguratsiya/log/stop tayyor va alohida nusxada restart/parallel sinovdan o‘tgan. [Joriy dalil](DURABLE_RUNTIME_REPORT.md), [ishga tushirish](RUNTIME_RUNBOOK.md). Quyidagi “xotirada” qaydi eski import launcher va hozir tegilmagan LAN jarayoniga tegishli; yangi managed runtime uchun yopilgan. HTTP transport/HTTPS/production yuklama, autostart va tashqi xizmat qabuli hali ochiq.
+
 2026-09-30: lokal funksional sinovlar o'tgan; production deploy bajarilmagan. Ishga tushirish ruxsati va muhit ma'lumotlari kelmaguncha ommaviy xizmat ochilmaydi.
 
 ## Tayyorlangan

@@ -1,3 +1,11 @@
+## 2026-10-10: doimiy sessiya va kirish cheklovi
+
+**PASS (alohida nusxa):** haqiqiy process restartidan keyin login/savat/profil/checkout; logout/expiry/parol/blok/rol revocation; restartda saqlanadigan10/60s cheklov, real61s expiry va14 parallel HTTP urinish.4 process counter va stable-key/revoke/cleanup2 testi, avvalgi2 revocation testi,6 konfiguratsiya holati o‘tdi. Edge brauzerida login→savat→restart→profil/checkout qayta ochildi;1280/390px dalillar. Jismoniy telefon emas.
+
+**Amalga oshirildi:** alohida private SQLite sessiya/limit/key, managed LAN/HTTPS-staging konfiguratsiya tekshiruvi, maxfiy qiymatsiz cheklangan log, tartibli stop. **Production PASS emas:** mavjud http.server transporti, tashqi HTTPS/proxy/client-IP/yuklama va OS service qabuli ochiq. Eski LAN63473/56514 jarayonlari va foydalanuvchi sessiyalariga tegilmadi; yangi backend hozir faqat50945 sinovida. Click0/0, #23/#225 materiallari ochiq. Ma’qullangan mobil dizayn saqlandi.
+
+[Aniq natijalar va chegaralar](DURABLE_RUNTIME_REPORT.md) · [ishga tushirish/to‘xtash](RUNTIME_RUNBOOK.md). Kelishilgan buyurtma oqimi o‘zgartirilmadi.
+
 ## Buyurtma va xodimlar jarayoni — 2026-10-10
 
 Boshlang‘ich commit2261a53. Foydalanuvchi **hozirgi mobil ko‘rinishni ma’qulladi**. Bu vizual qabul qaydi; barcha jismoniy telefon funksiyalari yoki PWA o‘rnatilishi PASS degani emas. Bosh sahifa, banner, kartalar, menyu va HAO + MARKET saqlanadi.

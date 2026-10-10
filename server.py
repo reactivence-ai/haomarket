@@ -47,6 +47,23 @@ SESSIONS = {}
 RATE_LIMIT = {}
 APP_SECRET = os.environ.get("HAO_APP_SECRET", secrets.token_hex(32)).encode()
 COOKIE_SECURE = os.environ.get("HAO_COOKIE_SECURE", "0") == "1"
+_STATE = None
+
+
+def persistent_state():
+    global _STATE
+    path = os.environ.get('HAO_STATE_PATH')
+    if not path:
+        return None  # Legacy embedded test harness; managed startup requires state.
+    if _STATE is None:
+        from runtime_state import State
+        _STATE = State(path)
+    return _STATE
+
+
+def signing_key():
+    state = persistent_state()
+    return os.environ['HAO_APP_SECRET'].encode() if os.environ.get('HAO_APP_SECRET') else state.key() if state else APP_SECRET
 
 # Internal staff roles. Public registration never accepts a submitted role.
 ROLE_PERMISSIONS = {
@@ -185,6 +202,8 @@ def resolve_variant(product_id, submitted=None):
 
 
 def invalidate_sessions(user_id):
+    if persistent_state():
+        persistent_state().revoke(user_id)
     for sid, session in list(SESSIONS.items()):
         if session.get("user_id") == user_id:
             session["user_id"] = None
@@ -477,6 +496,11 @@ class Handler(SimpleHTTPRequestHandler):
     root_path = ROOT
 
     def end_headers(self):
+        state = persistent_state()
+        if state:
+            if getattr(self,'state_session',None) is not None:
+                state.save(self.state_sid,self.state_session)
+            state.finish(True)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -485,33 +509,52 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def session(self):
+        state = persistent_state()
+        if state:state.begin()
         cookie = SimpleCookie(self.headers.get("Cookie", ""))
         raw_cookie = cookie.get("hao_session")
         sid_value = None
         if raw_cookie and "." in raw_cookie.value:
             candidate, signature = raw_cookie.value.rsplit(".", 1)
-            expected = hmac.new(APP_SECRET, candidate.encode(), hashlib.sha256).hexdigest()
+            expected = hmac.new(signing_key(), candidate.encode(), hashlib.sha256).hexdigest()
             if hmac.compare_digest(signature, expected):
                 sid_value = candidate
-        session = SESSIONS.get(sid_value) if sid_value else None
+        session = (state.get(sid_value) if state else SESSIONS.get(sid_value)) if sid_value else None
         if not session or session["expires"] < time.time():
             token = secrets.token_urlsafe(32)
             sid_value = secrets.token_urlsafe(32)
             session = {"csrf": token, "user_id": None, "cart": {}, "expires": time.time() + 7200}
-            SESSIONS[sid_value] = session
+            if state:state.create(sid_value,session)
+            else:SESSIONS[sid_value] = session
             self.new_session = sid_value
         else:
             session["expires"] = time.time() + 7200
             self.new_session = None
+        if state:self.state_sid,self.state_session = sid_value,session
         return session
+
+    def finish(self):
+        try:
+            super().finish()
+        finally:
+            if persistent_state():persistent_state().finish(False)
 
     def send_cookie(self):
         if getattr(self, "new_session", None):
-            signature = hmac.new(APP_SECRET, self.new_session.encode(), hashlib.sha256).hexdigest()
+            signature = hmac.new(signing_key(), self.new_session.encode(), hashlib.sha256).hexdigest()
             secure = "; Secure" if COOKIE_SECURE else ""
             self.send_header("Set-Cookie", f"hao_session={self.new_session}.{signature}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7200{secure}")
 
     def rotate_session(self, session):
+        state = persistent_state()
+        if state:
+            state.delete(self.state_sid)
+            self.new_session = secrets.token_urlsafe(32)
+            session['csrf'] = secrets.token_urlsafe(32)
+            session['expires'] = time.time()+7200
+            self.state_sid,self.state_session = self.new_session,session
+            state.create(self.new_session,session)
+            return
         old_sid = next((sid for sid, value in SESSIONS.items() if value is session), None)
         if old_sid:
             SESSIONS.pop(old_sid, None)
@@ -1330,12 +1373,12 @@ class Handler(SimpleHTTPRequestHandler):
     def handle_post(self):
         if urlparse(self.path).path in ('/payments/click/prepare','/payments/click/complete'):
             return click_payments.handle(self,urlparse(self.path).path,DB,change_order_status)
-        session = self.session()
         try:
             form = self.read_form()
         except (ValueError, UnicodeError):
             self.close_connection = True
             return self.send_json(400, {"message": "Forma noto‘g‘ri yoki juda katta. Sahifani yangilab, qayta urinib ko‘ring."})
+        session = self.session()
         path = urlparse(self.path).path
         # A server restart can leave an open anonymous product page with a stale
         # token. Only the first request of the newly issued session may recover;
@@ -1351,10 +1394,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(403, {"message": "Sessiya yangilandi, so‘rov avtomatik takrorlanadi.", "code": "csrf_expired", "csrf": session["csrf"]})
             return self.send_error(403, "CSRF tekshiruvi muvaffaqiyatsiz")
         ip_key = (self.client_address[0], path)
-        attempts = [t for t in RATE_LIMIT.get(ip_key, []) if time.time() - t < 60]
-        if len(attempts) >= (60 if path.startswith('/admin/products') and form.get('autosave')=='1' else 10):
-            return self.send_error(429, "Juda ko'p urinish")
-        attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
+        limit = 60 if path.startswith('/admin/products') and form.get('autosave')=='1' else 10
+        state = persistent_state()
+        if state:
+            wait = state.attempt(json.dumps(ip_key),limit)
+            if wait:return self.send_error(429, f"Urinishlar soni oshib ketdi. {wait} soniyadan keyin qayta urinib ko‘ring.")
+        else:
+            attempts = [t for t in RATE_LIMIT.get(ip_key, []) if time.time() - t < 60]
+            if len(attempts)>=limit:return self.send_error(429, "Urinishlar soni oshib ketdi. 60 soniyadan keyin qayta urinib ko‘ring.")
+            attempts.append(time.time()); RATE_LIMIT[ip_key] = attempts
         if path=='/admin/settings':
             return admin_settings.save(self,session,self.current_user(session),form,DB,require_permission,record_audit)
         if path in ('/admin/delivery/region','/admin/delivery/method'):
@@ -1734,6 +1782,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.redirect(destination)
         if path == "/chiqish":
             session["user_id"] = None
+            self.rotate_session(session)
             return self.redirect("/")
         if path == "/profil" and form.get("_method") == "PATCH":
             user = self.current_user(session)
@@ -1788,6 +1837,9 @@ class MarketServer(ThreadingHTTPServer):
 
 
 if __name__ == "__main__":
+    if not os.environ.get('HAO_STATE_PATH'):
+        os.environ['HAO_STATE_PATH']=str(DB.with_suffix('.state.sqlite'))
+    persistent_state()
     setup_db()
     if os.environ.get("HAO_SEED_DEMO") == "1":
         seed_demo_users()

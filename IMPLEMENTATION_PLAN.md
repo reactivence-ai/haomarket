@@ -1,3 +1,11 @@
+## 2026-10-10: sessiya/limit yakuni, production chegarasi
+
+**Bajarildi va nusxada tekshirildi:** doimiy sessiya/CSRF/savat, barqaror signing key, logout/expiry/parol/rol/blok bekor qilish; restartdan omon qoladigan atomik10/60s cheklov va cleanup; managed start/check/log/stop. Haqiqiy HTTP restart va parallel sinovlar, Edge qisqa xarid yo‘li o‘tdi. [Dalillar](DURABLE_RUNTIME_REPORT.md), [tartib](RUNTIME_RUNBOOK.md).
+
+**Keyingi ochiq texnik band:** productionga mos HTTP transport/adapter va yuklama/DoS qabuli; HTTPS/trusted-proxy/client-IP, OS service/autostart/monitoring hamda private disk ACL/backup. Global state write tranzaksiyasi tezlik chegarasi yuklamada sinalmagan. Mavjud LAN sessiyalarini uzmaslik uchun eski process saqlanmoqda; yangi boshqariladigan server50945 alohida nusxada. Bu productionga deploy emas.
+
+PWA OS/jismoniy telefon funksional qabuli, biznes yetkazish/refund shartlari, #23/#225 haqiqiy materiallar ochiq. Click tanaffusda. Mobil vizual ma’qullash va yopilgan buyurtma oqimi saqlanadi.
+
 ## Buyurtma va xodimlar jarayoni — 2026-10-10
 
 Boshlang‘ich commit2261a53. Foydalanuvchi **hozirgi mobil ko‘rinishni ma’qulladi**. Bu vizual qabul qaydi; barcha jismoniy telefon funksiyalari yoki PWA o‘rnatilishi PASS degani emas. Bosh sahifa, banner, kartalar, menyu va HAO + MARKET saqlanadi.
