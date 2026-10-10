@@ -1,3 +1,9 @@
+## Buyurtma va xodimlar jarayoni — 2026-10-10
+
+Boshlang‘ich commit2261a53. Foydalanuvchi **hozirgi mobil ko‘rinishni ma’qulladi**. Bu vizual qabul qaydi; barcha jismoniy telefon funksiyalari yoki PWA o‘rnatilishi PASS degani emas. Bosh sahifa, banner, kartalar, menyu va HAO + MARKET saqlanadi.
+
+[Bandma-band yakuniy holat, kod/DB dalili va keyingi ochiq ish](ORDER_STAFF_CLOSURE.md).
+
 ## 2026-10-10: mahsulot kartalari va operator orqali kiritish
 
 **PASS:** 23 asosiy mahsulot havolasi; yangi nusxada 22 qoldiqli mahsulot → variant/savat, #225 stock0 cheklovi. Mavjud admin/operator/omborchi bilan haqiqiy formalarda kategoriya42 → mahsulot251 → ikki turli surat/asosiy/tartib → ikki variant/narx → har variantga5 kirim → qayta tahrirlash → xaridor galereya → M×2=50000 so‘m. Sinov IDlari oddiy katalogdan ajratilgan. 1280/390px dalillar; haqiqiy telefon tekshirilmadi.
