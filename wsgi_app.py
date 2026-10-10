@@ -63,6 +63,16 @@ class Application:
             self.active+=1
         request=None;started=time.monotonic()
         try:
+            # Waitress retains this header only for the configured trusted proxy.
+            # Direct HTTP and unsafe methods still fail the HTTPS guard below.
+            if (self.profile=='https-staging' and env.get('wsgi.url_scheme')=='http'
+                and env.get('HTTP_X_FORWARDED_PROTO')=='http'
+                and env.get('HTTP_HOST','').lower()==self.origin.netloc.lower()
+                and env['REQUEST_METHOD'] in ('GET','HEAD')):
+                target=self.origin._replace(path=quote_from_bytes(env.get('PATH_INFO','/').encode('latin-1'),safe='/'),query=env.get('QUERY_STRING',''),fragment='').geturl()
+                start_response('308 Permanent Redirect',[('Location',target),('Cache-Control','no-store'),('Content-Length','0')])
+                self.log('https_redirect',status=308)
+                return []
             if self.profile=='https-staging' and (env.get('wsgi.url_scheme')!='https' or env.get('HTTP_HOST','').lower()!=self.origin.netloc.lower()):
                 self.log('proxy_rejected',status=400)
                 start_response('400 Bad Request',[('Content-Type','text/plain'),('Cache-Control','no-store')])

@@ -20,10 +20,10 @@ class HealthTests(unittest.TestCase):
         self.db=Path(self.temp.name)/'private-shop.sqlite';self.state=Path(self.temp.name)/'private-session.sqlite'
         for p,table in ((self.db,'orders'),(self.state,'sessions')):
             with closing(sqlite3.connect(p)) as db:db.execute('CREATE TABLE '+table+'(id INTEGER)');db.commit()
-    def call(self,method='GET',profile='lan',scheme='http'):
+    def call(self,method='GET',profile='lan',scheme='http',**extra):
         response=[]
         with patch('wsgi_app.server.DB',self.db),patch('wsgi_app.server.persistent_state',return_value=None),patch.dict(os.environ,HAO_STATE_PATH=str(self.state)):
-            body=Application(profile,'https://example.test')({'PATH_INFO':'/healthz','REQUEST_METHOD':method,'HTTP_HOST':'example.test','wsgi.url_scheme':scheme,'wsgi.input':io.BytesIO()},lambda status,headers:response.append((status,dict(headers))))
+            body=Application(profile,'https://example.test')({'PATH_INFO':'/healthz','REQUEST_METHOD':method,'HTTP_HOST':'example.test','wsgi.url_scheme':scheme,'wsgi.input':io.BytesIO(),**extra},lambda status,headers:response.append((status,dict(headers))))
         return response[0],b''.join(body)
     def test_readiness_and_head(self):
         response,body=self.call();self.assertEqual(response[0],'200 OK');self.assertEqual(body,b'{"status":"ok"}');self.assertEqual(response[1]['Cache-Control'],'no-store');self.assertEqual(self.call('HEAD')[1],b'')
@@ -34,6 +34,23 @@ class HealthTests(unittest.TestCase):
     def test_https_guard_applies_to_health(self):
         self.assertTrue(self.call(profile='https-staging')[0][0].startswith('400'))
         self.assertTrue(self.call(profile='https-staging',scheme='https')[0][0].startswith('200'))
+    def test_trusted_http_redirect(self):
+        response,body=self.call(profile='https-staging',HTTP_X_FORWARDED_PROTO='http',PATH_INFO='/katalog',QUERY_STRING='q=oq%20kiyim&page=2')
+        self.assertEqual(response[0],'308 Permanent Redirect')
+        self.assertEqual(response[1]['Location'],'https://example.test/katalog?q=oq%20kiyim&page=2')
+        self.assertEqual(body,b'')
+        self.assertTrue(self.call(method='POST',profile='https-staging',HTTP_X_FORWARDED_PROTO='http')[0][0].startswith('400'))
+        self.assertTrue(self.call(profile='https-staging',HTTP_X_FORWARDED_PROTO='http',HTTP_HOST='other.test')[0][0].startswith('400'))
+
+    def test_waitress_strips_untrusted_http_hint(self):
+        from waitress.proxy_headers import proxy_headers_middleware
+        app=proxy_headers_middleware(Application('https-staging','https://example.test'),trusted_proxy='127.0.0.1',trusted_proxy_headers={'x-forwarded-proto'},clear_untrusted=True)
+        for peer,expected in [('127.0.0.1','308'),('192.0.2.1','400')]:
+            response=[]
+            with patch('wsgi_app.server.persistent_state',return_value=None):
+                body=app({'REMOTE_ADDR':peer,'HTTP_HOST':'example.test','HTTP_X_FORWARDED_PROTO':'http','wsgi.url_scheme':'http','REQUEST_METHOD':'GET','PATH_INFO':'/katalog','QUERY_STRING':'q=a%2Fb'},lambda status,headers:response.append(status))
+            self.assertTrue(response[0].startswith(expected))
+
     def test_diagnostics_keep_category_not_message(self):
         from run_service import RedactedDiagnostic
         events=[];handler=RedactedDiagnostic(lambda event,**fields:events.append((event,fields)))

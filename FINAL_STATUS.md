@@ -1,3 +1,5 @@
+> 2026-10-10: tashqi HTTPS xarid qabuli yakunlandi. [HTTPS_PURCHASE_ACCEPTANCE.md](HTTPS_PURCHASE_ACCEPTANCE.md): HTTP308, desktop1280/mobil390 real Edge oqimi, buyurtmalar43/44, Secure sessiya va logout PASS. Profil chiqish tugmasi tiklandi. Waitress59305/PID5464 va tunnel ishlamoqda; Click0/0. Haqiqiy telefon, reboot/boot, monitoring, Click provider va #23/#225 materiallari ochiq.
+
 ## 2026-10-10: mavjud tunnel tiklandi
 
 Mavjud haomarket tunnel + Waitress59305/PID8756 yangi `.audit/https-review/haomarket.db` sinov nusxasiga ulandi. Kod1e03534 (4f346d2 kodini o‘z ichiga oladi). Apex/www, katalog, health va tekshirilgan rasmlar/static200;1033 yo‘q. WWW uchun zaxiradan keyin faqat origin Host moslandi. Jarayonlar ochiq qoldirilgan, LAN/asl ma’lumotlar saqlangan, Click0/0. HTTP→HTTPS redirect, to‘liq tashqi login/checkout va reboot/monitoring hali ochiq. [Dalillar va aniq stop buyruqlari](TUNNEL_RESTORE_REPORT.md).

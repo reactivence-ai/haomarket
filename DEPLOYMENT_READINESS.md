@@ -1,3 +1,5 @@
+> 2026-10-10: tashqi HTTPS xarid qabuli yakunlandi. [HTTPS_PURCHASE_ACCEPTANCE.md](HTTPS_PURCHASE_ACCEPTANCE.md): HTTP308, desktop1280/mobil390 real Edge oqimi, buyurtmalar43/44, Secure sessiya va logout PASS. Profil chiqish tugmasi tiklandi. Waitress59305/PID5464 va tunnel ishlamoqda; Click0/0. Haqiqiy telefon, reboot/boot, monitoring, Click provider va #23/#225 materiallari ochiq.
+
 ## 2026-10-10 16:45: tashqi ulanish tiklandi
 
 Yangi HTTPS-staging Waitress59305, alohida sinov DB, mavjud tunnel: apex/www200, health/katalog/rasm/static200. [Amaldagi holat va stop buyruqlari](TUNNEL_RESTORE_REPORT.md). Bu production mijoz bazasini chiqarish emas. HTTP redirect, to‘liq sessiya/browser/proxy qabuli, reboot va monitoring ochiq; Click o‘chiq. Quyidagi1033 qaydlari tarixiy.
