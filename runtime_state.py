@@ -18,6 +18,9 @@ class State:
     def __init__(self, path):
         self.path = path
         self.local = threading.local()
+        # SQLite write-lock retries are not FIFO. A busy worker must not repeatedly
+        # overtake waiting sessions within this process under ordinary web load.
+        self.gate=threading.Condition();self.issued=0;self.serving=0
         with closing(self.connect()) as db, db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS secrets(name TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -39,13 +42,26 @@ class State:
 
     def begin(self):
         if getattr(self.local, 'db', None) is None:
-            db = self.connect()
-            db.execute('BEGIN IMMEDIATE')
-            self.local.db = db
-            now = time.time()
-            db.execute('DELETE FROM sessions WHERE expires<=?', (now,))
-            db.execute('DELETE FROM attempts WHERE at<=?', (now-60,))
+            with self.gate:
+                ticket=self.issued;self.issued+=1
+                self.gate.wait_for(lambda:ticket==self.serving)
+            db=None
+            try:
+                db = self.connect()
+                db.execute('BEGIN IMMEDIATE')
+                now = time.time()
+                db.execute('DELETE FROM sessions WHERE expires<=?', (now,))
+                db.execute('DELETE FROM attempts WHERE at<=?', (now-60,))
+                self.local.db = db
+            except BaseException:
+                if db:db.close()
+                self.release_ticket()
+                raise
         return self.local.db
+
+    def release_ticket(self):
+        with self.gate:
+            self.serving+=1;self.gate.notify_all()
 
     @staticmethod
     def digest(value):
@@ -87,4 +103,4 @@ class State:
             try:
                 db.commit() if commit else db.rollback()
             finally:
-                db.close(); self.local.db = None
+                db.close(); self.local.db = None;self.release_ticket()

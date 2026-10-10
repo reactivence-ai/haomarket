@@ -17,8 +17,10 @@ if (run/'run.json').exists():
         time.sleep(.2)
     else:raise RuntimeError('Managed stop did not finish; no forced kill attempted')
 env={k:v for k,v in os.environ.items() if not k.startswith('HAO_')}
+python=ROOT/'.venv/Scripts/python.exe'
+if not python.is_file():python=Path(sys.executable)
 with (fixture/'process.log').open('ab') as log:
-    process=subprocess.Popen([sys.executable,'-B','tools/run_service.py','--env',str(fixture/'test.env'),'--profile','lan'],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    process=subprocess.Popen([str(python),'-B','tools/run_service.py','--env',str(fixture/'test.env'),'--profile','lan'],cwd=ROOT,env=env,stdout=log,stderr=log,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 for _ in range(100):
     if (run/'run.json').exists():
         data=json.loads((run/'run.json').read_text());data['base']='http://127.0.0.1:'+str(data['port'])

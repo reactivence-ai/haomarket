@@ -1,6 +1,7 @@
-"""Managed local/staging lifecycle; not a production HTTP transport certification."""
+"""Managed Waitress WSGI lifecycle; real hosting/TLS acceptance remains separate."""
 import argparse
 import json
+import ipaddress
 import logging
 from logging.handlers import RotatingFileHandler
 import os
@@ -42,11 +43,20 @@ def main():
     if base.scheme not in ('http','https') or not base.hostname or base.username or base.password or base.query or base.fragment:raise ValueError('Invalid base URL')
     if args.profile=='lan' and (base.scheme!='http' or secure):raise ValueError('LAN profile requires HTTP and non-secure cookie')
     if args.profile=='https-staging' and (base.scheme!='https' or not secure or len(os.environ.get('HAO_APP_SECRET',''))<32):raise ValueError('HTTPS staging requires HTTPS, secure cookie and persistent secret (32+ characters)')
+    proxy=os.environ.get('HAO_TRUSTED_PROXY','')
+    if args.profile=='https-staging':ipaddress.ip_address(proxy)
+    elif proxy:raise ValueError('LAN must not trust proxy headers')
+    threads=int(os.environ.get('HAO_HTTP_THREADS','4'))
+    if not 1<=threads<=32:raise ValueError('HTTP threads must be 1..32')
     if os.environ.get('HAO_APP_SECRET') and len(os.environ['HAO_APP_SECRET'])<32:raise ValueError('Signing secret is too short')
     port=int(os.environ.get('HAO_PORT','8081'))
     if not 1<=port<=65535:raise ValueError('Invalid port')
+    from importlib.metadata import version,PackageNotFoundError
+    try:
+        if version('waitress')!='3.0.2':raise ValueError('Install pinned requirements')
+    except PackageNotFoundError:raise ValueError('Install requirements in the service environment')
     if args.check:
-        print(json.dumps({'configuration':'valid','profile':args.profile,'production_certified':False}));return
+        print(json.dumps({'configuration':'valid','profile':args.profile,'http_server':'waitress','hosting_certified':False}));return
     run.mkdir(parents=True,exist_ok=True)
     stop=run/'stop.request';stop.unlink(missing_ok=True)
     logger=logging.getLogger('hao-managed');logger.setLevel(logging.INFO)
@@ -54,29 +64,40 @@ def main():
     logger.addHandler(handler)
     def log(event,**values):
         logger.info(json.dumps({'time':int(time.time()),'event':event,**values}))
-    class Handler(server.Handler):
-        def setup(self):
-            super().setup();self.connection.settimeout(20)
-        def log_message(self,*args):pass  # No URLs, cookies, credentials or bodies.
-        def log_request(self,code='-',size='-'):log('response',status=str(code))
-        def log_error(self,*args):log('request_error')
-    class Service(server.MarketServer):
-        daemon_threads=False
-        block_on_close=True
-        def handle_error(self,*args):log('handler_error')
+    from waitress import create_server
+    from waitress import wasyncore
+    from wsgi_app import Application
+    # Waitress diagnostics may contain a URL; route through a redacting handler.
+    class Redacted(logging.Handler):
+        def emit(self,record):log('http_diagnostic',level=record.levelname)
+    logging.getLogger('waitress').handlers=[Redacted()]
+    logging.getLogger('waitress').propagate=False
     server.persistent_state()
     # No seeding or catalog synchronization at startup. Migration is explicit.
-    http=Service(('127.0.0.1',port),Handler)
+    application=Application(args.profile,os.environ['HAO_BASE_URL'],log)
+    http=create_server(application,host='127.0.0.1',port=port,threads=threads,
+        trusted_proxy=proxy or None,**({'trusted_proxy_count':1} if proxy else {}),
+        trusted_proxy_headers={'x-forwarded-for','x-forwarded-proto'} if proxy else set(),
+        clear_untrusted_proxy_headers=True,max_request_header_size=32768,
+        max_request_body_size=8*1024*1024+10000,channel_timeout=30,
+        connection_limit=100,expose_tracebacks=False,log_socket_errors=False,
+        asyncore_loop_timeout=.1)
     event=threading.Event()
     for sig in [signal.SIGINT,signal.SIGTERM]:signal.signal(sig,lambda *_:event.set())
-    worker=threading.Thread(target=http.serve_forever,name='hao-http');worker.start()
+    worker=threading.Thread(target=http.run,name='hao-waitress');worker.start()
     (run/'run.json').write_text(json.dumps({'pid':os.getpid(),'port':port,'profile':args.profile}),encoding='utf-8')
     log('started',port=port,profile=args.profile)
     try:
         while not event.wait(.25):
             if stop.exists():break
     finally:
-        http.shutdown();http.server_close();worker.join()
+        drained=application.drain(30)
+        log('drained',complete=drained)
+        http.task_dispatcher.shutdown(timeout=30)
+        # Let queued response bytes reach clients before closing channels.
+        deadline=time.monotonic()+5
+        while time.monotonic()<deadline and any(getattr(c,'total_outbufs_len',0) for c in list(http._map.values())):time.sleep(.05)
+        http.close();wasyncore.close_all(http._map,ignore_all=True);worker.join(timeout=10)
         log('stopped');(run/'run.json').unlink(missing_ok=True);stop.unlink(missing_ok=True)
 
 
