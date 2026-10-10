@@ -1,3 +1,7 @@
+## 2026-10-10: tunnel ulanishi yopildi
+
+Mavjud tunnel yangi HTTPS-staging Waitress59305 va alohida https-review baza nusxasi bilan tiklandi. Apex/www200, local/external health/static/image mosligi PASS. [Tiklash hisoboti](TUNNEL_RESTORE_REPORT.md). Oldingi1033/origin yopiq to‘sig‘i bartaraf etildi. Keyingi ochiq ish: HTTP→HTTPS redirect, brauzer login/savat/checkout va to‘liq proxy client-IP qabuli; reboot/foydalanuvchisiz boot/monitoring hamda #23/#225 saqlanadi. Click0/0.
+
 ## 2026-10-10: HTTPS qabul to‘sig‘i
 
 Tashqi tekshiruv bajarildi: TLS sertifikati PASS, ilova530/1033. Lokal konfiguratsiyadagi HAO tunnelining ulanishi0, origin59305 yopiq. Login/checkout uchun kerakli kod+baza bog‘lanishi tasdiqlanmagani sabab yozuvli tashqi sinov bajarilmadi. Keyingi qadam dashboard hostname route’ni lokal konfiguratsiya bilan solishtirish; keyin alohida HTTPS-staging instance va connectorni ulash alohida ish. Hozir avtomatik almashtirish yoki deploy yo‘q. [Joriy hisobot](HTTPS_ACCEPTANCE_REPORT.md). Reboot/foydalanuvchisiz boot/monitoring, Click tanaffusi va materiallar ochiq qoladi.

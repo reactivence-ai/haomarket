@@ -1,3 +1,7 @@
+## 2026-10-10 16:45: tashqi ulanish tiklandi
+
+Yangi HTTPS-staging Waitress59305, alohida sinov DB, mavjud tunnel: apex/www200, health/katalog/rasm/static200. [Amaldagi holat va stop buyruqlari](TUNNEL_RESTORE_REPORT.md). Bu production mijoz bazasini chiqarish emas. HTTP redirect, to‘liq sessiya/browser/proxy qabuli, reboot va monitoring ochiq; Click o‘chiq. Quyidagi1033 qaydlari tarixiy.
+
 ## 2026-10-10: haqiqiy domen tekshiruvi
 
 TLS PASS; ilova uchun HTTPS qabul FAIL:530/error1033, HAO tunnelida0 connection, eski59305 origin yopiq. Tashqi sessiya/xarid va mixed content hali tekshirilmadi; konfiguratsiya o‘zgarmadi. [Vaqt/URL/Ray dalillari va aniq konfiguratsiya farqi](HTTPS_ACCEPTANCE_REPORT.md). Oldingi lokal soak qaytarilmadi.

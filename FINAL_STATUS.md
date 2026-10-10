@@ -1,3 +1,7 @@
+## 2026-10-10: mavjud tunnel tiklandi
+
+Mavjud haomarket tunnel + Waitress59305/PID8756 yangi `.audit/https-review/haomarket.db` sinov nusxasiga ulandi. Kod1e03534 (4f346d2 kodini o‘z ichiga oladi). Apex/www, katalog, health va tekshirilgan rasmlar/static200;1033 yo‘q. WWW uchun zaxiradan keyin faqat origin Host moslandi. Jarayonlar ochiq qoldirilgan, LAN/asl ma’lumotlar saqlangan, Click0/0. HTTP→HTTPS redirect, to‘liq tashqi login/checkout va reboot/monitoring hali ochiq. [Dalillar va aniq stop buyruqlari](TUNNEL_RESTORE_REPORT.md).
+
 ## 2026-10-10: tashqi HTTPS tekshiruvi
 
 12:33 Asia/Tashkent: edge sertifikati/TLS PASS; domen, HTTP redirect, katalog va statiklar FAIL (bevosita530/Cloudflare1033). HAO tunnelida0 faol ulanish; lokal YAML origin59305, u port yopiq. Domenning amaldagi ilova PID/kod/bazasi tasdiqlanmadi. Login/savat/checkout va mixed content TEKSHIRILMADI. Hech qanday routing/server/config almashtirilmadi. [Aniq dalillar, qo‘llanmagan farq va bitta birinchi amal](HTTPS_ACCEPTANCE_REPORT.md).

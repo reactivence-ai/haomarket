@@ -1,5 +1,7 @@
 # Haqiqiy HTTPS qabuli — 2026-10-10
 
+**16:45 yangilanishi:** foydalanuvchi ulashga ruxsat bergach mavjud tunnel va yangi alohida Waitress sinov nusxasi ishga tushirildi; apex/www200,1033 bartaraf etildi. [Joriy tiklash dalillari](TUNNEL_RESTORE_REPORT.md). Quyidagi uzilish yozuvlari oldingi holat sifatida saqlanadi.
+
 **Qayta tekshiruv: 2026-10-10 07:38:10–07:38:13 UTC / 12:38:10–12:38:13 Asia/Tashkent.** Holat o‘zgarmagan: TLS1.3/hostname/sertifikat PASS; yuqoridagi HTTP va HTTPS manzillari530/1033, redirect Location yo‘q. HTTPS bosh sahifa Ray ID `a483f6d34cd00b68-AMS`. Hisobdagi mos tunnel faol ulanishlari0; lokal ingress59305 va bu port yopiq. Asosiy PIDlar3004/26116/7488 o‘zgarmagan; yagona cloudflared boshqa origin uchun. Domen orqali ilova versiyasi/bazasi tasdiqlanmadi, login/savat/checkout va mixed content tekshirilmadi. Dalil: `.audit/https-acceptance-20261010/recheck.json`. Faqat o‘qish; lokal yuklama yoki yozuvli test takrorlanmadi. Quyidagi konfiguratsiya farqi va birinchi amal o‘z kuchida.
 
 Boshlang‘ich kod: `4f346d2`, ishchi Git holati tekshiruv boshida toza. Lokal yuklama qaytarilmadi. Konfiguratsiya, process, DNS, tunnel, asl baza va rasmlar o‘zgartirilmadi; tashqi login/POST/buyurtma bajarilmadi. Click tanaffusda.
