@@ -1,3 +1,7 @@
+## 2026-10-10: haqiqiy domen tekshiruvi
+
+TLS PASS; ilova uchun HTTPS qabul FAIL:530/error1033, HAO tunnelida0 connection, eski59305 origin yopiq. Tashqi sessiya/xarid va mixed content hali tekshirilmadi; konfiguratsiya o‘zgarmadi. [Vaqt/URL/Ray dalillari va aniq konfiguratsiya farqi](HTTPS_ACCEPTANCE_REPORT.md). Oldingi lokal soak qaytarilmadi.
+
 ## 2026-10-10: Windows kuzatuv bosqichi
 
 Task/supervisor, health endpoint va private bounded log tayyor; alohida Windows taskda start/stop/crash recovery sinaldi. Haqiqiy reboot/logon va tashqi HTTPS hali PASS emas. [Yagona dalil va aniq HTTPS qabul tartibi](SERVER_OPERATIONS_REPORT.md). Asosiy domen/tunnel/LAN saqlanadi.

@@ -1,3 +1,7 @@
+## 2026-10-10: tashqi HTTPS tekshiruvi
+
+12:33 Asia/Tashkent: edge sertifikati/TLS PASS; domen, HTTP redirect, katalog va statiklar FAIL (bevosita530/Cloudflare1033). HAO tunnelida0 faol ulanish; lokal YAML origin59305, u port yopiq. Domenning amaldagi ilova PID/kod/bazasi tasdiqlanmadi. Login/savat/checkout va mixed content TEKSHIRILMADI. Hech qanday routing/server/config almashtirilmadi. [Aniq dalillar, qo‘llanmagan farq va bitta birinchi amal](HTTPS_ACCEPTANCE_REPORT.md).
+
 ## 2026-10-10: serverni ishlatish va kuzatish
 
 `f062efd`dan keyingi ish: Windows test task + cheklangan supervisor, duplicate process himoyasi, private loglar va `/healthz`. Alohida taskda start/stop, server crashidan2.5s da tiklanish; health/diagnostika4 test va restart-budget2 test PASS. Haqiqiy reboot/logon, foydalanuvchisiz boot va tashqi HTTPS hali tekshirilmadi. Asosiy LAN/domen/tunnel, dizayn, baza/rasmlar saqlandi; Click0/0, #23/#225 materiallari ochiq.

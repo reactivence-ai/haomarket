@@ -1,3 +1,7 @@
+## 2026-10-10: HTTPS qabul to‘sig‘i
+
+Tashqi tekshiruv bajarildi: TLS sertifikati PASS, ilova530/1033. Lokal konfiguratsiyadagi HAO tunnelining ulanishi0, origin59305 yopiq. Login/checkout uchun kerakli kod+baza bog‘lanishi tasdiqlanmagani sabab yozuvli tashqi sinov bajarilmadi. Keyingi qadam dashboard hostname route’ni lokal konfiguratsiya bilan solishtirish; keyin alohida HTTPS-staging instance va connectorni ulash alohida ish. Hozir avtomatik almashtirish yoki deploy yo‘q. [Joriy hisobot](HTTPS_ACCEPTANCE_REPORT.md). Reboot/foydalanuvchisiz boot/monitoring, Click tanaffusi va materiallar ochiq qoladi.
+
 ## 2026-10-10: operatsion tayyorgarlik
 
 Windows AtLogOn task/supervisor va holat kuzatuvi tayyor; alohida nusxada lifecycle, duplicate guard, crash recovery va health tekshirildi. [Joriy dalillar va uzoq yuklama natijasi](SERVER_OPERATIONS_REPORT.md).
