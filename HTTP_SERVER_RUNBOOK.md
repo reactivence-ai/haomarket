@@ -1,5 +1,7 @@
 # Waitress ishga tushirish va qaytish tartibi
 
+**Keyingi bosqich:** Windows test task/supervisor, avtomatik tiklanish, health va yangi start/stop/rollback buyruqlari [SERVER_OPERATIONS_REPORT.md](SERVER_OPERATIONS_REPORT.md) da. Ushbu eski qo‘lda ishga tushirish tartibi saqlanadi; asosiy server tasklari o‘zgartirilmagan.
+
 2026-10-10. Ishchi papka: `C:\Users\AORUS\OneDrive\Desktop\Haomarket\.audit\final-work`.
 Bu ko‘rsatma asosiy LAN/domenni almashtirmaydi. [Sinov natijalari va chegaralar](HTTP_SERVER_ACCEPTANCE.md).
 

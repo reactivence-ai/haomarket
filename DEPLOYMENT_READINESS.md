@@ -1,3 +1,7 @@
+## 2026-10-10: Windows kuzatuv bosqichi
+
+Task/supervisor, health endpoint va private bounded log tayyor; alohida Windows taskda start/stop/crash recovery sinaldi. Haqiqiy reboot/logon va tashqi HTTPS hali PASS emas. [Yagona dalil va aniq HTTPS qabul tartibi](SERVER_OPERATIONS_REPORT.md). Asosiy domen/tunnel/LAN saqlanadi.
+
 ## 2026-10-10: Waitress HTTP server - joriy holat
 
 **BAJARILDI:** Waitress 3.0.2 + mavjud Handler uchun WSGI adapter; doimiy sessiya navbati, aniq proxy IPga ishonch, alohida LAN/HTTPS konfiguratsiya va managed stop.

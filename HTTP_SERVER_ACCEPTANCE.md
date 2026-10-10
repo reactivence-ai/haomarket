@@ -1,5 +1,7 @@
 # HTTP server qabuli — 2026-10-10
 
+**Keyingi qabul:** [Windows lifecycle, health va10 daqiqalik lokal yuklama hisobotiga qarang](SERVER_OPERATIONS_REPORT.md). Quyidagi30s natija oldingi taqqoslash dalili sifatida saqlangan.
+
 Boshlang‘ich commit: `60a6373`. **Bajarildi:** mavjud Handler amallari uchun WSGI adapter va Waitress 3.0.2 transporti. Bu faqat buyruq nomini almashtirish emas: HTTP parsing, ulanishlar, parallel worker va request buffering Waitressda; biznes marshrutlari, forma/CSRF/rol tekshiruvlari mavjud kodda. `BaseHTTPRequestHandler` socket parsing/handle/setup chaqirilmaydi. GET/HEAD/POST, multipart upload, javob sarlavhalari va fayl oqimi adapter orqali o‘tadi.
 
 ## Amalda tekshirildi

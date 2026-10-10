@@ -12,10 +12,20 @@ from contextlib import closing
 import sys
 import threading
 import time
+import msvcrt
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(ROOT))
+
+
+class RedactedDiagnostic(logging.Handler):
+    def __init__(self, log):
+        super().__init__();self.log=log
+    def emit(self, record):
+        # Only fixed categories; never format the raw message or its arguments.
+        category='queue' if record.name=='waitress.queue' else 'transport'
+        self.log('http_diagnostic',level=record.levelname,category=category)
 
 
 def main():
@@ -58,7 +68,11 @@ def main():
     if args.check:
         print(json.dumps({'configuration':'valid','profile':args.profile,'http_server':'waitress','hosting_certified':False}));return
     run.mkdir(parents=True,exist_ok=True)
-    stop=run/'stop.request';stop.unlink(missing_ok=True)
+    # Kernel-held byte lock releases even after process crash. Never delete it.
+    lease=(run/'service.lock').open('a+b');lease.seek(0)
+    if lease.read(1)==b'':lease.write(b'0');lease.flush()
+    lease.seek(0);msvcrt.locking(lease.fileno(),msvcrt.LK_NBLCK,1)
+    stop=run/'stop.request'
     logger=logging.getLogger('hao-managed');logger.setLevel(logging.INFO)
     handler=RotatingFileHandler(run/'service.log',maxBytes=2*1024*1024,backupCount=4,encoding='utf-8')
     logger.addHandler(handler)
@@ -68,9 +82,7 @@ def main():
     from waitress import wasyncore
     from wsgi_app import Application
     # Waitress diagnostics may contain a URL; route through a redacting handler.
-    class Redacted(logging.Handler):
-        def emit(self,record):log('http_diagnostic',level=record.levelname)
-    logging.getLogger('waitress').handlers=[Redacted()]
+    logging.getLogger('waitress').handlers=[RedactedDiagnostic(log)]
     logging.getLogger('waitress').propagate=False
     server.persistent_state()
     # No seeding or catalog synchronization at startup. Migration is explicit.
@@ -82,14 +94,20 @@ def main():
         max_request_body_size=8*1024*1024+10000,channel_timeout=30,
         connection_limit=100,expose_tracebacks=False,log_socket_errors=False,
         asyncore_loop_timeout=.1)
+    stop.unlink(missing_ok=True)
     event=threading.Event()
     for sig in [signal.SIGINT,signal.SIGTERM]:signal.signal(sig,lambda *_:event.set())
     worker=threading.Thread(target=http.run,name='hao-waitress');worker.start()
     (run/'run.json').write_text(json.dumps({'pid':os.getpid(),'port':port,'profile':args.profile}),encoding='utf-8')
     log('started',port=port,profile=args.profile)
+    from service_health import check
+    next_health=0
     try:
         while not event.wait(.25):
             if stop.exists():break
+            if not worker.is_alive():raise OSError('HTTP worker stopped')
+            if time.monotonic()>=next_health:
+                log('health',healthy=check(db,state));next_health=time.monotonic()+30
     finally:
         drained=application.drain(30)
         log('drained',complete=drained)
@@ -99,6 +117,7 @@ def main():
         while time.monotonic()<deadline and any(getattr(c,'total_outbufs_len',0) for c in list(http._map.values())):time.sleep(.05)
         http.close();wasyncore.close_all(http._map,ignore_all=True);worker.join(timeout=10)
         log('stopped');(run/'run.json').unlink(missing_ok=True);stop.unlink(missing_ok=True)
+        lease.close()
 
 
 if __name__=='__main__':

@@ -6,6 +6,8 @@ owns authorization, CSRF, forms, routes and response security headers.
 from email.message import Message
 from http import HTTPStatus
 import tempfile
+import os
+import sqlite3
 import threading
 import time
 from urllib.parse import quote_from_bytes, urlparse
@@ -62,8 +64,16 @@ class Application:
         request=None;started=time.monotonic()
         try:
             if self.profile=='https-staging' and (env.get('wsgi.url_scheme')!='https' or env.get('HTTP_HOST','').lower()!=self.origin.netloc.lower()):
+                self.log('proxy_rejected',status=400)
                 start_response('400 Bad Request',[('Content-Type','text/plain'),('Cache-Control','no-store')])
                 return [b'HTTPS proxy konfiguratsiyasi mos emas.']
+            if env.get('PATH_INFO') == '/healthz' and env['REQUEST_METHOD'] in ('GET','HEAD'):
+                from service_health import check
+                healthy=check(server.DB,os.environ.get('HAO_STATE_PATH',''))
+                code='200 OK' if healthy else '503 Service Unavailable'
+                start_response(code,[('Content-Type','application/json'),('Cache-Control','no-store')])
+                self.log('health',healthy=healthy)
+                return [] if env['REQUEST_METHOD']=='HEAD' else [b'{"status":"ok"}' if healthy else b'{"status":"unavailable"}']
             request=Request(env)
             method={'GET':request.do_GET,'HEAD':request.do_HEAD,'POST':request.do_POST}.get(request.command)
             if method:method()
@@ -74,15 +84,15 @@ class Application:
             # Body is already produced and session committed; file wrapper owns close.
             body=request.wfile;request.wfile=None
             return FileBody(body,request.command=='HEAD' or request.status in (204,304))
-        except Exception:
+        except Exception as error:
             if request:request.status=500
-            self.log('application_error')  # Never traceback, URL, cookie or form data.
+            self.log('application_error',kind=type(error).__name__,sqlite_code=getattr(error,'sqlite_errorcode',None))
             start_response('500 Internal Server Error',[('Content-Type','text/plain'),('Cache-Control','no-store')])
             return [b'Server xatosi. Keyinroq urinib koring.']
         finally:
             if server.persistent_state():server.persistent_state().finish(False)
             if request and request.wfile:request.wfile.close()
-            self.log('response',status=request.status if request else 400,milliseconds=round((time.monotonic()-started)*1000,2))
+            if request:self.log('response',status=request.status,milliseconds=round((time.monotonic()-started)*1000,2))
             with self.condition:self.active-=1;self.condition.notify_all()
 
 

@@ -1,3 +1,11 @@
+## 2026-10-10: serverni ishlatish va kuzatish
+
+`f062efd`dan keyingi ish: Windows test task + cheklangan supervisor, duplicate process himoyasi, private loglar va `/healthz`. Alohida taskda start/stop, server crashidan2.5s da tiklanish; health/diagnostika4 test va restart-budget2 test PASS. Haqiqiy reboot/logon, foydalanuvchisiz boot va tashqi HTTPS hali tekshirilmadi. Asosiy LAN/domen/tunnel, dizayn, baza/rasmlar saqlandi; Click0/0, #23/#225 materiallari ochiq.
+
+[Yagona joriy hisobot, uzoq sinov natijalari, buyruqlar va qolgan talablar](SERVER_OPERATIONS_REPORT.md). Quyidagi yozuvlar oldingi bosqich tarixidir.
+
+**Uzoq lokal sinov PASS:** 8 client / 601.11s / 5167 request; xato0, p95 1859ms, server Working Set37.61→57.34MiB (peak62.32).72 buyurtma=72 rezerv, takroriy buyurtma/to‘lov va summa xatosi0. Test server/tasklar to‘xtatilgan; eski LAN saqlangan. Bu hosting sig‘imi yoki real reboot/HTTPS qabuli emas.
+
 ## 2026-10-10: Waitress HTTP server - joriy holat
 
 **BAJARILDI:** Waitress 3.0.2 + mavjud Handler uchun WSGI adapter; doimiy sessiya navbati, aniq proxy IPga ishonch, alohida LAN/HTTPS konfiguratsiya va managed stop.

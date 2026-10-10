@@ -1,3 +1,11 @@
+## 2026-10-10: operatsion tayyorgarlik
+
+Windows AtLogOn task/supervisor va holat kuzatuvi tayyor; alohida nusxada lifecycle, duplicate guard, crash recovery va health tekshirildi. [Joriy dalillar va uzoq yuklama natijasi](SERVER_OPERATIONS_REPORT.md).
+
+10 daqiqalik lokal yuklama yopildi:601.11s,8 client,5167 request,xato0,p95 1859ms;72 buyurtma/72 rezerv va summalar mos. Xotira va SQLite xato ko‘rsatkichlari hisobotda. O‘zgarmagan buyurtma/rol funksiyalari qayta yaratilmagan.
+
+Keyingi ochiq qabul: haqiqiy Windows logon/reboot, mavjud xizmat identifikatori bilan foydalanuvchisiz boot, private disk ACL/backup, tashqi monitoring xabarlari; haqiqiy HTTPS/proxy/sertifikat. Domen/tunnel/LANni almashtirish boshlanmagan. #23/#225, real telefon/PWA va biznes shartlari ochiq; Click tanaffusda.
+
 ## 2026-10-10: Waitress HTTP server - joriy holat
 
 **BAJARILDI:** Waitress 3.0.2 + mavjud Handler uchun WSGI adapter; doimiy sessiya navbati, aniq proxy IPga ishonch, alohida LAN/HTTPS konfiguratsiya va managed stop.
