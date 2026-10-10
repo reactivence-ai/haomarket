@@ -1,3 +1,9 @@
+## 2026-10-10: desktop header — HAO + MARKET
+
+LAN63473 → mavjud origin56514. `home_restore.navigation()` har so‘rovda `index.html` headerini o‘qiydi. Undagi desktop span `HAOMARKET` → `MARKET`; yashil HAO, CSS va mobil yashirish qoidasi o‘zgarmadi. Oldingi HTTP javobida eski matn bor edi (`Cache-Control: no-store`); kesh deb taxmin qilinmadi. Server restarti kerak bo‘lmadi.
+
+**PASS:** aynan LAN URL oddiy brauzer reloadidan so‘ng1280px da yashil HAO + MARKET;390px da avvalgidek faqat HAO. Service worker nazorati yo‘q, JS/HTTP500 xatosi0. [Natija](.audit/action-browser-20261008-160951/browser-1791604688342/result.json), [desktop](.audit/action-browser-20261008-160951/browser-1791604688342/header-1280.png), [mobil](.audit/action-browser-20261008-160951/browser-1791604688342/header-390.png).
+
 ## 2026-10-09: bannerga moslik filtri — eng oxirgi qoida
 
 Avval moslik, keyin yaratilgan vaqt bo‘yicha eng yangi5tagacha. Hozir **19 Paxtali beysbolka,18 Klassik charm kamar,17 Minimalistik bel sumkasi**. Paypoq faqat bannerdan chiqarildi; katalogda qolgan. Sharf va eski tik kiyim suratlari keng kesilishga mos emas; son3ta bo‘lgani uchun nomos mahsulot qo‘shilmadi. Qo‘lda tanlash jarayoni yo‘q.
