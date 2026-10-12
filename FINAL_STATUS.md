@@ -320,3 +320,6 @@ Mustaqil sotuvchi ro‘yxatdan o‘tishi/kabineti keyingi bosqichda qoladi. Admi
 
 
 2026-10-12: [HTTPS media nusxa/startup himoyasi va hero cheklovi](HTTPS_HERO_HARDENING.md). Nusxa/startup tekshiruvi bajarildi; tashqi hero0 slayd sabab OCHIQ, foto foydalanish dalillari kerak. Haqiqiy telefon qabuli OCHIQ; Click0/0.
+
+
+2026-10-12: [Banner qarori paketi](BANNER_DECISION_REPORT.md): #17–#19 original suratlari va6 static PK/mobil preview. Eski foto tasdiq dalili topilmadi; sayt hero0 slayd va haqiqiy telefon qabuli OCHIQ. Demo siyosati bo‘yicha aniq foydalanuvchi savoli yozildi; suratlar/bazalar o‘zgarmadi, Click0/0.
