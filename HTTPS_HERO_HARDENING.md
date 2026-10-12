@@ -77,3 +77,6 @@ Asl/manba/HTTPS DBlaridagi barcha biznes jadvallar before/after hashlariga aynan
 Tashqi HTTPS `/healthz`200 va `{"status":"ok"}` TLS verifikatsiya bilan tekshirildi. Oddiy Python User-Agent dastlab403 oldi; brauzer User-Agent bilan200. Bu birinchi403 yashirilmaydi, xizmat health xatosi deb ham talqin qilinmaydi. Dastlab sandboxdagi Edge/CDP `Page.enable` timeout bo‘ldi; sandbox tashqarisidagi qayta tekshiruvlar yuqoridagi dalillarni berdi.
 
 Click0/0. Asl baza saqlangan. Server va tunnel ishlayotgan holatda qoldirildi. Bo‘sh hero va jismoniy telefon qabuli bajarildi deb belgilanmadi.
+
+
+2026-10-12 yangilanish: foydalanuvchining alohida vaqtinchalik demo ruxsati bilan [ishlayotgan HTTPS karusel](DEMO_CAROUSEL_REPORT.md) **PASS**, runtime `84f7327`.19→18→17→19 PK/mobil autoplay/loop va real tugmalar tekshirildi. Bu eski0-slide holatidan keyingi demo natija; haqiqiy foto/litsenziya va jismoniy telefon qabuli OCHIQ. Asl/manba/HTTPS biznes bazalari va21 surat saqlangan; Click0/0.

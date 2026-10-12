@@ -47,3 +47,6 @@ Haqiqiy savdo banneri uchun esa foydalanuvchi huquq egasi/yetkazib beruvchi ruxs
 ## Saqlangan va tekshirilgan holat
 
 Ishlayotgan versiya `1a7bad1` runtime SHA256 bilan mos; bu bosqich runtime kodini o‘zgartirmadi va restart talab qilmadi. Server PID26364/port59305 va tunnel PID14832 ishlayapti. Asl/manba/HTTPS biznes DB jadvallari oldingi preservation snapshotga teng; presentation va336 bog‘liq media/private original/responsive fayl ham oldingi hashga teng. Tiklangan21 surat qayta o‘zgartirilmadi. [Preservation dalili](.audit/banner-decision/preservation.json). Click0/0 saqlangan. Haqiqiy telefon qabuli foydalanuvchi tasdig‘igacha OCHIQ.
+
+
+2026-10-12 yangilanish: foydalanuvchining alohida vaqtinchalik demo ruxsati bilan [ishlayotgan HTTPS karusel](DEMO_CAROUSEL_REPORT.md) **PASS**, runtime `84f7327`.19→18→17→19 PK/mobil autoplay/loop va real tugmalar tekshirildi. Bu eski0-slide holatidan keyingi demo natija; haqiqiy foto/litsenziya va jismoniy telefon qabuli OCHIQ. Asl/manba/HTTPS biznes bazalari va21 surat saqlangan; Click0/0.

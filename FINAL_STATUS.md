@@ -323,3 +323,6 @@ Mustaqil sotuvchi ro‘yxatdan o‘tishi/kabineti keyingi bosqichda qoladi. Admi
 
 
 2026-10-12: [Banner qarori paketi](BANNER_DECISION_REPORT.md): #17–#19 original suratlari va6 static PK/mobil preview. Eski foto tasdiq dalili topilmadi; sayt hero0 slayd va haqiqiy telefon qabuli OCHIQ. Demo siyosati bo‘yicha aniq foydalanuvchi savoli yozildi; suratlar/bazalar o‘zgarmadi, Click0/0.
+
+
+2026-10-12 yangilanish: foydalanuvchining alohida vaqtinchalik demo ruxsati bilan [ishlayotgan HTTPS karusel](DEMO_CAROUSEL_REPORT.md) **PASS**, runtime `84f7327`.19→18→17→19 PK/mobil autoplay/loop va real tugmalar tekshirildi. Bu eski0-slide holatidan keyingi demo natija; haqiqiy foto/litsenziya va jismoniy telefon qabuli OCHIQ. Asl/manba/HTTPS biznes bazalari va21 surat saqlangan; Click0/0.
