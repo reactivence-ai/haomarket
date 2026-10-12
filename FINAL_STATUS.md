@@ -1,3 +1,5 @@
+> 2026-10-12: [HTTPS rasm tiklash hisoboti](HTTPS_PHOTO_RECOVERY.md). Yo?qolgan DB-bound presentation sidecar tiklandi:21 mahsulot surati va aniq test IDlari; tashqi1280/390 katalog/mahsulot/savat PASS. Runtime3d4d0fa, server59305 ishlamoqda. Hero0 slayd ? tashqi namoyish/tasdiq siyosati ochiq; #23/#225 mos suratlari va haqiqiy telefon qayta qabuli ochiq. Click0/0.
+
 > 2026-10-10: tashqi HTTPS xarid qabuli yakunlandi. [HTTPS_PURCHASE_ACCEPTANCE.md](HTTPS_PURCHASE_ACCEPTANCE.md): HTTP308, desktop1280/mobil390 real Edge oqimi, buyurtmalar43/44, Secure sessiya va logout PASS. Profil chiqish tugmasi tiklandi. Waitress59305/PID5464 va tunnel ishlamoqda; Click0/0. Haqiqiy telefon, reboot/boot, monitoring, Click provider va #23/#225 materiallari ochiq.
 
 ## 2026-10-10: mavjud tunnel tiklandi
