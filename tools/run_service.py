@@ -47,6 +47,8 @@ def main():
         required_tables={'users','catalog_products','product_variants','orders','payments','admin_audit'}
         tables={r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if not required_tables<=tables or connection.execute('PRAGMA quick_check').fetchone()[0]!='ok':raise ValueError('Migration or database integrity check required')
+    from presentation_bundle import validate
+    presentation_check=validate(db,ROOT)
     if os.environ.get('HAO_CLICK_ENABLED','0')!='0' or os.environ.get('HAO_CLICK_HOSTED_ENABLED','0')!='0':raise ValueError('Click must remain disabled')
     if os.environ.get('HAO_SEED_DEMO','0')!='0':raise ValueError('Seeding is disabled for managed startup')
     base=urlparse(os.environ['HAO_BASE_URL']);secure=os.environ.get('HAO_COOKIE_SECURE','0')=='1'
@@ -66,7 +68,7 @@ def main():
         if version('waitress')!='3.0.2':raise ValueError('Install pinned requirements')
     except PackageNotFoundError:raise ValueError('Install requirements in the service environment')
     if args.check:
-        print(json.dumps({'configuration':'valid','profile':args.profile,'http_server':'waitress','hosting_certified':False}));return
+        print(json.dumps({'configuration':'valid','profile':args.profile,'http_server':'waitress','hosting_certified':False,**presentation_check}));return
     run.mkdir(parents=True,exist_ok=True)
     # Kernel-held byte lock releases even after process crash. Never delete it.
     lease=(run/'service.lock').open('a+b');lease.seek(0)

@@ -1837,6 +1837,8 @@ class MarketServer(ThreadingHTTPServer):
 
 
 if __name__ == "__main__":
+    from presentation_bundle import validate
+    validate(DB,ROOT)
     if not os.environ.get('HAO_STATE_PATH'):
         os.environ['HAO_STATE_PATH']=str(DB.with_suffix('.state.sqlite'))
     persistent_state()

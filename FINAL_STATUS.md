@@ -317,3 +317,6 @@ O‘zgarishdan oldin `.audit/continuation-backup-1791261897/` ichiga original/re
 5. Clickni faqat foydalanuvchining belgilangan so‘zidan keyin saqlangan reja asosida davom ettirish. Fiskal/SMTP tashqi ma’lumot va qabuli alohida.
 
 Mustaqil sotuvchi ro‘yxatdan o‘tishi/kabineti keyingi bosqichda qoladi. Admin/operator/omborchi/superadmin taqsimoti o‘zgarmadi.
+
+
+2026-10-12: [HTTPS media nusxa/startup himoyasi va hero cheklovi](HTTPS_HERO_HARDENING.md). Nusxa/startup tekshiruvi bajarildi; tashqi hero0 slayd sabab OCHIQ, foto foydalanish dalillari kerak. Haqiqiy telefon qabuli OCHIQ; Click0/0.

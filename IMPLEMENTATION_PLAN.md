@@ -251,3 +251,6 @@ Avval ushbu jadval va REVIEW_REPORT.md boshidagi yakuniy dalillarni o'qing. Sino
 Joriy dalil: [STAGES_REPORT.md](STAGES_REPORT.md), [FINAL_STATUS.md](FINAL_STATUS.md). Ko‘p tanlov/birlik, kategoriya himoyasi, variant validatsiyasi, qoralama suratini olib tashlash, mobil fayl inputi va admin asset versiyasi yakunlandi. Mavjud rol/ombor oqimi qayta yaratilmadi; 31 regressiya va haqiqiy brauzer formalari bilan tekshirildi. Hisobotda kategoriya/mahsulot va buyurtma mas’uli filtrlari, holat/to‘lov/qaytarish jamlanmasi bor; DB/UI solishtirildi. Migratsiya/tiklash faqat nusxada tekshirildi.
 
 Ochiq: haqiqiy assortiment/surat huquqi (239 ikkinchi rakursi ham), aniq biznes va soliq rekvizitlari, hudud/tarif/muddat/oferta/qaytarish, production servis va sessiya qabul, asl login bilan reliz nusxasi qabuli, SMTP, jismoniy telefon/PWA, HTTPS/Click/fiskal provider. Click 0/0; test ma’lumotlari asl bazaga ko‘chirilmaydi. Tafsilotdagi eski bajarilmagan bandlarni yuqoridagi dalilsiz yopmang.
+
+
+2026-10-12: [HTTPS media nusxa/startup himoyasi va hero cheklovi](HTTPS_HERO_HARDENING.md). Nusxa/startup tekshiruvi bajarildi; tashqi hero0 slayd sabab OCHIQ, foto foydalanish dalillari kerak. Haqiqiy telefon qabuli OCHIQ; Click0/0.

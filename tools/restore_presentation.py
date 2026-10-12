@@ -14,7 +14,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 
-def restore(source, target):
+def restore(source, target, publish=True):
     source=Path(source).resolve();target=Path(target).resolve()
     assert source!=target
     assert all(p.is_relative_to(ROOT/'.audit') for p in (source,target))
@@ -48,6 +48,7 @@ def restore(source, target):
         elif key in config:assert config[key]==value, 'Conflicting settings'
         else:config[key]=value
     config['database']=str(target/'haomarket.db')
+    if not publish:return config
     if file.exists():shutil.copy2(file,target/('presentation.before-'+str(time.time_ns())+'.json'))
     temporary=target/'presentation.restoring.json'
     temporary.write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')

@@ -67,6 +67,9 @@ def main():
         for key in ('HAO_CLICK_SERVICE_ID','HAO_CLICK_MERCHANT_ID','HAO_CLICK_SECRET'):
             if not values.get(key):raise RuntimeError('Required local Click setting is empty')
             env[key]=values[key]
+    sys.path.insert(0,str(ROOT))
+    from presentation_bundle import validate
+    validate(target,ROOT)  # Fail before stopping the existing process.
     with contextlib.closing(sqlite3.connect(target)) as src,contextlib.closing(sqlite3.connect(fixture/('before-upgrade-'+str(int(time.time()))+'.db'))) as dst:
         src.backup(dst)
         accounts=src.execute('SELECT id,role,password_hash,salt FROM users ORDER BY id').fetchall()

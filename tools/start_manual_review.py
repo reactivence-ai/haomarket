@@ -28,6 +28,8 @@ def main():
     with contextlib.closing(sqlite3.connect((ROOT/'haomarket.db').as_uri()+'?mode=ro',uri=True)) as src, contextlib.closing(sqlite3.connect(fixture/'haomarket.db')) as dst:
         src.backup(dst)
         (fixture/'original-fingerprint.json').write_text(json.dumps(fingerprint(src)))
+    # Original DB has no preview provenance; record that explicitly for startup.
+    (fixture/'presentation.json').write_text(json.dumps({'database':str((fixture/'haomarket.db').resolve())}),encoding='utf-8')
     password=secrets.token_urlsafe(20)
     email='ui-'+secrets.token_hex(6)+'@example.test'
     salt=secrets.token_bytes(16)
