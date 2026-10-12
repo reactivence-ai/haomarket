@@ -66,7 +66,8 @@ def validate(database, root):
     sidecar=database.parent/'presentation.json'
     if not sidecar.is_file():raise ValueError('Isolated copy requires presentation.json; copy from its exact source')
     files=dependencies(database,root,json.loads(sidecar.read_text(encoding='utf-8')))
-    return {'presentation':'valid','media_files':len(files)}
+    import public_demo_banner
+    return {'presentation':'valid','media_files':len(files),**public_demo_banner.validate(database,root)}
 
 
 def copy_bundle(source, target, source_root, target_root=None):

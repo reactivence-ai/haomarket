@@ -51,6 +51,8 @@ def eligible(db,p):
         if (original and entry.get('original_path')==original[0]
                 and entry.get('path')==p['image'] and presentation.image_exists(p['image'])):
             return True
+    import public_demo_banner
+    if public_demo_banner.allowed(db,p):return True
     photo=db.execute('SELECT path,evidence,confirmed_by FROM product_images WHERE product_id=? AND confirmed=1 ORDER BY position,id LIMIT 1',(p['id'],)).fetchone()
     return bool(photo and photo[0].startswith('/assets/products/uploads/') and photo[1].strip() and photo[2] and presentation.image_exists(photo[0]) and p['image']==photo[0] and not p.get('presentation_image'))
 
