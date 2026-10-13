@@ -54,6 +54,13 @@ class BannerTests(ExistingFixture,CommerceTests):
                 return [p['id'] for p in banner_selection.latest(db,rows)]
             with patch.object(presentation,'image_exists',return_value=True),patch.object(banner_selection,'composition_eligible',return_value=True):
                 self.assertEqual(result(),ids[:0:-1])
+                # A newly added eligible row is selected on the very next read.
+                item={**source,'slug':'auto-banner-new','created_at':106,'updated_at':106}
+                new=db.execute('INSERT INTO catalog_products('+','.join(item)+') VALUES('+','.join('?' for _ in item)+')',list(item.values())).lastrowid
+                db.execute("INSERT INTO product_images(product_id,path,confirmed,created_at,evidence,confirmed_by) VALUES(?,'/assets/products/uploads/unit.png',1,1,'Unit fixture',?)",(new,self.accounts['operator'][0]))
+                ids.append(new);self.assertEqual(result(),ids[::-1][:5])
+                db.execute('UPDATE catalog_products SET active=0 WHERE id=?',(new,));self.assertEqual(result(),ids[-2:0:-1])
+                db.execute('DELETE FROM product_images WHERE product_id=?',(new,));db.execute('DELETE FROM catalog_products WHERE id=?',(new,));ids.pop()
                 db.execute("UPDATE catalog_products SET updated_at=999999,name='Edited oldest' WHERE id=?",(ids[0],));self.assertEqual(result(),ids[:0:-1])
                 db.execute('UPDATE catalog_products SET active=0 WHERE id=?',(ids[-1],));self.assertEqual(result(),ids[-2::-1])
                 db.execute('UPDATE product_images SET confirmed=0 WHERE product_id=?',(ids[-2],));self.assertEqual(result(),ids[-3::-1])

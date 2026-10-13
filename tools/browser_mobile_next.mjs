@@ -53,6 +53,7 @@ export async function run({nav,login,submit,fill,click,evaluate,cdp,until,fixtur
    if(label==='product')assert.deepEqual(paths,expected);else assert(paths.includes(selected.path),label+' primary mismatch');
    await until(()=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter(i=>i.getClientRects().length).every(i=>i.complete&&i.naturalWidth>0)`));
    assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+   await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center',behavior:'instant'})`);
    fs.writeFileSync(path.join(output,label+'-'+width+'.png'),Buffer.from((await cdp('Page.captureScreenshot',{format:'png'})).data,'base64'));checks.push({width,label,paths});
   }
  }

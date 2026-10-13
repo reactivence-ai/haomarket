@@ -1,3 +1,5 @@
+> 2026-10-13 yangilanish: [mobil checkpoint va keyingi bosqich](MOBILE_NEXT_ACCEPTANCE.md). Haqiqiy telefondagi **ko‘rinish qabul qilindi**; xarid/PWA install qabuli emas. Sun’iy19-oktabr demo muddati olib tashlandi. Panel/HTTPS demo/worker update-offline PASS; Windows OS va telefon PWA install OCHIQ. Runtime `5a87e4b`, https://haomarket.uz/; Click0/0. Quyidagi oldingi sanali natijalar tarixiy.
+
 # Serverni ishlatish va kuzatish — 2026-10-10
 
 Boshlang‘ich commit `f062efd`. Asosiy LAN63473 → origin56514, oldingi Waitress61418, domen/tunnel, dizayn va original ma’lumotlar almashtirilmadi. Yangi admin yoki rol yo‘q. Click0/0. Ushbu hisobot avvalgi HTTP transport/sessiya natijalarini bekor qilmaydi.

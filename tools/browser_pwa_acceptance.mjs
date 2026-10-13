@@ -17,6 +17,7 @@ export async function run({nav,login,submit,fill,click,evaluate,cdp,until,sleep,
  for(const [index,route] of [...privateRoutes,'/admin','/admin/products','/admin/users'].entries()){
   await cdp('Page.navigate',{url:base+route});await until(()=>evaluate("document.title==='HAO Market - Offline'"));
   assert(!await evaluate(`document.body.innerText.includes(${JSON.stringify(cash.orderPath.split('/').pop())})`));
+  assert(!await evaluate("!!document.querySelector('form[method=post],form[method=POST]')"),'Offline fallback must not offer order submission');
   for(const width of [360,390,768,1280]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});assert(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
    if(index===0||index===3){const snap=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(output,'offline-'+index+'-'+width+'.png'),Buffer.from(snap.data,'base64'));}}
   offline.push({route,status:'PASS',content:'public offline fallback only'});
@@ -27,5 +28,5 @@ export async function run({nav,login,submit,fill,click,evaluate,cdp,until,sleep,
  try{installability=await cdp('Page.getInstallabilityErrors');}catch(e){installability={unavailable:e.message};}
  try{const manifestId=base+'/';await cdp('PWA.install',{manifestId,installUrlOrBundleUrl:base+'/katalog'});const state=await cdp('PWA.getOsAppState',{manifestId});install={status:'PASS',state};await cdp('PWA.uninstall',{manifestId});install.cleanup='uninstalled isolated test app';}catch(e){install={status:'TEKSHIRILMAGAN',reason:e.message};}
  const after=await evaluate("caches.keys().then(async keys=>(await Promise.all(keys.filter(k=>k.startsWith('hao-')).map(async k=>(await(await caches.open(k)).keys()).map(r=>new URL(r.url).pathname)))).flat())");assert(after.every(p=>p==='/offline.html'||p.startsWith('/assets/')));
- return {passed:true,mode:'pwa',legacy:'hao-public-v5',current:'hao-public-v6',headers,offline,cache_entries:after,private_cache_entries:0,unrelated_cache_preserved:true,manifest:'PASS',installability,install,physical_phone:'TEKSHIRILMAGAN',proxy_only:true};
+ return {passed:true,mode:'pwa',legacy:'hao-public-v5',current:'hao-public-v6',headers,offline,cache_entries:after,private_cache_entries:0,offline_order_submission_available:false,unrelated_cache_preserved:true,manifest:'PASS',installability,install,physical_phone:'TEKSHIRILMAGAN',proxy_only:true};
 }

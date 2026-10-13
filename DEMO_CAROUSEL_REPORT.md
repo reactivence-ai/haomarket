@@ -1,3 +1,5 @@
+> 2026-10-13 yangilanish: [mobil checkpoint va keyingi bosqich](MOBILE_NEXT_ACCEPTANCE.md). Haqiqiy telefondagi **ko‘rinish qabul qilindi**; xarid/PWA install qabuli emas. Sun’iy19-oktabr demo muddati olib tashlandi. Panel/HTTPS demo/worker update-offline PASS; Windows OS va telefon PWA install OCHIQ. Runtime `5a87e4b`, https://haomarket.uz/; Click0/0. Quyidagi oldingi sanali natijalar tarixiy.
+
 # Ishlayotgan HTTPS demo karusel — 2026-10-12
 
 **BAJARILDI / DEMO KARUSEL PASS:** https://haomarket.uz/ da #19 → #18 → #17 → #19 avtomatik aylanyapti. Bu static preview emas. Ishlayotgan kod versiyasi **`84f7327`**; real server PID **15096**, port59305, tunnel PID14832. Runtime kod SHA256 va versiya: `.audit/demo-carousel/runtime.json`.
