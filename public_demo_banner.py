@@ -11,7 +11,6 @@ ROOT=Path(__file__).resolve().parent
 ORIGIN='https://haomarket.uz'
 IDS={'17','18','19'}
 FILE='banner-demo-permission.json'
-MAX_DURATION=7*24*60*60
 
 
 def load(database,root=ROOT):
@@ -27,10 +26,13 @@ def load(database,root=ROOT):
             or not policy.get('authorization') or not policy.get('authorized_by')):
         raise ValueError('Invalid demo-banner consent scope')
     start=policy.get('authorized_at');end=policy.get('expires_at');now=time.time()
-    if (type(start) is not int or type(end) is not int
-            or not 0<end-start<=MAX_DURATION or start>now):
-        raise ValueError('Invalid temporary demo-banner interval')
-    if end<=now:return None  # Expired demo policy fails closed; normal media stays usable.
+    if type(start) is not int or start>now:
+        raise ValueError('Invalid demo-banner authorization date')
+    # No invented trial deadline. An explicit source/user deadline still applies.
+    if end is not None:
+        if type(end) is not int or end<=start:
+            raise ValueError('Invalid demo-banner expiry')
+        if end<=now:return None
     products=policy.get('products')
     if not isinstance(products,dict) or not products or not set(products)<=IDS:
         raise ValueError('Invalid demo-banner product allowlist')

@@ -29,6 +29,12 @@ class DemoConsentTests(unittest.TestCase):
             self.assertFalse(banner_selection.eligible(self.db,{**self.product,'active':0}))
         self.assertEqual(self.dbpath.read_bytes(),before);self.assertEqual((self.folder/'presentation.json').read_bytes(),sidecar)
         self.assertEqual(self.db.execute('SELECT COUNT(*) FROM product_images').fetchone()[0],0)
+    def test_user_permission_without_artificial_deadline(self):
+        self.policy.pop('expires_at');self.write()
+        with patch.object(demo.time,'time',return_value=time.time()+365*86400):
+            self.assertTrue(demo.allowed(self.db,self.product))
+        self.policy['enabled']=False;self.write()
+        self.assertFalse(demo.allowed(self.db,self.product))
     def test_context_guards_remain(self):
         for key,value in [('HAO_BASE_URL','https://other.example'),('HAO_BASE_URL','http://haomarket.uz'),('HAO_COOKIE_SECURE','0'),('HAO_CLICK_ENABLED','1'),('HAO_CLICK_HOSTED_ENABLED','1'),('HAO_SEED_DEMO','1')]:
             with self.subTest(key=key,value=value),patch.dict(os.environ,{key:value}):self.assertFalse(demo.allowed(self.db,self.product))
@@ -40,7 +46,7 @@ class DemoConsentTests(unittest.TestCase):
         self.policy['enabled']=True;self.policy.update(authorized_at=int(time.time())-100,expires_at=int(time.time())-1);self.write();self.assertFalse(demo.allowed(self.db,self.product))
     def test_scope_and_identity_changes_rejected(self):
         original=json.dumps(self.policy)
-        changes=[('database','other'),('origin','https://other.example'),('not_photo_or_license_approval',False),('expires_at',int(time.time())+8*86400)]
+        changes=[('database','other'),('origin','https://other.example'),('not_photo_or_license_approval',False),('expires_at','invalid')]
         for key,value in changes:
             self.policy=json.loads(original);self.policy[key]=value;self.write();self.assertFalse(demo.allowed(self.db,self.product))
         self.policy=json.loads(original);self.policy['products']['20']=self.entry.copy();self.write();self.assertFalse(demo.allowed(self.db,self.product))

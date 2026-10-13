@@ -60,7 +60,10 @@ try{
   ws.onmessage=e=>{const r=JSON.parse(typeof e.data==='string'?e.data:e.data.toString());if(!r.id){for(const fn of listeners)fn(r);return;}const p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error('CDP '+(r.error.message||'operation failed'))):p.resolve(r.result);};
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});await cdp('Page.enable');await cdp('Network.enable');await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
-  if(process.argv.includes('--demo-carousel')){
+  if(process.argv.includes('--mobile-next')){
+    const result=await (await import('./browser_mobile_next.mjs')).run({nav,login,submit,fill,click,evaluate,cdp,until,fixture,output,mark:s=>{stage=s;}});
+    fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+  }else if(process.argv.includes('--demo-carousel')){
     const result=await (await import('./browser_demo_carousel.mjs')).run({nav,evaluate,cdp,until,output,debugPort:port});
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
   }else if(process.argv.includes('--banner-review')){
