@@ -171,6 +171,9 @@ def active_product(product_id, db=None):
             return active_product(product_id, connection)
     db.row_factory = sqlite3.Row
     row = db.execute("SELECT * FROM catalog_products WHERE id=? AND active=1 AND price>0", (product_id,)).fetchone()
+    import presentation
+    if row and not presentation.local_preview() and str(product_id) in presentation.test_ids(db):
+        return None
     return commerce.public_product(db,row) if row else None
 
 
@@ -672,10 +675,12 @@ class Handler(SimpleHTTPRequestHandler):
         user = self.current_user(session)
         with sqlite3.connect(DB) as db:
             db.row_factory = sqlite3.Row
+            import presentation
+            demo_mode = presentation.local_preview()
+            if not demo_mode:
+                params.pop("collection", None)
             rows = [commerce.public_product(db,row) for row in db.execute("SELECT * FROM catalog_products WHERE active=1").fetchall()]
             rows, dynamic_categories, attribute_filters, category_title = storefront.catalog_selection(db,rows,params)
-            import presentation
-            demo_mode=bool(presentation.test_ids(db))
             favorite_ids = {row[0] for row in db.execute("SELECT product_id FROM favorites WHERE user_id=?", (user["id"],))} if user else set()
             ratings = {row[0]:(row[1],row[2]) for row in db.execute("SELECT product_id,ROUND(AVG(rating),1),COUNT(*) FROM product_reviews GROUP BY product_id")}
         products = [dict(row) for row in rows]
@@ -1021,6 +1026,8 @@ class Handler(SimpleHTTPRequestHandler):
         with sqlite3.connect(DB) as db:
             db.row_factory = sqlite3.Row
             rows = [commerce.public_product(db,row) for row in db.execute("SELECT p.* FROM favorites f JOIN catalog_products p ON p.id=f.product_id WHERE f.user_id=? AND p.active=1 ORDER BY f.created_at DESC", (user["id"],)).fetchall()]
+            import presentation
+            rows = presentation.visible(db, rows)
         cards = "".join(f'''<article class="rounded-[2rem] bg-white p-4 shadow-sm"><a href="/mahsulot/{html.escape(p['slug'])}-{p['id']}"><img src="{html.escape(route_links(p['image'] or '/assets/products/demo/hao-0001.webp'))}" class="aspect-square w-full rounded-2xl object-cover"><h2 class="mt-4 text-lg font-black">{html.escape(p['name'])}</h2><p class="text-sm text-stone-500">{html.escape(p['category'])}</p><b class="mt-3 block">{p['price']//100:,} so‘m</b></a><form action="/sevimlilar/{p['id']}" method="post" class="mt-4"><input type="hidden" name="_token" value="{session['csrf']}"><input type="hidden" name="next" value="/sevimlilar"><button class="btn-secondary w-full">Olib tashlash</button></form></article>''' for p in rows)
         if not cards:
             cards = '<div class="col-span-full rounded-[2rem] border border-dashed border-stone-300 bg-white p-14 text-center"><h2 class="text-2xl font-black">Sevimlilar ro‘yxati bo‘sh</h2><p class="mt-2 text-stone-500">Yoqtirgan mahsulotlaringizni yurakcha orqali saqlang.</p><a href="/katalog" class="btn-primary mt-6">Katalogni ochish</a></div>'
